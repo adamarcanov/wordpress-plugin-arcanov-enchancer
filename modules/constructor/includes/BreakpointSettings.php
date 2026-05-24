@@ -3,90 +3,101 @@
 namespace ArcanovWPEnhancer\Modules\Constructor;
 
 /**
- * Breakpoint Settings Module
- * 
- * Manages responsive breakpoint settings for Constructor blocks
+ * Breakpoint settings for Constructor blocks.
+ *
+ * Stored in wp_options as a single array under OPTION_KEY:
+ * [
+ *     'tablet' => 1024,
+ *     'mobile' => 700,
+ *     // future optional breakpoints:
+ *     // 'wide'   => 1400,  (null = disabled)
+ * ]
+ *
+ * Semantic keys — named by what they represent, not by position.
+ * Adding a new breakpoint = add a key here and a default below.
  */
 class BreakpointSettings {
-    
-    const OPTION_KEY = 'arcanov_breakpoint_settings';
-    
-    private static $settings = null;
-    
+
+    const OPTION_KEY = 'arcanov_wp_enhancer_breakpoints';
+
+    const DEFAULTS = [
+        'tablet' => 1024,
+        'mobile' => 700,
+    ];
+
+    const LIMITS = [
+        'tablet' => [ 'min' => 300,  'max' => 2000 ],
+        'mobile' => [ 'min' => 200,  'max' => 1200 ],
+    ];
+
+    private static ?array $settings = null;
+
     /**
-     * Get breakpoint settings
+     * Return all breakpoint settings with defaults applied.
+     *
+     * @return array<string, int>
      */
-    public static function get_settings() {
-        if (self::$settings === null) {
-            $defaults = [
-                'tablet_breakpoint' => 1024,    // Default tablet breakpoint
-                'mobile_breakpoint' => 700      // Default mobile breakpoint
-            ];
-            
+    public static function get_settings(): array {
+        if ( self::$settings === null ) {
             self::$settings = wp_parse_args(
-                get_option(self::OPTION_KEY, []),
-                $defaults
+                get_option( self::OPTION_KEY, [] ),
+                self::DEFAULTS
             );
         }
-        
+
         return self::$settings;
     }
-    
+
     /**
-     * Get tablet breakpoint
+     * Return tablet breakpoint value in px.
      */
-    public static function get_tablet_breakpoint() {
-        $settings = self::get_settings();
-        return (int) $settings['tablet_breakpoint'];
+    public static function get_tablet(): int {
+        return (int) self::get_settings()['tablet'];
     }
-    
+
     /**
-     * Get mobile breakpoint
+     * Return mobile breakpoint value in px.
      */
-    public static function get_mobile_breakpoint() {
-        $settings = self::get_settings();
-        return (int) $settings['mobile_breakpoint'];
+    public static function get_mobile(): int {
+        return (int) self::get_settings()['mobile'];
     }
-    
+
     /**
-     * Update settings
+     * Save breakpoint settings with validation.
+     * Only known keys are saved. Unknown keys are ignored.
+     *
+     * @param array<string, int> $new_settings
+     * @return array<string, int> Validated and saved settings
      */
-    public static function update_settings($new_settings) {
-        // Validate and sanitize breakpoint values
-        $validated_settings = [];
-        
-        if (isset($new_settings['tablet_breakpoint'])) {
-            $tablet = (int) $new_settings['tablet_breakpoint'];
-            $validated_settings['tablet_breakpoint'] = max(300, min(2000, $tablet)); // Between 300-2000px
+    public static function update_settings( array $new_settings ): array {
+        $current  = self::get_settings();
+        $validated = $current;
+
+        foreach ( self::LIMITS as $key => $limits ) {
+            if ( isset( $new_settings[ $key ] ) ) {
+                $value = (int) $new_settings[ $key ];
+                $validated[ $key ] = max( $limits['min'], min( $limits['max'], $value ) );
+            }
         }
-        
-        if (isset($new_settings['mobile_breakpoint'])) {
-            $mobile = (int) $new_settings['mobile_breakpoint'];
-            $validated_settings['mobile_breakpoint'] = max(200, min(1200, $mobile)); // Between 200-1200px
-        }
-        
-        update_option(self::OPTION_KEY, $validated_settings);
-        self::$settings = null; // Reset cache
-        
-        return $validated_settings;
+
+        update_option( self::OPTION_KEY, $validated );
+        self::$settings = null;
+
+        return $validated;
     }
-    
+
     /**
-     * Get current settings for admin
+     * Return breakpoints as a JS-ready array for the block editor.
+     * Keys are capitalised to match existing editor convention.
+     *
+     * @return array<string, int>
      */
-    public static function get_current_settings() {
-        return self::get_settings();
-    }
-    
-    /**
-     * Get breakpoints as JavaScript object for editor
-     */
-    public static function get_js_breakpoints() {
+    public static function get_js_breakpoints(): array {
         $settings = self::get_settings();
-        
+
         return [
-            'Tablet' => $settings['tablet_breakpoint'],
-            'Mobile' => $settings['mobile_breakpoint']
+            'Tablet' => $settings['tablet'],
+            'Mobile' => $settings['mobile'],
         ];
     }
 }

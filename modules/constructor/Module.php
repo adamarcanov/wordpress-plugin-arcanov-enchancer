@@ -61,8 +61,8 @@ class Module implements ModuleInterface {
             'wp-element',
             'window.acvBreakpoints = ' . wp_json_encode( [
                 'breakpoints' => [
-                    'Tablet' => BreakpointSettings::get_tablet_breakpoint(),
-                    'Mobile' => BreakpointSettings::get_mobile_breakpoint(),
+                    'Tablet' => BreakpointSettings::get_tablet(),
+                    'Mobile' => BreakpointSettings::get_mobile(),
                 ],
             ] ) . ';',
             'before'
@@ -70,8 +70,8 @@ class Module implements ModuleInterface {
     }
 
     public function output_breakpoint_css_vars(): void {
-        $tablet_bp = BreakpointSettings::get_tablet_breakpoint();
-        $mobile_bp = BreakpointSettings::get_mobile_breakpoint();
+        $tablet_bp = BreakpointSettings::get_tablet();
+        $mobile_bp = BreakpointSettings::get_mobile();
 
         echo "<style id='acv-breakpoints'>\n";
         echo "@media screen and (max-width: {$tablet_bp}px) {\n";

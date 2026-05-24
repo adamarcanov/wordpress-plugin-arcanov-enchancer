@@ -67,17 +67,17 @@ class CSSGenerator {
         
         // Combine all CSS with grouped media queries
         $css = $desktop_css;
-        $tablet_breakpoint = BreakpointSettings::get_tablet_breakpoint();
-        $mobile_breakpoint = BreakpointSettings::get_mobile_breakpoint();
+        $tablet_bp = BreakpointSettings::get_tablet();
+        $mobile_bp = BreakpointSettings::get_mobile();
         
         if (!empty($tablet_css)) {
-            $css .= "@media (max-width: {$tablet_breakpoint}px) {\n";
+            $css .= "@media (max-width: {$tablet_bp}px) {\n";
             $css .= $tablet_css;
             $css .= "}\n\n";
         }
         
         if (!empty($mobile_css)) {
-            $css .= "@media (max-width: {$mobile_breakpoint}px) {\n";
+            $css .= "@media (max-width: {$mobile_bp}px) {\n";
             $css .= $mobile_css;
             $css .= "}\n\n";
         }

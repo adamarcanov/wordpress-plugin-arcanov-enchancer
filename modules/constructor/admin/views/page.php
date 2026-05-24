@@ -20,8 +20,8 @@ if (
     isset( $_POST['acv_save_breakpoints'] )
     && check_admin_referer( 'acv_constructor_settings' )
 ) {
-    $tablet = isset( $_POST['tablet_breakpoint'] ) ? (int) $_POST['tablet_breakpoint'] : 0;
-    $mobile = isset( $_POST['mobile_breakpoint'] ) ? (int) $_POST['mobile_breakpoint'] : 0;
+    $tablet = isset( $_POST['tablet'] ) ? (int) $_POST['tablet'] : 0;
+    $mobile = isset( $_POST['mobile'] ) ? (int) $_POST['mobile'] : 0;
 
     if ( $tablet < 300 || $tablet > 2000 ) {
         $bp_error = __( 'Tablet breakpoint must be between 300 and 2000 px.', 'arcanov-wp-enhancer' );
@@ -29,8 +29,8 @@ if (
         $bp_error = __( 'Mobile breakpoint must be between 200 and 1200 px.', 'arcanov-wp-enhancer' );
     } else {
         BreakpointSettings::update_settings( [
-            'tablet_breakpoint' => $tablet,
-            'mobile_breakpoint' => $mobile,
+            'tablet' => $tablet,
+            'mobile' => $mobile,
         ] );
         $bp_saved = true;
     }
@@ -219,12 +219,12 @@ foreach ( $css_rows as $row ) {
                         <input
                             type="number"
                             id="acv-tablet-bp"
-                            name="tablet_breakpoint"
-                            value="<?php echo esc_attr( $bp['tablet_breakpoint'] ); ?>"
+                            name="tablet"
+                            value="<?php echo esc_attr( $bp['tablet'] ); ?>"
                             min="300" max="2000" step="1"
                             style="width:90px"
                         /> px
-                        <span class="description">(300–2000 px) — @media (max-width: <?php echo esc_html( $bp['tablet_breakpoint'] ); ?>px)</span>
+                        <span class="description">(300–2000 px) — @media (max-width: <?php echo esc_html( $bp['tablet'] ); ?>px)</span>
                     </td>
                 </tr>
                 <tr>
@@ -235,20 +235,20 @@ foreach ( $css_rows as $row ) {
                         <input
                             type="number"
                             id="acv-mobile-bp"
-                            name="mobile_breakpoint"
-                            value="<?php echo esc_attr( $bp['mobile_breakpoint'] ); ?>"
+                            name="mobile"
+                            value="<?php echo esc_attr( $bp['mobile'] ); ?>"
                             min="200" max="1200" step="1"
                             style="width:90px"
                         /> px
-                        <span class="description">(200–1200 px) — @media (max-width: <?php echo esc_html( $bp['mobile_breakpoint'] ); ?>px)</span>
+                        <span class="description">(200–1200 px) — @media (max-width: <?php echo esc_html( $bp['mobile'] ); ?>px)</span>
                     </td>
                 </tr>
             </table>
 
             <p class="description" style="margin-bottom:12px;">
-                <strong><?php esc_html_e( 'Desktop:', 'arcanov-wp-enhancer' ); ?></strong> <?php echo esc_html( $bp['tablet_breakpoint'] + 1 ); ?>px <?php esc_html_e( 'and above', 'arcanov-wp-enhancer' ); ?> &nbsp;|&nbsp;
-                <strong><?php esc_html_e( 'Tablet:', 'arcanov-wp-enhancer' ); ?></strong> <?php echo esc_html( $bp['mobile_breakpoint'] + 1 ); ?>–<?php echo esc_html( $bp['tablet_breakpoint'] ); ?>px &nbsp;|&nbsp;
-                <strong><?php esc_html_e( 'Mobile:', 'arcanov-wp-enhancer' ); ?></strong> <?php echo esc_html( $bp['mobile_breakpoint'] ); ?>px <?php esc_html_e( 'and below', 'arcanov-wp-enhancer' ); ?>
+                <strong><?php esc_html_e( 'Desktop:', 'arcanov-wp-enhancer' ); ?></strong> <?php echo esc_html( $bp['tablet'] + 1 ); ?>px <?php esc_html_e( 'and above', 'arcanov-wp-enhancer' ); ?> &nbsp;|&nbsp;
+                <strong><?php esc_html_e( 'Tablet:', 'arcanov-wp-enhancer' ); ?></strong> <?php echo esc_html( $bp['mobile'] + 1 ); ?>–<?php echo esc_html( $bp['tablet'] ); ?>px &nbsp;|&nbsp;
+                <strong><?php esc_html_e( 'Mobile:', 'arcanov-wp-enhancer' ); ?></strong> <?php echo esc_html( $bp['mobile'] ); ?>px <?php esc_html_e( 'and below', 'arcanov-wp-enhancer' ); ?>
             </p>
 
             <?php submit_button( __( 'Save Breakpoints', 'arcanov-wp-enhancer' ), 'primary', 'acv_save_breakpoints' ); ?>
