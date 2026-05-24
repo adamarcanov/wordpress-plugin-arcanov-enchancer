@@ -1,0 +1,46 @@
+/**
+ * Arcanov WP Enhancer — CSS Variables
+ * Global design tokens. Prefix: --acv-
+ *
+ * Compiled into build/core-admin.css — loaded first on all admin pages.
+ * All SCSS in this project uses var(--acv-...) directly, no imports needed.
+ */
+
+:root {
+    /* Colors */
+    --acv-color-primary:      #2271b1;
+    --acv-color-primary-dark: #135e96;
+    --acv-color-success:      #00a32a;
+    --acv-color-warning:      #dba617;
+    --acv-color-danger:       #d63638;
+    --acv-color-info:         #2196f3;
+    --acv-color-text:         #1d2327;
+    --acv-color-text-muted:   #646970;
+    --acv-color-border:       #c3c4c7;
+    --acv-color-border-light: #e2e4e7;
+    --acv-color-bg:           #f6f7f7;
+    --acv-color-bg-card:      #ffffff;
+    --acv-color-white:        #ffffff;
+
+    /* Spacing */
+    --acv-space-xs:  4px;
+    --acv-space-sm:  8px;
+    --acv-space-md:  16px;
+    --acv-space-lg:  24px;
+    --acv-space-xl:  32px;
+
+    /* Typography */
+    --acv-font-sm:   12px;
+    --acv-font-md:   14px;
+    --acv-font-lg:   16px;
+    --acv-font-xl:   20px;
+
+    /* Border radius */
+    --acv-radius-sm: 3px;
+    --acv-radius-md: 6px;
+    --acv-radius-lg: 8px;
+
+    /* Shadows */
+    --acv-shadow-sm: 0 1px 1px rgba(0, 0, 0, .04);
+    --acv-shadow-md: 0 2px 4px rgba(0, 0, 0, .08);
+}
