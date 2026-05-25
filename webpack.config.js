@@ -14,6 +14,8 @@ module.exports = ( env ) => {
     const outputName = env?.output ?? 'core-admin';
 
     return {
+        mode: 'production',
+
         entry: entryFile,
 
         output: {
