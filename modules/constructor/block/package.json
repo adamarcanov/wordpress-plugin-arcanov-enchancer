@@ -8,6 +8,7 @@
         "start": "wp-scripts start src/index.js --output-path=build"
     },
     "devDependencies": {
-        "@wordpress/scripts": "^30.0.0"
+        "@wordpress/scripts": "^30.0.0",
+        "@wordpress/icons": "*"
     }
 }

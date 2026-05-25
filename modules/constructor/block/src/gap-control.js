@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { SelectControl, CheckboxControl, Button, ButtonGroup } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useMemo, useState, useEffect } from '@wordpress/element';
-import { OptimizedRangeControl } from '../optimized-components';
+import { OptimizedRangeControl } from './optimized-components';
 
 /**
  * Gap Control Component - TYLKO UI

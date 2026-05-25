@@ -20,7 +20,7 @@ import {
     parseValue
 } from './optimized-components';
 
-import { GapControl } from './components/gap-control';
+import { GapControl } from './gap-control';
 
 import { CustomGradientBuilder, GradientQuickPresets } from './custom-gradient-builder';
 
