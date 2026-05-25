@@ -1,5 +1,5 @@
 {
-    "name": "arcanov/wp-enhancer",
+    "name": "adamarcanov/wordpress-plugin-arcanov-enchancer",
     "description": "Modular WordPress enhancement suite",
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
