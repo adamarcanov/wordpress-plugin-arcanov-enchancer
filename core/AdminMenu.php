@@ -19,7 +19,7 @@ class AdminMenu {
 
     public function __construct( Loader $loader ) {
         $this->loader = $loader;
-        add_action( 'admin_menu', [ $this, 'register' ] );
+        add_action( 'admin_menu', [ $this, 'register' ], 10 );
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
     }
 
@@ -31,7 +31,7 @@ class AdminMenu {
             'arcanov-enhancer',
             [ $this, 'render_dashboard' ],
             'dashicons-admin-tools',
-            80
+            81
         );
 
         // Rename the auto-generated first submenu entry

@@ -22,16 +22,20 @@ class ConstructorAdminMenu {
     public function __construct( ConstructorManager $manager ) {
         $this->manager = $manager;
 
-        add_action( 'admin_menu',          [ $this, 'register' ] );
-        add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
-
-        // AJAX handlers
+        // AJAX handlers must be registered outside is_admin()
         add_action( 'wp_ajax_arcanov_regenerate_css',         [ $this, 'ajax_regenerate_css' ] );
         add_action( 'wp_ajax_arcanov_regenerate_single',      [ $this, 'ajax_regenerate_single' ] );
         add_action( 'wp_ajax_arcanov_delete_css_file',        [ $this, 'ajax_delete_css_file' ] );
         add_action( 'wp_ajax_arcanov_cleanup_orphaned_files', [ $this, 'ajax_cleanup_orphaned_files' ] );
         add_action( 'wp_ajax_arcanov_get_constructor_stats',  [ $this, 'ajax_get_constructor_stats' ] );
         add_action( 'wp_ajax_arcanov_materialize_templates',  [ $this, 'ajax_materialize_templates' ] );
+
+        if ( ! is_admin() ) {
+            return;
+        }
+
+        add_action( 'admin_menu',            [ $this, 'register' ], 20 );
+        add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
     }
 
     public function register(): void {

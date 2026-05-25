@@ -49,7 +49,7 @@ $dir_exists       = file_exists( $base_dir );
 $dir_writable     = $dir_exists && is_writable( $base_dir );
 
 $usage_stats      = $content_detector->get_constructor_usage_stats();
-$bp               = BreakpointSettings::get_current_settings();
+$bp               = BreakpointSettings::get_settings();
 
 // Detailed CSS files
 global $wpdb;
