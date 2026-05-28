@@ -85,8 +85,8 @@ import './style.scss';
 
 function getBreakpoints() {
     // Check if breakpoint settings were passed from PHP
-    if (typeof window.arcanovBreakpoints !== 'undefined' && window.arcanovBreakpoints.breakpoints) {
-        return window.arcanovBreakpoints.breakpoints;
+    if (typeof window.acvBreakpoints !== 'undefined' && window.acvBreakpoints.breakpoints) {
+        return window.acvBreakpoints.breakpoints;
     }
     
     // Fallback to default values if no settings from server
