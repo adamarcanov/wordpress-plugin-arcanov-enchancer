@@ -489,6 +489,19 @@ function Edit({ attributes, setAttributes, clientId }) {
                         zIndex={ getValue( 'zIndex' ) }
                         keepRelativeInEditor={ getValue( 'keepRelativeInEditor' ) || false }
                         onChange={ ( vals ) => {
+                            // Live preview - update local state only
+                            setAttr( 'topValue',            vals.top );
+                            setAttr( 'rightValue',          vals.right );
+                            setAttr( 'bottomValue',         vals.bottom );
+                            setAttr( 'leftValue',           vals.left );
+                            setAttr( 'translateX',          vals.translateX );
+                            setAttr( 'translateY',          vals.translateY );
+                            setAttr( 'position',            vals.position );
+                            setAttr( 'zIndex',              vals.zIndex );
+                            setAttr( 'keepRelativeInEditor',vals.keepRelativeInEditor );
+                        } }
+                        onCommit={ ( vals ) => {
+                            // Commit to attributes
                             handleAttributeChange( 'topValue',            vals.top );
                             handleAttributeChange( 'rightValue',          vals.right );
                             handleAttributeChange( 'bottomValue',         vals.bottom );

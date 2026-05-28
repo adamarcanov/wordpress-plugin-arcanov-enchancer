@@ -8,7 +8,8 @@
  *   label          — string, displayed above the value
  *   value          — string, the current value (e.g., "10px", "50%", "5")
  *   fieldKey       — string, unique identifier for this field
- *   onChange       — (value: string) => void, called during drag and input changes
+ *   onChange       — (value: string) => void, called during drag (live preview)
+ *   onCommit       — (value: string) => void, called on drag end / popover close (save to attributes)
  *   activePopover  — string | null, currently active popover fieldKey
  *   onOpenPopover  — (fieldKey: string | null) => void
  *   fieldRef       — ref callback for anchor element
@@ -116,6 +117,7 @@ export default function DragField({
     value,
     fieldKey,
     onChange,
+    onCommit,
     activePopover,
     onOpenPopover,
     fieldRef,
@@ -123,6 +125,7 @@ export default function DragField({
 }) {
     const opts = { ...DEFAULT_OPTIONS, ...options };
     const drag = useRef( null );
+    const lastDragValue = useRef( null );
     const empty = ! value;
     const { num, unit } = parseVal( value, opts.type );
 
@@ -147,29 +150,43 @@ export default function DragField({
                 next = Math.round( drag.current.startNum + dy * opts.dragSens );
                 if ( opts.min !== undefined ) next = Math.max( opts.min, next );
                 if ( opts.max !== undefined ) next = Math.min( opts.max, next );
-                onChange( String( next ) );
+                const newVal = String( next );
+                lastDragValue.current = newVal;
+                onChange?.( newVal );
             } else if ( opts.type === 'percent' ) {
                 const step = opts.step !== undefined ? opts.step : 0.5;
                 next = drag.current.startNum + dy * opts.dragSens * step;
                 if ( opts.min !== undefined ) next = Math.max( opts.min, next );
                 if ( opts.max !== undefined ) next = Math.min( opts.max, next );
                 next = roundToStep( next, '%', step );
-                onChange( buildVal( next, '%', 'percent' ) );
+                const newVal = buildVal( next, '%', 'percent' );
+                lastDragValue.current = newVal;
+                onChange?.( newVal );
             } else {
                 // type === 'css'
                 const step = opts.step !== undefined ? opts.step : unitStep( drag.current.unit );
                 next = roundToStep( drag.current.startNum + dy * opts.dragSens * step, drag.current.unit, step );
                 if ( opts.min !== undefined ) next = Math.max( opts.min, next );
                 if ( opts.max !== undefined ) next = Math.min( opts.max, next );
-                onChange( buildVal( next, drag.current.unit, 'css' ) );
+                const newVal = buildVal( next, drag.current.unit, 'css' );
+                lastDragValue.current = newVal;
+                onChange?.( newVal );
             }
         };
 
         const onUp = () => {
             document.removeEventListener( 'mousemove', onMove );
             document.removeEventListener( 'mouseup', onUp );
+
             if ( ! drag.current?.moved ) {
+                // Click - open popover
                 onOpenPopover( activePopover === fieldKey ? null : fieldKey );
+            } else {
+                // Drag ended - commit value
+                if ( lastDragValue.current !== null ) {
+                    onCommit?.( lastDragValue.current );
+                    lastDragValue.current = null;
+                }
             }
             drag.current = null;
         };
@@ -243,13 +260,22 @@ export function FieldPopover({
     const handleUnitChange = ( newUnit ) => {
         const converted = convertToUnit( num, currentUnit, newUnit );
         setCurrentUnit( newUnit );
-        onCommit( buildVal( converted, newUnit, opts.type ) );
+        const newVal = buildVal( converted, newUnit, opts.type );
+        onCommit( newVal );
+    };
+
+    const handleInputChange = ( newVal ) => {
+        onCommit( newVal );
+    };
+
+    const handleClose = () => {
+        onClose();
     };
 
     const title = opts.popoverTitle || fieldKey;
 
     return (
-        <Popover anchor={ anchor } placement="bottom-start" onClose={ onClose } focusOnMount={ false }>
+        <Popover anchor={ anchor } placement="bottom-start" onClose={ handleClose } focusOnMount={ false }>
             <div style={{ padding: '10px 12px', minWidth: 148 }}>
                 <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: C.inputColor }}>
                     { title }
@@ -260,21 +286,21 @@ export function FieldPopover({
                     <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
                         { opts.showNone && (
                             <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
-                                onClick={ () => { onCommit( '' ); onClose(); } }
+                                onClick={ () => { handleInputChange( '' ); handleClose(); } }
                                 style={{ flex: 1, justifyContent: 'center' }}>
                                 { __( 'None', 'arcanov-wp-enhancer' ) }
                             </Button>
                         ) }
                         { opts.showAuto && (
                             <Button isSmall variant={ value === 'auto' ? 'primary' : 'secondary' }
-                                onClick={ () => { onCommit( 'auto' ); onClose(); } }
+                                onClick={ () => { handleInputChange( 'auto' ); handleClose(); } }
                                 style={{ flex: 1, justifyContent: 'center' }}>
                                 { __( 'Auto', 'arcanov-wp-enhancer' ) }
                             </Button>
                         ) }
                         { opts.showReset && (
                             <Button isSmall variant="secondary"
-                                onClick={ () => { onCommit( '' ); onClose(); } }
+                                onClick={ () => { handleInputChange( '' ); handleClose(); } }
                                 style={{ flex: 1, justifyContent: 'center' }}>
                                 { __( 'Reset', 'arcanov-wp-enhancer' ) }
                             </Button>
@@ -293,13 +319,19 @@ export function FieldPopover({
                     onChange={ ( e ) => {
                         if ( opts.type === 'integer' ) {
                             const v = parseInt( e.target.value, 10 );
-                            if ( ! isNaN( v ) ) onCommit( String( v ) );
+                            if ( ! isNaN( v ) ) handleInputChange( String( v ) );
                         } else {
                             const v = parseFloat( e.target.value );
-                            if ( ! isNaN( v ) ) onCommit( buildVal( roundToStep( v, currentUnit, opts.step ), currentUnit, opts.type ) );
+                            if ( ! isNaN( v ) ) handleInputChange( buildVal( roundToStep( v, currentUnit, opts.step ), currentUnit, opts.type ) );
                         }
                     } }
-                    onKeyDown={ ( e ) => { if ( e.key === 'Escape' || e.key === 'Enter' ) onClose(); } }
+                    onKeyDown={ ( e ) => {
+                        if ( e.key === 'Escape' ) {
+                            handleClose();
+                        } else if ( e.key === 'Enter' ) {
+                            handleClose();
+                        }
+                    } }
                     style={{
                         width: '100%', height: 30, padding: '0 6px', fontSize: 13,
                         border: `1px solid ${ C.inputBorder }`, borderRadius: 2,

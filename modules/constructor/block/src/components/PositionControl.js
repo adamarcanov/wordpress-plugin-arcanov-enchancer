@@ -72,15 +72,24 @@ export default function PositionControl({
     zIndex     = false,
     keepRelativeInEditor = false,
     onChange,
+    onCommit,
 }) {
     const [ activePopover, setActivePopover ] = useState( null );
     const fieldRefs = useRef( {} );
 
-    const commit = useCallback( ( field, val ) => {
+    // Live preview during drag
+    const handleChange = useCallback( ( field, val ) => {
         const next = { top, right, bottom, left, translateX, translateY, position, zIndex, keepRelativeInEditor };
         next[ field ] = val;
-        onChange( next );
+        onChange?.( next );
     }, [ top, right, bottom, left, translateX, translateY, position, zIndex, keepRelativeInEditor, onChange ] );
+
+    // Commit to attributes on drag end / popover close
+    const handleCommit = useCallback( ( field, val ) => {
+        const next = { top, right, bottom, left, translateX, translateY, position, zIndex, keepRelativeInEditor };
+        next[ field ] = val;
+        onCommit?.( next );
+    }, [ top, right, bottom, left, translateX, translateY, position, zIndex, keepRelativeInEditor, onCommit ] );
 
     const anchor = activePopover ? ( fieldRefs.current[ activePopover ] || null ) : null;
 
@@ -122,7 +131,8 @@ export default function PositionControl({
                         label="Top"
                         value={ top }
                         fieldKey="top"
-                        onChange={ ( v ) => commit( 'top', v ) }
+                        onChange={ ( v ) => handleChange( 'top', v ) }
+                        onCommit={ ( v ) => handleCommit( 'top', v ) }
                         activePopover={ activePopover }
                         onOpenPopover={ setActivePopover }
                         fieldRef={ ( el ) => { if ( el ) fieldRefs.current.top = el; } }
@@ -146,7 +156,8 @@ export default function PositionControl({
                         label="Left"
                         value={ left }
                         fieldKey="left"
-                        onChange={ ( v ) => commit( 'left', v ) }
+                        onChange={ ( v ) => handleChange( 'left', v ) }
+                        onCommit={ ( v ) => handleCommit( 'left', v ) }
                         activePopover={ activePopover }
                         onOpenPopover={ setActivePopover }
                         fieldRef={ ( el ) => { if ( el ) fieldRefs.current.left = el; } }
@@ -170,7 +181,8 @@ export default function PositionControl({
                         label="Right"
                         value={ right }
                         fieldKey="right"
-                        onChange={ ( v ) => commit( 'right', v ) }
+                        onChange={ ( v ) => handleChange( 'right', v ) }
+                        onCommit={ ( v ) => handleCommit( 'right', v ) }
                         activePopover={ activePopover }
                         onOpenPopover={ setActivePopover }
                         fieldRef={ ( el ) => { if ( el ) fieldRefs.current.right = el; } }
@@ -194,7 +206,8 @@ export default function PositionControl({
                         label="Bottom"
                         value={ bottom }
                         fieldKey="bottom"
-                        onChange={ ( v ) => commit( 'bottom', v ) }
+                        onChange={ ( v ) => handleChange( 'bottom', v ) }
+                        onCommit={ ( v ) => handleCommit( 'bottom', v ) }
                         activePopover={ activePopover }
                         onOpenPopover={ setActivePopover }
                         fieldRef={ ( el ) => { if ( el ) fieldRefs.current.bottom = el; } }
@@ -237,10 +250,11 @@ export default function PositionControl({
                     {/* Row 1: Translate X / Y */}
                     <div style={{ display: 'flex', gap: 4 }}>
                         <DragField
-                            label="TX"
+                            label="translateX"
                             value={ translateX }
                             fieldKey="translateX"
-                            onChange={ ( v ) => commit( 'translateX', v ) }
+                            onChange={ ( v ) => handleChange( 'translateX', v ) }
+                            onCommit={ ( v ) => handleCommit( 'translateX', v ) }
                             activePopover={ activePopover }
                             onOpenPopover={ setActivePopover }
                             fieldRef={ ( el ) => { if ( el ) fieldRefs.current.translateX = el; } }
@@ -252,10 +266,11 @@ export default function PositionControl({
                             }}
                         />
                         <DragField
-                            label="TY"
+                            label="translateY"
                             value={ translateY }
                             fieldKey="translateY"
-                            onChange={ ( v ) => commit( 'translateY', v ) }
+                            onChange={ ( v ) => handleChange( 'translateY', v ) }
+                            onCommit={ ( v ) => handleCommit( 'translateY', v ) }
                             activePopover={ activePopover }
                             onOpenPopover={ setActivePopover }
                             fieldRef={ ( el ) => { if ( el ) fieldRefs.current.translateY = el; } }
@@ -296,12 +311,16 @@ export default function PositionControl({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                         <span style={{ fontSize: 10, color: C.labelMuted, minWidth: 16 }}>Z</span>
                         <DragField
-                            label="Z"
+                            label="Z index"
                             value={ zIndex === false ? '' : String( zIndex ) }
                             fieldKey="zIndex"
                             onChange={ ( v ) => {
                                 const parsed = parseInt( v, 10 );
-                                commit( 'zIndex', isNaN( parsed ) ? false : parsed );
+                                handleChange( 'zIndex', isNaN( parsed ) ? false : parsed );
+                            } }
+                            onCommit={ ( v ) => {
+                                const parsed = parseInt( v, 10 );
+                                handleCommit( 'zIndex', isNaN( parsed ) ? false : parsed );
                             } }
                             activePopover={ activePopover }
                             onOpenPopover={ setActivePopover }
