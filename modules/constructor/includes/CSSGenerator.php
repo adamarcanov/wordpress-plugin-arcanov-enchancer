@@ -16,8 +16,15 @@ class CSSGenerator {
 
     /**
      * Minimum occurrences for a style pattern to become a shared class
+     * (how many blocks must have this pattern)
      */
     private $min_occurrences = 3;
+
+    /**
+     * Minimum group size - how many CSS properties must be in a group
+     * (filters out small groups like single properties)
+     */
+    private $min_group_size = 3;
 
     /**
      * Generate CSS from constructor blocks with shared class extraction
@@ -114,10 +121,14 @@ class CSSGenerator {
                 }
             }
 
-            // Create shared classes for patterns that meet minimum occurrence threshold
+            // Create shared classes for patterns that meet both thresholds:
+            // 1. min_occurrences - must appear in X blocks
+            // 2. min_group_size - must have at least X properties
             $class_letter = 'a';
             foreach ($pattern_counts as $pattern_hash => $count) {
-                if ($count >= $this->min_occurrences) {
+                $pattern_size = count($pattern_styles[$pattern_hash]);
+
+                if ($count >= $this->min_occurrences && $pattern_size >= $this->min_group_size) {
                     $class_name = "cnstr-{$post_id}-{$class_letter}";
                     $shared_classes[$device][$pattern_hash] = [
                         'class' => $class_name,
