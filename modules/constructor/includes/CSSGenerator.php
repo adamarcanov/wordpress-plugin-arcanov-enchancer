@@ -397,6 +397,25 @@ class CSSGenerator {
             }
 
             unset($optimized['margin-top'], $optimized['margin-right'], $optimized['margin-bottom'], $optimized['margin-left']);
+        } elseif ($margin_sides_count === 3) {
+            // 3 sides present - fill missing side with 0
+            $top    = $has_margin_top ? $styles['margin-top'] : '0';
+            $right  = $has_margin_right ? $styles['margin-right'] : '0';
+            $bottom = $has_margin_bottom ? $styles['margin-bottom'] : '0';
+            $left   = $has_margin_left ? $styles['margin-left'] : '0';
+
+            if ($top === $right && $right === $bottom && $bottom === $left) {
+                $optimized['margin'] = $top;
+            } elseif ($top === $bottom && $right === $left) {
+                $optimized['margin'] = "$top $right";
+            } else {
+                $optimized['margin'] = "$top $right $bottom $left";
+            }
+
+            if ($has_margin_top) unset($optimized['margin-top']);
+            if ($has_margin_right) unset($optimized['margin-right']);
+            if ($has_margin_bottom) unset($optimized['margin-bottom']);
+            if ($has_margin_left) unset($optimized['margin-left']);
         } elseif ($margin_sides_count === 2 && $has_margin_left && $has_margin_right && !$has_margin_top && !$has_margin_bottom) {
             // ONLY left and right (common for centering)
             $left  = $styles['margin-left'];
@@ -453,6 +472,25 @@ class CSSGenerator {
             }
 
             unset($optimized['padding-top'], $optimized['padding-right'], $optimized['padding-bottom'], $optimized['padding-left']);
+        } elseif ($padding_sides_count === 3) {
+            // 3 sides present - fill missing side with 0
+            $top    = $has_padding_top ? $styles['padding-top'] : '0';
+            $right  = $has_padding_right ? $styles['padding-right'] : '0';
+            $bottom = $has_padding_bottom ? $styles['padding-bottom'] : '0';
+            $left   = $has_padding_left ? $styles['padding-left'] : '0';
+
+            if ($top === $right && $right === $bottom && $bottom === $left) {
+                $optimized['padding'] = $top;
+            } elseif ($top === $bottom && $right === $left) {
+                $optimized['padding'] = "$top $right";
+            } else {
+                $optimized['padding'] = "$top $right $bottom $left";
+            }
+
+            if ($has_padding_top) unset($optimized['padding-top']);
+            if ($has_padding_right) unset($optimized['padding-right']);
+            if ($has_padding_bottom) unset($optimized['padding-bottom']);
+            if ($has_padding_left) unset($optimized['padding-left']);
         } elseif ($padding_sides_count === 2 && $has_padding_left && $has_padding_right && !$has_padding_top && !$has_padding_bottom) {
             // ONLY left and right
             $left  = $styles['padding-left'];
