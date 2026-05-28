@@ -1,27 +1,24 @@
 /**
  * GapControl — webflow-style gap input
- * Same UX as SpacingControl popover: drag, number input, unit buttons, Reset.
  */
 
 import { __ } from '@wordpress/i18n';
 import { useState, useRef, useCallback } from '@wordpress/element';
 import { CheckboxControl, Button } from '@wordpress/components';
 
-const UNITS    = ['px', 'rem', 'em', '%'];
+const UNITS     = ['px', 'rem', 'em', '%'];
 const DRAG_SENS = 1;
 
 const C = {
-    bg:          'var(--wp-components-color-background, #f0f0f0)',
-    accent:      'var(--wp-admin-theme-color, #0073aa)',
-    labelMuted:  'var(--wp-admin-gray-700, #757575)',
-    inputBg:     'var(--wp-components-color-background, #ffffff)',
-    inputBorder: 'var(--wp-admin-gray-400, #949494)',
-    inputColor:  'var(--wp-components-color-foreground, currentColor)',
+    bg:         'var(--wp-components-color-background, #f0f0f0)',
+    accent:     'var(--wp-admin-theme-color, #0073aa)',
+    labelMuted: 'var(--wp-admin-gray-700, #757575)',
+    inputBg:    'var(--wp-components-color-background, #ffffff)',
+    inputBorder:'var(--wp-admin-gray-400, #949494)',
+    inputColor: 'var(--wp-components-color-foreground, currentColor)',
 };
 
-function unitStep( unit ) {
-    return unit === 'px' ? 1 : 0.1;
-}
+function unitStep( unit ) { return unit === 'px' ? 1 : 0.1; }
 
 function roundToStep( num, unit ) {
     const step     = unitStep( unit );
@@ -30,7 +27,7 @@ function roundToStep( num, unit ) {
 }
 
 function parseGap( str ) {
-    if ( ! str || str === '0' ) return { num: 0, unit: 'rem' };
+    if ( ! str || str === '' || str === '0' ) return { num: 0, unit: 'rem' };
     const m = String( str ).match( /^([\d.]+)(px|rem|em|%)$/ );
     if ( ! m ) return { num: 1, unit: 'rem' };
     return { num: parseFloat( m[1] ), unit: m[2] };
@@ -38,15 +35,25 @@ function parseGap( str ) {
 
 export function GapControl({ value, onChange, getValue, handleAttributeChange }) {
     const fixedGap = getValue( 'gapFixed' ) !== false;
+    const isEmpty  = ! value || value === '' || value === '0';
 
     const { num, unit } = parseGap( value );
     const [ currentUnit, setCurrentUnit ] = useState( unit );
+    const [ inputVal, setInputVal ]       = useState( () => isEmpty ? '' : String( num ) );
     const drag = useRef( null );
+
+    // Sync inputVal when value changes externally
+    const prevValue = useRef( value );
+    if ( prevValue.current !== value ) {
+        prevValue.current = value;
+        const { num: n } = parseGap( value );
+        setInputVal( isEmpty ? '' : String( n ) );
+    }
 
     // ── Drag ────────────────────────────────────────────────────────────────
 
     const handleMouseDown = useCallback( ( e ) => {
-        if ( e.button !== 0 ) return;
+        if ( e.button !== 0 || isEmpty ) return;
         drag.current = { startY: e.clientY, startNum: num, moved: false };
 
         const onMove = ( me ) => {
@@ -68,36 +75,58 @@ export function GapControl({ value, onChange, getValue, handleAttributeChange })
         document.addEventListener( 'mousemove', onMove );
         document.addEventListener( 'mouseup', onUp );
         e.preventDefault();
-    }, [ num, currentUnit, onChange ] );
+    }, [ num, currentUnit, onChange, isEmpty ] );
 
-    // ── Unit change ──────────────────────────────────────────────────────────
-
-    const handleUnitChange = useCallback( ( newUnit ) => {
-        setCurrentUnit( newUnit );
-        onChange( `${ num }${ newUnit }` );
-    }, [ num, onChange ] );
-
-    // ── Input change ─────────────────────────────────────────────────────────
+    // ── Input ────────────────────────────────────────────────────────────────
 
     const handleInputChange = useCallback( ( e ) => {
-        const v = parseFloat( e.target.value );
+        const raw = e.target.value;
+        setInputVal( raw );
+
+        if ( raw === '' ) {
+            // Let user keep typing — don't commit empty to onChange
+            return;
+        }
+
+        const v = parseFloat( raw );
         if ( ! isNaN( v ) && v >= 0 ) {
             onChange( `${ roundToStep( v, currentUnit ) }${ currentUnit }` );
         }
     }, [ currentUnit, onChange ] );
 
-    // ── Reset ────────────────────────────────────────────────────────────────
+    const handleInputBlur = useCallback( () => {
+        // On blur — if empty or invalid, reset to 0
+        const v = parseFloat( inputVal );
+        if ( inputVal === '' || isNaN( v ) || v < 0 ) {
+            onChange( '' );
+            setInputVal( '' );
+        }
+    }, [ inputVal, onChange ] );
+
+    const handleInputKeyDown = useCallback( ( e ) => {
+        if ( e.key === 'Enter' ) e.target.blur();
+    }, [] );
+
+    // ── Unit ─────────────────────────────────────────────────────────────────
+
+    const handleUnitChange = useCallback( ( newUnit ) => {
+        setCurrentUnit( newUnit );
+        if ( ! isEmpty ) {
+            onChange( `${ num }${ newUnit }` );
+        }
+    }, [ num, isEmpty, onChange ] );
+
+    // ── Reset ─────────────────────────────────────────────────────────────────
 
     const handleReset = useCallback( () => {
         onChange( '' );
+        setInputVal( '' );
     }, [ onChange ] );
-
-    const isEmpty = ! value || value === '';
 
     return (
         <div style={{ marginBottom: 16 }}>
 
-            {/* Drag field + label */}
+            {/* Drag field */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                 <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 36 }}>
                     { __( 'Gap', 'arcanov-wp-enhancer' ) }
@@ -109,11 +138,12 @@ export function GapControl({ value, onChange, getValue, handleAttributeChange })
                         minWidth: 40, padding: '3px 6px',
                         background: C.bg, borderRadius: 2,
                         border: `1px solid ${ C.accent }22`,
-                        cursor: 'ns-resize', userSelect: 'none',
+                        cursor: isEmpty ? 'default' : 'ns-resize',
+                        userSelect: 'none', opacity: isEmpty ? 0.5 : 1,
                     }}
                 >
-                    <span style={{ fontSize: 11, fontWeight: 600, color: isEmpty ? C.labelMuted : C.inputColor }}>
-                        { isEmpty ? '—' : num }
+                    <span style={{ fontSize: 11, fontWeight: 600, color: C.labelMuted }}>
+                        { isEmpty ? '0' : num }
                     </span>
                     { ! isEmpty && (
                         <span style={{ fontSize: 8, color: C.labelMuted, marginLeft: 2 }}>
@@ -128,16 +158,19 @@ export function GapControl({ value, onChange, getValue, handleAttributeChange })
                 type="number"
                 min={ 0 }
                 step={ unitStep( currentUnit ) }
-                value={ isEmpty ? '' : num }
-                placeholder="—"
+                value={ inputVal }
+                placeholder="0"
+                disabled={ false }
                 onChange={ handleInputChange }
-                onKeyDown={ ( e ) => { if ( e.key === 'Enter' ) e.target.blur(); } }
+                onBlur={ handleInputBlur }
+                onKeyDown={ handleInputKeyDown }
                 style={{
                     width: '100%', height: 30, padding: '0 8px',
                     fontSize: 13, marginBottom: 8,
                     border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
                     background: C.inputBg, color: C.inputColor,
                     boxSizing: 'border-box',
+                    opacity: isEmpty ? 0.6 : 1,
                 }}
             />
 
@@ -156,27 +189,25 @@ export function GapControl({ value, onChange, getValue, handleAttributeChange })
                 ) ) }
             </div>
 
-            {/* Reset */}
+            {/* Reset — only when value is set */}
             { ! isEmpty && (
                 <Button
                     isSmall
                     variant="secondary"
                     onClick={ handleReset }
-                    style={{ width: '100%', justifyContent: 'center' }}
+                    style={{ width: '100%', justifyContent: 'center', marginBottom: 8 }}
                 >
                     { __( 'Reset', 'arcanov-wp-enhancer' ) }
                 </Button>
             ) }
 
-            {/* Fixed gap checkbox */}
-            <div style={{ marginTop: 12 }}>
-                <CheckboxControl
-                    label={ __( 'Fixed Gap', 'arcanov-wp-enhancer' ) }
-                    help={ __( 'Use consistent gap across all rows', 'arcanov-wp-enhancer' ) }
-                    checked={ fixedGap }
-                    onChange={ ( checked ) => handleAttributeChange( 'gapFixed', checked ) }
-                />
-            </div>
+            {/* Fixed gap */}
+            <CheckboxControl
+                label={ __( 'Fixed Gap', 'arcanov-wp-enhancer' ) }
+                help={ __( 'Use consistent gap across all rows', 'arcanov-wp-enhancer' ) }
+                checked={ fixedGap }
+                onChange={ ( checked ) => handleAttributeChange( 'gapFixed', checked ) }
+            />
         </div>
     );
 }

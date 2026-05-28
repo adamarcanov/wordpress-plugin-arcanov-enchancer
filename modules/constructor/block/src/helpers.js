@@ -63,21 +63,21 @@ export function useDeviceType() {
                 margin-block-start: 0;
             }
             .interface-interface-skeleton__body {
-                background-color: #202020 !important;
+                background-color: var(--arcanov-motion-editor-dark) !important;
             }
             .interface-interface-skeleton__content {
                 max-width: ${width} !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
-                border-left: 1px solid #202020 !important;
-                border-right: 1px solid #202020 !important;
+                border-left: 1px solid var(--arcanov-motion-editor-dark) !important;
+                border-right: 1px solid var(--arcanov-motion-editor-dark) !important;
                 overflow-x: clip !important;
             }
             .interface-interface-skeleton__content::before {
                 content: "${device} (${width})" !important;
                 position: sticky !important;
                 top: 0 !important;
-                background-color: #202020 !important;
+                background-color: var(--arcanov-motion-editor-dark) !important;
                 color: white !important;
                 padding: 8px 16px !important;
                 font-size: 12px !important;
@@ -700,7 +700,25 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
             
         case 'gap': {
             result.self = computeGapAttributes(newValue, currentAttrs);
-            if (newValue && newValue !== '0') {
+
+            const isEmpty = ! newValue || newValue === '' || newValue === '0';
+
+            if ( isEmpty ) {
+                // Reset all % children back to widthBase (remove calc)
+                result.children = children.map( child => {
+                    const b = wp.data.select('core/block-editor').getBlock(child.clientId);
+                    if ( !b ) return null;
+                    const wb = getSizeField('widthBase', b.attributes, deviceType);
+                    if ( !wb ) return null;
+                    return {
+                        clientId: child.clientId,
+                        attributes: buildSizeUpdate( b.attributes, deviceType, {
+                            widthBase: wb,
+                            width: wb,
+                        } ),
+                    };
+                }).filter(Boolean);
+            } else {
                 triggerGapAnalysis(blockId, deviceType);
             }
             break;
