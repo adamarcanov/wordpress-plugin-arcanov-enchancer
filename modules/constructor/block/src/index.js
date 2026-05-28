@@ -323,8 +323,12 @@ function Edit({ attributes, setAttributes, clientId }) {
 
         if ( typeof getValue( 'zIndex' ) === 'number' ) css.push( `z-index: ${ getValue( 'zIndex' ) };` );
 
-        const transform = getValue( 'transform' );
-        if ( transform ) css.push( `transform: ${ transform };` );
+        // Build transform from translateX/Y
+        const translateX = getValue( 'translateX' );
+        const translateY = getValue( 'translateY' );
+        if ( translateX || translateY ) {
+            css.push( `transform: translate(${ translateX || '0px' }, ${ translateY || '0px' });` );
+        }
 
         const overflow = getValue( 'overflow' );
         if ( overflow ) css.push( `overflow: ${ overflow };` );

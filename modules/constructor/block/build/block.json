@@ -256,18 +256,6 @@
       "type": "string",
       "default": ""
     },
-    "transform": {
-      "type": "string",
-      "default": ""
-    },
-    "transformTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "transformMobile": {
-      "type": "string",
-      "default": ""
-    },
     "size": {
       "type": "string",
       "default": ""

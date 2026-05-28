@@ -226,7 +226,13 @@ class CSSGenerator {
         $zIndex = $getValue('zIndex');
         if (is_numeric($zIndex)) $styles['z-index'] = $zIndex;
 
-        if ($getValue('transform')) $styles['transform'] = $getValue('transform');
+        // Build transform from translateX/Y
+        $translateX = $getValue('translateX');
+        $translateY = $getValue('translateY');
+        if ($translateX || $translateY) {
+            $styles['transform'] = 'translate(' . ($translateX ?: '0px') . ', ' . ($translateY ?: '0px') . ')';
+        }
+
         if ($getValue('overflow')) $styles['overflow'] = $getValue('overflow');
         
         // ── Size (from JSON) ───────────────────────────────────────────────

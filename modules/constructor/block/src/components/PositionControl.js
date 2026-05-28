@@ -249,16 +249,6 @@ export default function PositionControl({
     const commit = useCallback( ( field, val ) => {
         const next = { top, right, bottom, left, translateX, translateY, position, zIndex, keepRelativeInEditor };
         next[ field ] = val;
-
-        // Build transform string from translateX/Y
-        const tx = field === 'translateX' ? val : next.translateX;
-        const ty = field === 'translateY' ? val : next.translateY;
-        if ( tx || ty ) {
-            next.transform = `translate(${ tx || '0px' }, ${ ty || '0px' })`;
-        } else {
-            next.transform = '';
-        }
-
         onChange( next );
     }, [ top, right, bottom, left, translateX, translateY, position, zIndex, keepRelativeInEditor, onChange ] );
 
