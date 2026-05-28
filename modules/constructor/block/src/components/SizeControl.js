@@ -87,7 +87,7 @@ function unitLabel( str ) {
 // SizeField — draggable value cell
 // ---------------------------------------------------------------------------
 
-function SizeField({ value, fieldKey, onChange, onClick, isActive }) {
+function SizeField({ value, fieldKey, onChange, onCommit, onClick, isActive }) {
     const drag = useRef( null );
 
     const handleMouseDown = ( e ) => {
@@ -98,7 +98,7 @@ function SizeField({ value, fieldKey, onChange, onClick, isActive }) {
         }
 
         const { num, unit } = parseVal( value );
-        drag.current = { startY: e.clientY, startNum: num, unit, moved: false };
+        drag.current = { startY: e.clientY, startNum: num, unit, moved: false, lastVal: null };
 
         const onMove = ( me ) => {
             if ( ! drag.current ) return;
@@ -107,13 +107,18 @@ function SizeField({ value, fieldKey, onChange, onClick, isActive }) {
             drag.current.moved = true;
             const step = unitStep( drag.current.unit );
             const raw  = drag.current.startNum + dy * DRAG_SENS * step;
-            const next = Math.max( 0, roundToStep( raw, drag.current.unit ) );
-            onChange( buildVal( next, drag.current.unit ) );
+            const val  = buildVal( Math.max( 0, roundToStep( raw, drag.current.unit ) ), drag.current.unit );
+            drag.current.lastVal = val;
+            onChange( val ); // live state update
         };
         const onUp = () => {
             document.removeEventListener( 'mousemove', onMove );
             document.removeEventListener( 'mouseup', onUp );
-            if ( ! drag.current?.moved ) onClick( isActive ? null : fieldKey );
+            if ( ! drag.current?.moved ) {
+                onClick( isActive ? null : fieldKey );
+            } else if ( drag.current.lastVal ) {
+                onCommit( drag.current.lastVal ); // commit to attribute
+            }
             drag.current = null;
         };
         document.addEventListener( 'mousemove', onMove );
@@ -255,7 +260,7 @@ function SizePopover({ fieldKey, value, hasAuto, hasNone, onCommit, onClose, anc
 // SizeRow
 // ---------------------------------------------------------------------------
 
-function SizeRow({ label, fieldKey, value, hasAuto, hasNone, activePopover, onOpen, onCommit, fieldRefs }) {
+function SizeRow({ label, fieldKey, value, hasAuto, hasNone, activePopover, onOpen, onCommit, onDragCommit, fieldRefs }) {
     return (
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 36 }}>{ label }</span>
@@ -272,6 +277,7 @@ function SizeRow({ label, fieldKey, value, hasAuto, hasNone, activePopover, onOp
                     value={ value }
                     fieldKey={ fieldKey }
                     onChange={ ( val ) => onCommit( fieldKey, val ) }
+                    onCommit={ ( val ) => onDragCommit( fieldKey, val ) }
                     onClick={ onOpen }
                     isActive={ activePopover === fieldKey }
                 />
@@ -294,21 +300,31 @@ export default function SizeControl({
     maxHeight    = 'none',
     widthAdjustment = '',
     onChange,
+    onCommit,
 }) {
     const [ activePopover, setActivePopover ] = useState( null );
     const fieldRefs = useRef( {} );
 
-    // Display widthBase in the Width field — that's what user controls
     const values = { width: widthBase || width, height, minWidth, minHeight, maxWidth, maxHeight };
 
-    const handleCommit = useCallback( ( fieldKey, newVal ) => {
+    const buildNext = useCallback( ( fieldKey, newVal ) => {
         if ( fieldKey === 'width' ) {
-            // Width field controls widthBase
-            onChange( { widthBase: newVal, width: newVal, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment } );
-        } else {
-            onChange( { widthBase, width, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment, [fieldKey]: newVal } );
+            return { widthBase: newVal, width: newVal, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment };
         }
-    }, [ widthBase, width, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment, onChange ] );
+        return { widthBase, width, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment, [fieldKey]: newVal };
+    }, [ widthBase, width, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment ] );
+
+    // Called on every drag move — updates state for live preview
+    const handleChange = useCallback( ( fieldKey, newVal ) => {
+        onChange?.( buildNext( fieldKey, newVal ) );
+    }, [ onChange, buildNext ] );
+
+    // Called on mouseUp or Enter — commits to attribute
+    const handleCommit = useCallback( ( fieldKey, newVal ) => {
+        const next = buildNext( fieldKey, newVal );
+        onChange?.( next );
+        onCommit?.( next );
+    }, [ onChange, onCommit, buildNext ] );
 
 
     const anchor   = activePopover ? ( fieldRefs.current[ activePopover ] || null ) : null;
@@ -369,8 +385,10 @@ export default function SizeControl({
                                 hasNone={ hasNone( key ) }
                                 activePopover={ activePopover }
                                 onOpen={ setActivePopover }
-                                onCommit={ handleCommit }
+                                onCommit={ handleChange }
+                                onDragCommit={ handleCommit }
                                 fieldRefs={ fieldRefs }
+
                             />
                         ) ) }
                     </div>

@@ -172,14 +172,14 @@ const POS_RADIUS = {
 // SpacingField — drag + click for spacing values
 // ---------------------------------------------------------------------------
 
-function SpacingField({ value, side, boxType, onDragChange, onClick, isActive }) {
+function SpacingField({ value, side, boxType, onDragChange, onDragCommit, onClick, isActive }) {
     const drag = useRef(null);
 
     const handleMouseDown = (e) => {
         if (e.button !== 0) return;
 
         const { num, unit } = parseVal(value);
-        drag.current = { startY: e.clientY, startNum: num, unit, moved: false };
+        drag.current = { startY: e.clientY, startNum: num, unit, moved: false, lastVal: undefined };
 
         const onMove = (me) => {
             if (!drag.current) return;
@@ -191,12 +191,17 @@ function SpacingField({ value, side, boxType, onDragChange, onClick, isActive })
             const rounded = roundToStep(raw, drag.current.unit);
             // Allow negative values for margin, but not for padding
             const next = boxType === 'padding' ? Math.max(0, rounded) : rounded;
-            onDragChange(side, boxType, buildVal(next, drag.current.unit), me.shiftKey, me.altKey);
+            drag.current.lastVal = buildVal(next, drag.current.unit);
+            onDragChange(side, boxType, drag.current.lastVal, me.shiftKey, me.altKey);
         };
         const onUp = () => {
             document.removeEventListener('mousemove', onMove);
             document.removeEventListener('mouseup', onUp);
-            if (!drag.current?.moved) onClick(isActive ? null : side, boxType);
+            if (!drag.current?.moved) {
+                onClick(isActive ? null : side, boxType);
+            } else {
+                onDragCommit?.();
+            }
             drag.current = null;
         };
         document.addEventListener('mousemove', onMove);
@@ -235,13 +240,13 @@ function SpacingField({ value, side, boxType, onDragChange, onClick, isActive })
 // RadiusField — drag + click for border-radius corners
 // ---------------------------------------------------------------------------
 
-function RadiusField({ value, corner, onDragChange, onClick, isActive }) {
+function RadiusField({ value, corner, onDragChange, onDragCommit, onClick, isActive }) {
     const drag = useRef(null);
 
     const handleMouseDown = (e) => {
         if (e.button !== 0) return;
         const { num, unit } = parseVal(value);
-        drag.current = { startY: e.clientY, startNum: num, unit, moved: false };
+        drag.current = { startY: e.clientY, startNum: num, unit, moved: false, lastVal: undefined };
 
         const onMove = (me) => {
             if (!drag.current) return;
@@ -250,12 +255,17 @@ function RadiusField({ value, corner, onDragChange, onClick, isActive }) {
             drag.current.moved = true;
             const step = unitStep(drag.current.unit);
             const next = Math.max(0, roundToStep(drag.current.startNum + dy * DRAG_SENS * step, drag.current.unit));
-            onDragChange(corner, buildVal(next, drag.current.unit), me.shiftKey, me.altKey, me.ctrlKey);
+            drag.current.lastVal = buildVal(next, drag.current.unit);
+            onDragChange(corner, drag.current.lastVal, me.shiftKey, me.altKey, me.ctrlKey);
         };
         const onUp = () => {
             document.removeEventListener('mousemove', onMove);
             document.removeEventListener('mouseup', onUp);
-            if (!drag.current?.moved) onClick(isActive ? null : corner);
+            if (!drag.current?.moved) {
+                onClick(isActive ? null : corner);
+            } else {
+                onDragCommit?.();
+            }
             drag.current = null;
         };
         document.addEventListener('mousemove', onMove);
@@ -290,16 +300,16 @@ function RadiusField({ value, corner, onDragChange, onClick, isActive }) {
 // BorderField — drag + click for border side, shows width + unit + color swatch
 // ---------------------------------------------------------------------------
 
-function BorderField({ side, border, onDragChange, onClick, isActive }) {
+function BorderField({ side, border, onDragChange, onDragCommit, onClick, isActive }) {
     const drag = useRef(null);
-    const w    = border.width[side] ?? border.width.top;  // Width - always use specific side (no linked)
-    const col  = getBorderSide(border.color, side);     // Color - respects linked
+    const w    = border.width[side] ?? border.width.top;
+    const col  = getBorderSide(border.color, side);
     const { num, unit } = parseVal(w);
     const isZero = num === 0;
 
     const handleMouseDown = (e) => {
         if (e.button !== 0) return;
-        drag.current = { startY: e.clientY, startNum: num, unit, moved: false };
+        drag.current = { startY: e.clientY, startNum: num, unit, moved: false, lastVal: undefined };
 
         const onMove = (me) => {
             if (!drag.current) return;
@@ -308,12 +318,17 @@ function BorderField({ side, border, onDragChange, onClick, isActive }) {
             drag.current.moved = true;
             const step = unitStep(drag.current.unit);
             const next = Math.max(0, roundToStep(drag.current.startNum + dy * DRAG_SENS * step, drag.current.unit));
-            onDragChange(side, buildVal(next, drag.current.unit), me.shiftKey, me.altKey);
+            drag.current.lastVal = buildVal(next, drag.current.unit);
+            onDragChange(side, drag.current.lastVal, me.shiftKey, me.altKey);
         };
         const onUp = () => {
             document.removeEventListener('mousemove', onMove);
             document.removeEventListener('mouseup', onUp);
-            if (!drag.current?.moved) onClick(isActive ? null : side);
+            if (!drag.current?.moved) {
+                onClick(isActive ? null : side);
+            } else {
+                onDragCommit?.();
+            }
             drag.current = null;
         };
         document.addEventListener('mousemove', onMove);
@@ -719,44 +734,60 @@ export default function SpacingControl({
     border         = DEFAULT_BORDER,
     onChange,
     onBorderChange,
+    onCommit,
+    onBorderCommit,
 }) {
-    const [ activeSpacing, setActiveSpacing ] = useState(null); // { side, boxType }
-    const [ activeBorder,  setActiveBorder  ] = useState(null); // side string
-    const [ activeRadius,  setActiveRadius  ] = useState(null); // corner string
+    const [ activeSpacing, setActiveSpacing ] = useState(null);
+    const [ activeBorder,  setActiveBorder  ] = useState(null);
+    const [ activeRadius,  setActiveRadius  ] = useState(null);
     const [ marginLinked,  setMarginLinked  ] = useState(false);
     const [ paddingLinked, setPaddingLinked ] = useState(false);
     const fieldRefs  = useRef({});
     const edgeRefs   = useRef({});
     const cornerRefs = useRef({});
 
-    // Spacing drag
-    const handleDrag = useCallback((side, boxType, newVal, withShift, withAlt) => {
-        const src = { ...(boxType === 'margin' ? margin : padding) };
+    const displayMargin  = margin;
+    const displayPadding = padding;
+    const displayBorder  = border;
 
+    // Spacing drag — onChange for live state, onCommit for attribute commit
+    const buildSpacingNext = useCallback((side, boxType, newVal, withShift, withAlt) => {
+        const src = { ...( boxType === 'margin' ? displayMargin : displayPadding ) };
         if (withShift) {
-            // Shift — all 4 sides with same unit + enable linked
-            src.top = newVal;
-            src.right = newVal;
-            src.bottom = newVal;
-            src.left = newVal;
-            if (boxType === 'margin') setMarginLinked(true);
-            else setPaddingLinked(true);
+            src.top = newVal; src.right = newVal; src.bottom = newVal; src.left = newVal;
         } else if (withAlt) {
-            // Alt — opposite sides with same unit + disable linked
-            src[side] = newVal;
-            src[OPPOSITE[side]] = newVal;
-            if (boxType === 'margin') setMarginLinked(false);
-            else setPaddingLinked(false);
+            src[side] = newVal; src[OPPOSITE[side]] = newVal;
         } else {
-            // No modifier — single side only + disable linked
             src[side] = newVal;
-            if (boxType === 'margin') setMarginLinked(false);
-            else setPaddingLinked(false);
         }
-        onChange(boxType === 'margin'
-            ? { margin: src, padding }
-            : { margin, padding: src });
-    }, [margin, padding, onChange]);
+        return boxType === 'margin'
+            ? { margin: src, padding: displayPadding }
+            : { margin: displayMargin, padding: src };
+    }, [ displayMargin, displayPadding ]);
+
+    const lastDragNext = useRef(null);
+
+    const handleDrag = useCallback((side, boxType, newVal, withShift, withAlt) => {
+        if (withShift) {
+            if (boxType === 'margin') setMarginLinked(true); else setPaddingLinked(true);
+        } else if (withAlt) {
+            if (boxType === 'margin') setMarginLinked(false); else setPaddingLinked(false);
+        } else {
+            if (boxType === 'margin') setMarginLinked(false); else setPaddingLinked(false);
+        }
+        const next = buildSpacingNext(side, boxType, newVal, withShift, withAlt);
+        lastDragNext.current = next;
+        onChange?.( next );
+    }, [ buildSpacingNext, onChange ]);
+
+    const handleDragCommit = useCallback(() => {
+        if ( lastDragNext.current ) {
+            onCommit?.( lastDragNext.current );
+            lastDragNext.current = null;
+        }
+    }, [ onCommit ]);
+
+
 
     const handleSpacingClick = useCallback((side, boxType) => setActiveSpacing({ side, boxType }), []);
 
@@ -764,60 +795,75 @@ export default function SpacingControl({
         setActiveSpacing((current) => {
             if (!current) return current;
             const { side, boxType } = current;
-            onChange(boxType === 'margin'
+            const next = boxType === 'margin'
                 ? { margin: { ...margin, [side]: newVal }, padding }
-                : { margin, padding: { ...padding, [side]: newVal } });
+                : { margin, padding: { ...padding, [side]: newVal } };
+            onChange(next);
+            onCommit?.(next);
             return current;
         });
-    }, [margin, padding, onChange]);
+    }, [margin, padding, onChange, onCommit]);
 
     const handleSpacingCommitAll = useCallback((newVal) => {
         setActiveSpacing((current) => {
             if (!current) return current;
             const { boxType } = current;
             const all = { top: newVal, right: newVal, bottom: newVal, left: newVal };
-            onChange(boxType === 'margin'
+            const next = boxType === 'margin'
                 ? { margin: all, padding }
-                : { margin, padding: all });
+                : { margin, padding: all };
+            onChange(next);
+            onCommit?.(next);
             return current;
         });
-    }, [margin, padding, onChange]);
+    }, [margin, padding, onChange, onCommit]);
 
     // Border
     const handleBorderCommit = (newBorder) => {
         onBorderChange?.(newBorder);
+        onBorderCommit?.(newBorder);
     };
+
+    const lastBorderDragNext = useRef(null);
+
+    const handleBorderWidthCommit = useCallback((side, newVal, withShift, withAlt) => {
+        onBorderCommit?.( lastBorderDragNext.current || displayBorder );
+        lastBorderDragNext.current = null;
+    }, [displayBorder, onBorderCommit]);
+
+    const handleRadiusCommit = useCallback((corner, newVal, withShift, withAlt) => {
+        onBorderCommit?.( lastBorderDragNext.current || displayBorder );
+        lastBorderDragNext.current = null;
+    }, [displayBorder, onBorderCommit]);
 
     const handleBorderWidthDrag = useCallback((side, newVal, withShift, withAlt) => {
         let newWidth;
         if (withShift) {
-            // Shift — all 4 sides with same unit + enable linked
-            newWidth = { ...border.width, linked: true, top: newVal, right: newVal, bottom: newVal, left: newVal };
+            newWidth = { ...displayBorder.width, linked: true, top: newVal, right: newVal, bottom: newVal, left: newVal };
         } else if (withAlt) {
-            // Alt — opposite sides with same unit + disable linked
-            newWidth = { ...border.width, linked: false, [side]: newVal, [OPPOSITE[side]]: newVal };
+            newWidth = { ...displayBorder.width, linked: false, [side]: newVal, [OPPOSITE[side]]: newVal };
         } else {
-            // No modifier — single side only + disable linked
-            newWidth = { ...border.width, linked: false, [side]: newVal };
+            newWidth = { ...displayBorder.width, linked: false, [side]: newVal };
         }
-        onBorderChange?.({ ...border, width: newWidth });
-    }, [border, onBorderChange]);
+        const next = { ...displayBorder, width: newWidth };
+        lastBorderDragNext.current = next;
+        onBorderChange?.( next );
+    }, [displayBorder, onBorderChange]);
 
     // Radius drag
     const handleRadiusDrag = useCallback((corner, newVal, withShift, withAlt, withCtrl) => {
         let newRadius;
         if (withShift) {
-            // Shift — all 4 corners with same unit
-            newRadius = { ...border.radius, topLeft: newVal, topRight: newVal, bottomRight: newVal, bottomLeft: newVal };
+            newRadius = { ...displayBorder.radius, topLeft: newVal, topRight: newVal, bottomRight: newVal, bottomLeft: newVal };
         } else if (withAlt) {
-            // Alt — diagonal opposite corners with same unit
-            newRadius = { ...border.radius, [corner]: newVal, [OPPOSITE_CORNER[corner]]: newVal };
+            newRadius = { ...displayBorder.radius, [corner]: newVal, [OPPOSITE_CORNER[corner]]: newVal };
         } else {
-            // No modifier (or Ctrl for explicit single) — single corner only (linked is for popover input only)
-            newRadius = { ...border.radius, [corner]: newVal };
+            newRadius = { ...displayBorder.radius, [corner]: newVal };
         }
-        onBorderChange?.({ ...border, radius: newRadius });
-    }, [border, onBorderChange]);
+        const next = { ...displayBorder, radius: newRadius };
+        lastBorderDragNext.current = next;
+        onBorderChange?.( next );
+    }, [displayBorder, onBorderChange]);
 
     // Auto L/R
     const isCentered = margin.left === AUTO_STR && margin.right === AUTO_STR;
@@ -825,10 +871,12 @@ export default function SpacingControl({
         const next = isCentered
             ? { ...margin, left: '0px', right: '0px' }
             : { ...margin, left: AUTO_STR, right: AUTO_STR };
-        onChange({ margin: next, padding });
+        const full = { margin: next, padding };
+        onChange( full );
+        onCommit?.( full );
     };
 
-    // Spacing field renderer
+    // Spacing field renderer — uses display values (local during drag, props otherwise)
     const spacingField = (side, value, boxType) => {
         const key = `${boxType}-${side}`;
         return (
@@ -837,6 +885,7 @@ export default function SpacingControl({
                     value={ value }
                     side={ side } boxType={ boxType }
                     onDragChange={ handleDrag }
+                    onDragCommit={ handleDragCommit }
                     onClick={ handleSpacingClick }
                     isActive={ activeSpacing?.side === side && activeSpacing?.boxType === boxType }
                 />
@@ -847,7 +896,7 @@ export default function SpacingControl({
     // Spacing popover data
     const sp         = activeSpacing;
     const spAnchor   = sp ? (fieldRefs.current[`${sp.boxType}-${sp.side}`] || null) : null;
-    const spVal      = sp ? (sp.boxType === 'margin' ? margin : padding)[sp.side] : '0px';
+    const spVal      = sp ? (sp.boxType === 'margin' ? displayMargin : displayPadding)[sp.side] : '0px';
 
     // Border popover anchor
     const bpAnchor = activeBorder ? (edgeRefs.current[activeBorder] || null) : null;
@@ -877,7 +926,7 @@ export default function SpacingControl({
                     </span>
                     { SIDES.map((s) => (
                         <div key={ s } style={ POS_MARGIN[s] }>
-                            { spacingField(s, margin[s], 'margin') }
+                            { spacingField(s, displayMargin[s], 'margin') }
                         </div>
                     )) }
 
@@ -892,8 +941,9 @@ export default function SpacingControl({
                             <div key={ s } style={ POS_BORDER[s] }
                                 ref={ (el) => { if (el) edgeRefs.current[s] = el; } }>
                                 <BorderField
-                                    side={ s } border={ border }
+                                    side={ s } border={ displayBorder }
                                     onDragChange={ handleBorderWidthDrag }
+                                    onDragCommit={ handleBorderWidthCommit }
                                     onClick={ (side) => { setActiveSpacing(null); setActiveRadius(null); setActiveBorder(side); } }
                                     isActive={ activeBorder === s }
                                 />
@@ -905,9 +955,10 @@ export default function SpacingControl({
                             <div key={ c } style={ POS_RADIUS[c] }
                                 ref={ (el) => { if (el) cornerRefs.current[c] = el; } }>
                                 <RadiusField
-                                    value={ getRadiusCornerVal(border.radius, c) }
+                                    value={ getRadiusCornerVal(displayBorder.radius, c) }
                                     corner={ c }
                                     onDragChange={ handleRadiusDrag }
+                                    onDragCommit={ handleRadiusCommit }
                                     onClick={ (corner) => { setActiveSpacing(null); setActiveBorder(null); setActiveRadius(corner); } }
                                     isActive={ activeRadius === c }
                                 />
@@ -921,7 +972,7 @@ export default function SpacingControl({
                             </span>
                             { SIDES.map((s) => (
                                 <div key={ s } style={ POS_PADDING[s] }>
-                                    { spacingField(s, padding[s], 'padding', false) }
+                                    { spacingField(s, displayPadding[s], 'padding', false) }
                                 </div>
                             )) }
                             <div style={{ height: 8 }} />
@@ -947,7 +998,7 @@ export default function SpacingControl({
             {/* Border popover */}
             { activeBorder && bpAnchor && (
                 <BorderPopover
-                    side={ activeBorder } border={ border }
+                    side={ activeBorder } border={ displayBorder }
                     onCommit={ handleBorderCommit }
                     onClose={ () => setActiveBorder(null) }
                     anchor={ bpAnchor }

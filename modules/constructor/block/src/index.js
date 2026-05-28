@@ -217,44 +217,75 @@ function Edit({ attributes, setAttributes, clientId }) {
         return v === true || v === 1;
     }, [ getRawValue ] );
 
-    // ── Size (parsed from JSON) ─────────────────────────────────────────────
+    // ── Size state ─────────────────────────────────────────────────────────
+    // Init from attribute → drag updates state only → mouseUp commits to attribute
 
-    const sizeKey     = deviceType === 'Desktop' ? 'size' : `size${ deviceType }`;
-    const sizeData    = parseSize( attributes[ sizeKey ] || attributes.size );
+    const sizeKey = deviceType === 'Desktop' ? 'size' : `size${ deviceType }`;
+
+    const [ sizeState, setSizeState ] = useState(
+        () => parseSize( attributes[ sizeKey ] || attributes.size )
+    );
+
+    useEffect( () => {
+        setSizeState( parseSize( attributes[ sizeKey ] || attributes.size ) );
+    }, [ deviceType, attributes[ sizeKey ] ] );
 
     const handleSizeChange = useCallback( ( vals ) => {
-        setAttributes( { [ sizeKey ]: stringify( vals ) } );
+        setSizeState( vals );
+    }, [] );
 
-        // If widthBase changed, trigger gap analysis on parent
-        const prevBase = sizeData.widthBase;
-        if ( vals.widthBase !== prevBase ) {
+    const handleSizeCommit = useCallback( ( vals ) => {
+        setSizeState( vals );
+        setAttributes( { [ sizeKey ]: stringify( vals ) } );
+        if ( vals.widthBase ) {
             handleAttributeChange( 'widthBase', vals.widthBase );
             return;
         }
-
-        // For margin-related changes propagate gap
         const parents = wp.data.select( 'core/block-editor' ).getBlockParents( clientId );
         if ( parents.length > 0 ) triggerGapAnalysis( parents[ parents.length - 1 ], deviceType, 150 );
-    }, [ sizeKey, sizeData, clientId, deviceType, setAttributes, handleAttributeChange ] );
+    }, [ sizeKey, clientId, deviceType, setAttributes, handleAttributeChange ] );
 
-    // ── Spacing (parsed from JSON) ──────────────────────────────────────────
+    // ── Spacing state ─────────────────────────────────────────────────────────
 
-    const spacingKey  = deviceType === 'Desktop' ? 'spacing' : `spacing${ deviceType }`;
-    const spacingData = parseSpacing( attributes[ spacingKey ] || attributes.spacing );
+    const spacingKey = deviceType === 'Desktop' ? 'spacing' : `spacing${ deviceType }`;
+
+    const [ spacingState, setSpacingState ] = useState(
+        () => parseSpacing( attributes[ spacingKey ] || attributes.spacing )
+    );
+
+    useEffect( () => {
+        setSpacingState( parseSpacing( attributes[ spacingKey ] || attributes.spacing ) );
+    }, [ deviceType, attributes[ spacingKey ] ] );
 
     const handleSpacingChange = useCallback( ( { margin, padding } ) => {
-        setAttributes( { [ spacingKey ]: stringify( { margin, padding } ) } );
+        setSpacingState( { margin, padding } );
+    }, [] );
 
+    const handleSpacingCommit = useCallback( ( { margin, padding } ) => {
+        setSpacingState( { margin, padding } );
+        setAttributes( { [ spacingKey ]: stringify( { margin, padding } ) } );
         const parents = wp.data.select( 'core/block-editor' ).getBlockParents( clientId );
         if ( parents.length > 0 ) triggerGapAnalysis( parents[ parents.length - 1 ], deviceType, 150 );
     }, [ spacingKey, clientId, deviceType, setAttributes ] );
 
-    // ── Border (parsed from JSON) ───────────────────────────────────────────
+    // ── Border state ─────────────────────────────────────────────────────────
 
-    const borderKey   = deviceType === 'Desktop' ? 'border' : `border${ deviceType }`;
-    const borderData  = parseBorder( attributes[ borderKey ] || attributes.border ) || DEFAULT_BORDER;
+    const borderKey = deviceType === 'Desktop' ? 'border' : `border${ deviceType }`;
+
+    const [ borderState, setBorderState ] = useState(
+        () => parseBorder( attributes[ borderKey ] || attributes.border ) || DEFAULT_BORDER
+    );
+
+    useEffect( () => {
+        setBorderState( parseBorder( attributes[ borderKey ] || attributes.border ) || DEFAULT_BORDER );
+    }, [ deviceType, attributes[ borderKey ] ] );
 
     const handleBorderChange = useCallback( ( newBorder ) => {
+        setBorderState( newBorder );
+    }, [] );
+
+    const handleBorderCommit = useCallback( ( newBorder ) => {
+        setBorderState( newBorder );
         setAttributes( { [ borderKey ]: stringify( newBorder ) } );
     }, [ borderKey, setAttributes ] );
 
@@ -293,7 +324,7 @@ function Edit({ attributes, setAttributes, clientId }) {
         if ( overflow ) css.push( `overflow: ${ overflow };` );
 
         // Size
-        const sz = sizeData;
+        const sz = sizeState;
         if ( sz.width && sz.width !== 'auto' ) {
             css.push( `width: ${ sz.width };` );
         }
@@ -304,7 +335,7 @@ function Edit({ attributes, setAttributes, clientId }) {
         if ( sz.maxHeight && sz.maxHeight !== 'none' ) css.push( `max-height: ${ sz.maxHeight };` );
 
         // Spacing
-        const sp = spacingData;
+        const sp = spacingState;
         if ( sp.margin.left   ) css.push( `margin-left: ${ sp.margin.left } !important;` );
         if ( sp.margin.right  ) css.push( `margin-right: ${ sp.margin.right } !important;` );
         if ( sp.margin.top    ) css.push( `margin-top: ${ sp.margin.top } !important;` );
@@ -351,7 +382,7 @@ function Edit({ attributes, setAttributes, clientId }) {
         if ( letterSpacing ) css.push( `letter-spacing: ${ letterSpacing };` );
 
         // Border from JSON
-        const bd = borderData;
+        const bd = borderState;
         const getBorderSide = ( prop, side ) => prop.linked ? prop.top : ( prop[ side ] ?? prop.top );
 
         [ 'top', 'right', 'bottom', 'left' ].forEach( ( side ) => {
@@ -401,7 +432,8 @@ function Edit({ attributes, setAttributes, clientId }) {
 
         return `${ sel } { ${ css.join( '\n' ) } }`;
     }, [
-        getValue, getToggleValue, clientId, sizeData, spacingData, borderData,
+        getValue, getToggleValue, clientId,
+        sizeState, spacingState, borderState,
         generateShadowStyle, deviceType
     ] );
 
@@ -474,26 +506,29 @@ function Edit({ attributes, setAttributes, clientId }) {
                 {/* Wymiary */}
                 <PanelBody title={ __( 'Sizing', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
                     <SizeControl
-                        widthBase={ sizeData.widthBase }
-                        width={ sizeData.width }
-                        height={ sizeData.height }
-                        minWidth={ sizeData.minWidth }
-                        minHeight={ sizeData.minHeight }
-                        maxWidth={ sizeData.maxWidth }
-                        maxHeight={ sizeData.maxHeight }
-                        widthAdjustment={ sizeData.widthAdjustment }
+                        widthBase={ sizeState.widthBase }
+                        width={ sizeState.width }
+                        height={ sizeState.height }
+                        minWidth={ sizeState.minWidth }
+                        minHeight={ sizeState.minHeight }
+                        maxWidth={ sizeState.maxWidth }
+                        maxHeight={ sizeState.maxHeight }
+                        widthAdjustment={ sizeState.widthAdjustment }
                         onChange={ handleSizeChange }
+                        onCommit={ handleSizeCommit }
                     />
                 </PanelBody>
 
                 {/* Marginesy + Padding + Border */}
                 <PanelBody title={ __( 'Spacing & Border', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
                     <SpacingControl
-                        margin={ spacingData.margin }
-                        padding={ spacingData.padding }
-                        border={ borderData }
+                        margin={ spacingState.margin }
+                        padding={ spacingState.padding }
+                        border={ borderState }
                         onChange={ handleSpacingChange }
                         onBorderChange={ handleBorderChange }
+                        onCommit={ handleSpacingCommit }
+                        onBorderCommit={ handleBorderCommit }
                     />
                 </PanelBody>
 

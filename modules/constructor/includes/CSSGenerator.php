@@ -93,24 +93,19 @@ class CSSGenerator {
         
         // Margin shorthand
         if (isset($styles['margin-top'], $styles['margin-right'], $styles['margin-bottom'], $styles['margin-left'])) {
-            $top = $styles['margin-top'];
-            $right = $styles['margin-right'];
+            $top    = $styles['margin-top'];
+            $right  = $styles['margin-right'];
             $bottom = $styles['margin-bottom'];
-            $left = $styles['margin-left'];
-            
-            // All same
+            $left   = $styles['margin-left'];
+
             if ($top === $right && $right === $bottom && $bottom === $left) {
                 $optimized['margin'] = $top;
-            }
-            // Top/bottom same, left/right same
-            elseif ($top === $bottom && $right === $left) {
+            } elseif ($top === $bottom && $right === $left) {
                 $optimized['margin'] = "$top $right";
-            }
-            // All different
-            else {
+            } else {
                 $optimized['margin'] = "$top $right $bottom $left";
             }
-            
+
             unset($optimized['margin-top'], $optimized['margin-right'], $optimized['margin-bottom'], $optimized['margin-left']);
         }
         
@@ -299,7 +294,7 @@ class CSSGenerator {
         foreach ($margin_sides as $side) {
             $val = $margin[$side] ?? '';
             if ($val !== '') {
-                $styles["margin-{$side}"] = $val . ' !important';
+                $styles["margin-{$side}"] = $val;
             } elseif ($has_own_spacing) {
                 $styles["margin-{$side}"] = 'unset';
             }
