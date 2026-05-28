@@ -15,6 +15,7 @@ import { __ } from '@wordpress/i18n';
 import { useState, useCallback, useRef } from '@wordpress/element';
 import { Button, Popover } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
+import DragField from './DragField';
 
 const PRESETS = [
     { label: '20%',   value: '20' },
@@ -23,11 +24,7 @@ const PRESETS = [
     { label: '50%',   value: '50' },
 ];
 
-const DRAG_SENS = 1;
-
 const C = {
-    bg:          'var(--wp-components-color-background, #f0f0f0)',
-    accent:      'var(--wp-admin-theme-color, #0073aa)',
     labelMuted:  'var(--wp-admin-gray-700, #757575)',
     inputBg:     'var(--wp-components-color-background, #ffffff)',
     inputBorder: 'var(--wp-admin-gray-400, #949494)',
@@ -92,77 +89,7 @@ function buildSizeUpdate( attributes, deviceType, updates ) {
 }
 
 // ---------------------------------------------------------------------------
-// DragField for percentage value
-// ---------------------------------------------------------------------------
-
-function PercentDragField({ value, onChange, onOpenPopover, isActive, fieldRef }) {
-    const drag = useRef( null );
-    const num = parsePercentValue( value );
-    const empty = ! value || num === 0;
-
-    const handleMouseDown = ( e ) => {
-        if ( e.button !== 0 ) return;
-        drag.current = { startY: e.clientY, startNum: num, moved: false };
-
-        const onMove = ( me ) => {
-            if ( ! drag.current ) return;
-            const dy = drag.current.startY - me.clientY;
-            if ( ! drag.current.moved && Math.abs( dy ) < 3 ) return;
-            drag.current.moved = true;
-            const next = Math.max( 0, Math.min( 100, drag.current.startNum + dy * DRAG_SENS * 0.5 ) );
-            const rounded = Math.round( next * 10 ) / 10; // Round to 1 decimal
-            onChange( `${ rounded }%` );
-        };
-
-        const onUp = () => {
-            document.removeEventListener( 'mousemove', onMove );
-            document.removeEventListener( 'mouseup', onUp );
-            if ( ! drag.current?.moved ) {
-                onOpenPopover( ! isActive );
-            }
-            drag.current = null;
-        };
-
-        document.addEventListener( 'mousemove', onMove );
-        document.addEventListener( 'mouseup', onUp );
-        e.preventDefault();
-    };
-
-    return (
-        <div
-            ref={ fieldRef }
-            onMouseDown={ handleMouseDown }
-            style={{
-                display:        'inline-flex',
-                flexDirection:  'column',
-                alignItems:     'center',
-                justifyContent: 'center',
-                padding:        '4px 12px',
-                background:     C.bg,
-                borderRadius:   2,
-                border:         `1px solid ${ isActive ? C.accent : C.accent + '22' }`,
-                cursor:         'ns-resize',
-                userSelect:     'none',
-                flex:           1,
-            }}
-        >
-            <span style={{ fontSize: 9, color: C.labelMuted, lineHeight: 1, marginBottom: 2 }}>
-                Width
-            </span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
-                { empty ? '—' : num }
-            </span>
-            { ! empty && (
-                <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1, marginTop: 2 }}>
-                    %
-                </span>
-            ) }
-        </div>
-    );
-}
-
-// ---------------------------------------------------------------------------
-// PercentPopover
+// PercentPopover - Custom popover with presets
 // ---------------------------------------------------------------------------
 
 function PercentPopover({ value, onCommit, onClose, anchor, presets }) {
@@ -251,7 +178,7 @@ function PercentPopover({ value, onCommit, onClose, anchor, presets }) {
 // ---------------------------------------------------------------------------
 
 export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceType }) {
-    const [ showPopover, setShowPopover ] = useState( false );
+    const [ activePopover, setActivePopover ] = useState( null );
     const fieldRef = useRef( null );
 
     // Get direct Constructor children
@@ -298,12 +225,23 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
 
             {/* DragField */}
             <div style={{ marginBottom: 8 }}>
-                <PercentDragField
+                <DragField
+                    label="Width"
                     value={ currentBase || '' }
+                    fieldKey="childrenWidth"
                     onChange={ applyWidth }
-                    onOpenPopover={ setShowPopover }
-                    isActive={ showPopover }
-                    fieldRef={ fieldRef }
+                    activePopover={ activePopover }
+                    onOpenPopover={ ( key ) => setActivePopover( key ) }
+                    fieldRef={ ( el ) => { if ( el ) fieldRef.current = el; } }
+                    options={{
+                        type: 'percent',
+                        showNone: false,
+                        showAuto: false,
+                        min: 1,
+                        max: 100,
+                        step: 0.5,
+                        flex: true,
+                    }}
                 />
             </div>
 
@@ -315,14 +253,14 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
                 { gap && ` · gap: ${ gap }` }
             </div>
 
-            {/* Popover */}
-            { showPopover && fieldRef.current && (
+            {/* Popover with presets */}
+            { activePopover === 'childrenWidth' && fieldRef.current && (
                 <PercentPopover
                     value={ currentBase || '' }
                     onCommit={ ( val ) => {
                         applyWidth( val );
                     } }
-                    onClose={ () => setShowPopover( false ) }
+                    onClose={ () => setActivePopover( null ) }
                     anchor={ fieldRef.current }
                     presets={ PRESETS }
                 />
