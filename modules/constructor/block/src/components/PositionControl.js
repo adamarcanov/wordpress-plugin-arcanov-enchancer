@@ -4,14 +4,19 @@
  * Layout:
  *
  *  ┌─────────────────────────────────────┐
- *  │  TOP                                │  ← outer rect (top/right/bottom/left)
+ *  │  POSITION         TOP               │  ← outer box label + top field
  *  │  ┌───────────────────────────────┐  │
- *  │  │  [TX]          [TY]           │  │  ← inner rect top half (translate X/Y)
- *  │  │  ─────────────────────────── │  │
- *  │  │  [rel] [abs] [fix] [sty]      │  │  ← position type
- *  │  │  z: [__]  □ keep relative     │  │  ← z-index + keep relative
+ *  │  │  LEFT                   RIGHT │  │  ← left/right fields on sides
+ *  │  │                               │  │
+ *  │  │  ┌─────────────────────────┐  │  │
+ *  │  │  │  TX          TY         │  │  │  ← inner box: translate X/Y (row 1)
+ *  │  │  │  ─────────────────────  │  │  │
+ *  │  │  │  [rel] [abs] [fix] [sty]│  │  │  ← position type buttons (row 2)
+ *  │  │  │  z: [__]  □ keep rel    │  │  │  ← z-index + keep relative (row 3)
+ *  │  │  └─────────────────────────┘  │  │
+ *  │  │                               │  │
  *  │  └───────────────────────────────┘  │
- *  │  BOTTOM                             │
+ *  │  BOTTOM                             │  ← bottom field
  *  └─────────────────────────────────────┘
  *
  * Props:
@@ -25,7 +30,7 @@
 
 import { __ } from '@wordpress/i18n';
 import { useState, useRef, useCallback } from '@wordpress/element';
-import { Popover, Button, ToggleControl } from '@wordpress/components';
+import { Popover, Button } from '@wordpress/components';
 
 const DRAG_SENS = 1;
 
@@ -41,14 +46,13 @@ const C = {
 };
 
 const POSITION_TYPES = [
-    { value: 'relative', label: 'Rel' },
-    { value: 'absolute', label: 'Abs' },
-    { value: 'fixed',    label: 'Fix' },
-    { value: 'sticky',   label: 'Sty' },
+    { value: 'relative', label: 'Relative' },
+    { value: 'absolute', label: 'Absolute' },
+    { value: 'fixed',    label: 'Fixed' },
+    { value: 'sticky',   label: 'Sticky' },
 ];
 
-const UNITS     = ['px', 'rem', 'em', '%', 'vh', 'vw'];
-const DRAG_SENS_VAL = 1;
+const UNITS = ['px', 'rem', 'em', '%', 'vh', 'vw'];
 
 // ---------------------------------------------------------------------------
 // Value helpers
@@ -90,20 +94,35 @@ function displayUnit( str ) {
 function DragField({ label, value, fieldKey, onChange, activePopover, onOpenPopover, fieldRef }) {
     const drag  = useRef( null );
     const empty = ! value;
-    const { num, unit } = parseVal( value );
+    const isZIndex = fieldKey === 'zIndex';
+
+    // Z-index: just parse as integer
+    // Others: parse with units
+    const { num, unit } = isZIndex ? { num: parseInt( value, 10 ) || 0, unit: '' } : parseVal( value );
 
     const handleMouseDown = ( e ) => {
         if ( e.button !== 0 ) return;
-        drag.current = { startY: e.clientY, startNum: num, unit: unit || 'px', moved: false };
+
+        if ( isZIndex ) {
+            drag.current = { startY: e.clientY, startNum: num, moved: false };
+        } else {
+            drag.current = { startY: e.clientY, startNum: num, unit: unit || 'px', moved: false };
+        }
 
         const onMove = ( me ) => {
             if ( ! drag.current ) return;
             const dy = drag.current.startY - me.clientY;
             if ( ! drag.current.moved && Math.abs( dy ) < 3 ) return;
             drag.current.moved = true;
-            const step = unitStep( drag.current.unit );
-            const next = roundToStep( drag.current.startNum + dy * DRAG_SENS_VAL * step, drag.current.unit );
-            onChange( buildVal( next, drag.current.unit ) );
+
+            if ( isZIndex ) {
+                const next = Math.round( drag.current.startNum + dy * DRAG_SENS );
+                onChange( String( next ) );
+            } else {
+                const step = unitStep( drag.current.unit );
+                const next = roundToStep( drag.current.startNum + dy * DRAG_SENS * step, drag.current.unit );
+                onChange( buildVal( next, drag.current.unit ) );
+            }
         };
 
         const onUp = () => {
@@ -120,34 +139,37 @@ function DragField({ label, value, fieldKey, onChange, activePopover, onOpenPopo
         e.preventDefault();
     };
 
+    const displayValue = isZIndex ? ( empty ? '—' : String( num ) ) : ( empty ? '—' : displayNum( value ) );
+    const displayUnitValue = isZIndex ? '' : displayUnit( value );
+
     return (
         <div
             ref={ fieldRef }
             onMouseDown={ handleMouseDown }
             style={{
-                display:        'flex',
+                display:        'inline-flex',
                 flexDirection:  'column',
                 alignItems:     'center',
                 justifyContent: 'center',
-                padding:        '3px 6px',
+                padding:        '2px 6px',
                 background:     C.bg,
                 borderRadius:   2,
                 border:         `1px solid ${ activePopover === fieldKey ? C.accent : C.accent + '22' }`,
                 cursor:         'ns-resize',
                 userSelect:     'none',
-                minWidth:       36,
-                flex:           1,
+                minWidth:       32,
+                flex:           isZIndex ? 1 : undefined,
             }}
         >
             <span style={{ fontSize: 9, color: C.labelMuted, lineHeight: 1, marginBottom: 1 }}>
                 { label }
             </span>
             <span style={{ fontSize: 11, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
-                { empty ? '—' : displayNum( value ) }
+                { displayValue }
             </span>
-            { ! empty && (
+            { ! empty && displayUnitValue && (
                 <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1, marginTop: 1 }}>
-                    { displayUnit( value ) }
+                    { displayUnitValue }
                 </span>
             ) }
         </div>
@@ -159,6 +181,7 @@ function DragField({ label, value, fieldKey, onChange, activePopover, onOpenPopo
 // ---------------------------------------------------------------------------
 
 function FieldPopover({ fieldKey, value, onCommit, onClose, anchor }) {
+    const isZIndex = fieldKey === 'zIndex';
     const { num, unit: initUnit } = parseVal( value );
     const [ currentUnit, setCurrentUnit ] = useState( initUnit || 'px' );
 
@@ -176,7 +199,15 @@ function FieldPopover({ fieldKey, value, onCommit, onClose, anchor }) {
         onCommit( buildVal( converted, newUnit ) );
     };
 
-    const LABELS = { top: 'Top', right: 'Right', bottom: 'Bottom', left: 'Left', translateX: 'Translate X', translateY: 'Translate Y' };
+    const LABELS = {
+        top: 'Top',
+        right: 'Right',
+        bottom: 'Bottom',
+        left: 'Left',
+        translateX: 'Translate X',
+        translateY: 'Translate Y',
+        zIndex: 'Z-Index'
+    };
 
     return (
         <Popover anchor={ anchor } placement="bottom-start" onClose={ onClose } focusOnMount={ false }>
@@ -185,47 +216,66 @@ function FieldPopover({ fieldKey, value, onCommit, onClose, anchor }) {
                     { LABELS[ fieldKey ] || fieldKey }
                 </p>
 
-                <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-                    <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
-                        onClick={ () => { onCommit( '' ); onClose(); } }
-                        style={{ flex: 1, justifyContent: 'center' }}>
-                        { __( 'None', 'arcanov-wp-enhancer' ) }
-                    </Button>
-                    <Button isSmall variant={ value === 'auto' ? 'primary' : 'secondary' }
-                        onClick={ () => { onCommit( 'auto' ); onClose(); } }
-                        style={{ flex: 1, justifyContent: 'center' }}>
-                        { __( 'Auto', 'arcanov-wp-enhancer' ) }
-                    </Button>
-                </div>
+                { ! isZIndex && (
+                    <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+                        <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
+                            onClick={ () => { onCommit( '' ); onClose(); } }
+                            style={{ flex: 1, justifyContent: 'center' }}>
+                            { __( 'None', 'arcanov-wp-enhancer' ) }
+                        </Button>
+                        <Button isSmall variant={ value === 'auto' ? 'primary' : 'secondary' }
+                            onClick={ () => { onCommit( 'auto' ); onClose(); } }
+                            style={{ flex: 1, justifyContent: 'center' }}>
+                            { __( 'Auto', 'arcanov-wp-enhancer' ) }
+                        </Button>
+                    </div>
+                ) }
+
+                { isZIndex && (
+                    <div style={{ marginBottom: 8 }}>
+                        <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
+                            onClick={ () => { onCommit( '' ); onClose(); } }
+                            style={{ width: '100%', justifyContent: 'center' }}>
+                            { __( 'None', 'arcanov-wp-enhancer' ) }
+                        </Button>
+                    </div>
+                ) }
 
                 <input
                     type="number"
-                    step={ unitStep( currentUnit ) }
-                    defaultValue={ num }
+                    step={ isZIndex ? 1 : unitStep( currentUnit ) }
+                    defaultValue={ isZIndex ? value : num }
                     autoFocus
                     onChange={ ( e ) => {
-                        const v = parseFloat( e.target.value );
-                        if ( ! isNaN( v ) ) onCommit( buildVal( roundToStep( v, currentUnit ), currentUnit ) );
+                        if ( isZIndex ) {
+                            const v = parseInt( e.target.value, 10 );
+                            if ( ! isNaN( v ) ) onCommit( String( v ) );
+                        } else {
+                            const v = parseFloat( e.target.value );
+                            if ( ! isNaN( v ) ) onCommit( buildVal( roundToStep( v, currentUnit ), currentUnit ) );
+                        }
                     } }
                     onKeyDown={ ( e ) => { if ( e.key === 'Escape' || e.key === 'Enter' ) onClose(); } }
                     style={{
                         width: '100%', height: 30, padding: '0 6px', fontSize: 13,
                         border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
                         background: C.inputBg, color: C.inputColor,
-                        marginBottom: 8, boxSizing: 'border-box',
+                        marginBottom: isZIndex ? 0 : 8, boxSizing: 'border-box',
                     }}
                 />
 
-                <div style={{ display: 'flex', gap: 4 }}>
-                    { UNITS.map( ( u ) => (
-                        <Button key={ u } isSmall
-                            variant={ u === currentUnit ? 'primary' : 'secondary' }
-                            onClick={ () => handleUnitChange( u ) }
-                            style={{ flex: 1, justifyContent: 'center', minWidth: 'unset' }}>
-                            { u }
-                        </Button>
-                    ) ) }
-                </div>
+                { ! isZIndex && (
+                    <div style={{ display: 'flex', gap: 4 }}>
+                        { UNITS.map( ( u ) => (
+                            <Button key={ u } isSmall
+                                variant={ u === currentUnit ? 'primary' : 'secondary' }
+                                onClick={ () => handleUnitChange( u ) }
+                                style={{ flex: 1, justifyContent: 'center', minWidth: 'unset' }}>
+                                { u }
+                            </Button>
+                        ) ) }
+                    </div>
+                ) }
             </div>
         </Popover>
     );
@@ -254,23 +304,40 @@ export default function PositionControl({
 
     const anchor = activePopover ? ( fieldRefs.current[ activePopover ] || null ) : null;
 
-    const GAP  = 4;   // gap between outer and inner rect
-    const PAD  = 12;  // padding inside outer rect around content
-
     return (
         <div style={{ marginBottom: 16 }}>
 
-            {/* Outer rect — top/right/bottom/left */}
+            {/* Outer box — position values (top/right/bottom/left) */}
             <div style={{
                 position:   'relative',
                 background: C.bg,
                 border:     `1px solid ${ C.border }`,
                 borderRadius: 4,
-                padding:    PAD,
+                padding:    32,
             }}>
 
+                {/* Label */}
+                <span style={{
+                    position: 'absolute',
+                    top: -8,
+                    left: 0,
+                    fontSize: 7,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    color: C.accent,
+                    lineHeight: 1
+                }}>
+                    POSITION
+                </span>
+
                 {/* TOP */}
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: GAP }}>
+                <div style={{
+                    position: 'absolute',
+                    top: 2,
+                    left: '50%',
+                    transform: 'translateX(-50%)'
+                }}>
                     <DragField
                         label="Top" fieldKey="top" value={ top }
                         onChange={ ( v ) => commit( 'top', v ) }
@@ -279,109 +346,132 @@ export default function PositionControl({
                     />
                 </div>
 
-                {/* MIDDLE ROW — LEFT + inner rect + RIGHT */}
-                <div style={{ display: 'flex', gap: GAP, alignItems: 'stretch' }}>
-
-                    {/* LEFT */}
+                {/* LEFT */}
+                <div style={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: 0,
+                    transform: 'translateY(-50%)'
+                }}>
                     <DragField
                         label="Left" fieldKey="left" value={ left }
                         onChange={ ( v ) => commit( 'left', v ) }
                         activePopover={ activePopover } onOpenPopover={ setActivePopover }
                         fieldRef={ ( el ) => { if ( el ) fieldRefs.current.left = el; } }
                     />
+                </div>
 
-                    {/* Inner rect */}
-                    <div style={{
-                        flex:         1,
-                        background:   C.bgInner,
-                        border:       `1px solid ${ C.border }`,
-                        borderRadius: 3,
-                        padding:      8,
-                        display:      'flex',
-                        flexDirection:'column',
-                        gap:          8,
-                    }}>
-
-                        {/* Translate X / Y */}
-                        <div style={{ display: 'flex', gap: 4 }}>
-                            <DragField
-                                label="TX" fieldKey="translateX" value={ translateX }
-                                onChange={ ( v ) => commit( 'translateX', v ) }
-                                activePopover={ activePopover } onOpenPopover={ setActivePopover }
-                                fieldRef={ ( el ) => { if ( el ) fieldRefs.current.translateX = el; } }
-                            />
-                            <DragField
-                                label="TY" fieldKey="translateY" value={ translateY }
-                                onChange={ ( v ) => commit( 'translateY', v ) }
-                                activePopover={ activePopover } onOpenPopover={ setActivePopover }
-                                fieldRef={ ( el ) => { if ( el ) fieldRefs.current.translateY = el; } }
-                            />
-                        </div>
-
-                        <div style={{ height: 1, background: C.border, opacity: 0.5 }} />
-
-                        {/* Position type */}
-                        <div style={{ display: 'flex', gap: 3 }}>
-                            { POSITION_TYPES.map( ( pt ) => (
-                                <Button key={ pt.value } isSmall
-                                    variant={ position === pt.value ? 'primary' : 'secondary' }
-                                    onClick={ () => commit( 'position', pt.value ) }
-                                    style={{ flex: 1, justifyContent: 'center', minWidth: 'unset', fontSize: 11 }}>
-                                    { pt.label }
-                                </Button>
-                            ) ) }
-                        </div>
-
-                        {/* Z-index */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ fontSize: 10, color: C.labelMuted, minWidth: 16 }}>Z</span>
-                            <input
-                                type="number"
-                                value={ zIndex === false ? '' : zIndex }
-                                placeholder="—"
-                                onChange={ ( e ) => {
-                                    const v = e.target.value === '' ? false : parseInt( e.target.value, 10 );
-                                    commit( 'zIndex', v );
-                                } }
-                                style={{
-                                    flex: 1, height: 24, padding: '0 6px', fontSize: 11,
-                                    border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
-                                    background: C.inputBg, color: C.inputColor,
-                                    boxSizing: 'border-box',
-                                }}
-                            />
-                        </div>
-
-                        {/* Keep relative */}
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 11, color: C.labelMuted }}>
-                            <input
-                                type="checkbox"
-                                checked={ keepRelativeInEditor }
-                                onChange={ ( e ) => commit( 'keepRelativeInEditor', e.target.checked ) }
-                            />
-                            { __( 'Keep relative in editor', 'arcanov-wp-enhancer' ) }
-                        </label>
-
-                    </div>
-
-                    {/* RIGHT */}
+                {/* RIGHT */}
+                <div style={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: 0,
+                    transform: 'translateY(-50%)'
+                }}>
                     <DragField
                         label="Right" fieldKey="right" value={ right }
                         onChange={ ( v ) => commit( 'right', v ) }
                         activePopover={ activePopover } onOpenPopover={ setActivePopover }
                         fieldRef={ ( el ) => { if ( el ) fieldRefs.current.right = el; } }
                     />
-
                 </div>
 
                 {/* BOTTOM */}
-                <div style={{ display: 'flex', justifyContent: 'center', marginTop: GAP }}>
+                <div style={{
+                    position: 'absolute',
+                    bottom: 4,
+                    left: '50%',
+                    transform: 'translateX(-50%)'
+                }}>
                     <DragField
                         label="Bottom" fieldKey="bottom" value={ bottom }
                         onChange={ ( v ) => commit( 'bottom', v ) }
                         activePopover={ activePopover } onOpenPopover={ setActivePopover }
                         fieldRef={ ( el ) => { if ( el ) fieldRefs.current.bottom = el; } }
                     />
+                </div>
+
+                {/* Inner box — translate + position + z-index + keep relative */}
+                <div style={{
+                    position:      'relative',
+                    background:    C.bgInner,
+                    border:        `1px solid ${ C.border }`,
+                    borderRadius:  3,
+                    padding:       12,
+                    display:       'flex',
+                    flexDirection: 'column',
+                    gap:           8,
+                }}>
+
+                    {/* Label */}
+                    <span style={{
+                        position: 'absolute',
+                        top: -8,
+                        left: 0,
+                        fontSize: 7,
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px',
+                        color: C.accent,
+                        lineHeight: 1
+                    }}>
+                        TRANSFORM
+                    </span>
+
+                    {/* Row 1: Translate X / Y */}
+                    <div style={{ display: 'flex', gap: 4 }}>
+                        <DragField
+                            label="TX" fieldKey="translateX" value={ translateX }
+                            onChange={ ( v ) => commit( 'translateX', v ) }
+                            activePopover={ activePopover } onOpenPopover={ setActivePopover }
+                            fieldRef={ ( el ) => { if ( el ) fieldRefs.current.translateX = el; } }
+                        />
+                        <DragField
+                            label="TY" fieldKey="translateY" value={ translateY }
+                            onChange={ ( v ) => commit( 'translateY', v ) }
+                            activePopover={ activePopover } onOpenPopover={ setActivePopover }
+                            fieldRef={ ( el ) => { if ( el ) fieldRefs.current.translateY = el; } }
+                        />
+                    </div>
+
+                    <div style={{ height: 1, background: C.border, opacity: 0.5 }} />
+
+                    {/* Row 2: Position type buttons */}
+                    <div style={{ display: 'flex', gap: 2 }}>
+                        { POSITION_TYPES.map( ( pt ) => (
+                            <Button key={ pt.value } isSmall
+                                variant={ position === pt.value ? 'primary' : 'secondary' }
+                                onClick={ () => commit( 'position', pt.value ) }
+                                style={{ width: '50%', minWidth: 'unset', fontSize: 9 }}>
+                                { pt.label }
+                            </Button>
+                        ) ) }
+                    </div>
+
+                    {/* Row 3: Keep relative toggle */}
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 11, color: C.labelMuted }}>
+                        <input
+                            type="checkbox"
+                            checked={ keepRelativeInEditor }
+                            onChange={ ( e ) => commit( 'keepRelativeInEditor', e.target.checked ) }
+                        />
+                        { __( 'Keep relative in editor', 'arcanov-wp-enhancer' ) }
+                    </label>
+
+                    {/* Row 4: Z-index */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <span style={{ fontSize: 10, color: C.labelMuted, minWidth: 16 }}>Z</span>
+                        <DragField
+                            label="Z" fieldKey="zIndex" value={ zIndex === false ? '' : String( zIndex ) }
+                            onChange={ ( v ) => {
+                                const parsed = parseInt( v, 10 );
+                                commit( 'zIndex', isNaN( parsed ) ? false : parsed );
+                            } }
+                            activePopover={ activePopover } onOpenPopover={ setActivePopover }
+                            fieldRef={ ( el ) => { if ( el ) fieldRefs.current.zIndex = el; } }
+                        />
+                    </div>
+
                 </div>
 
             </div>
