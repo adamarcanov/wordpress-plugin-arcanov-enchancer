@@ -63,6 +63,7 @@ import {
 
 import SpacingControl, { DEFAULT_BORDER, parseBorder } from './components/SpacingControl';
 import SizeControl from './components/SizeControl';
+import PositionControl from './components/PositionControl';
 
 import deprecated from './deprecated';
 
@@ -322,6 +323,9 @@ function Edit({ attributes, setAttributes, clientId }) {
 
         if ( typeof getValue( 'zIndex' ) === 'number' ) css.push( `z-index: ${ getValue( 'zIndex' ) };` );
 
+        const transform = getValue( 'transform' );
+        if ( transform ) css.push( `transform: ${ transform };` );
+
         const overflow = getValue( 'overflow' );
         if ( overflow ) css.push( `overflow: ${ overflow };` );
 
@@ -469,40 +473,29 @@ function Edit({ attributes, setAttributes, clientId }) {
                 />
 
                 {/* Position */}
-                <PanelBody title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) } initialOpen={ false }>
-                    <OptimizedSelectControl
-                        label={ __( 'Position Type', 'arcanov-wp-enhancer' ) }
-                        value={ getValue( 'position' ) }
-                        options={ [
-                            { label: 'Relative', value: 'relative' },
-                            { label: 'Absolute', value: 'absolute' },
-                            { label: 'Fixed',    value: 'fixed'    },
-                            { label: 'Sticky',   value: 'sticky'   },
-                        ] }
-                        onChange={ ( v ) => handleAttributeChange( 'position', v ) }
+                <PanelBody title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
+                    <PositionControl
+                        top={ getValue( 'topValue' ) }
+                        right={ getValue( 'rightValue' ) }
+                        bottom={ getValue( 'bottomValue' ) }
+                        left={ getValue( 'leftValue' ) }
+                        translateX={ getValue( 'translateX' ) || '' }
+                        translateY={ getValue( 'translateY' ) || '' }
+                        position={ getValue( 'position' ) || 'relative' }
+                        zIndex={ getValue( 'zIndex' ) }
+                        keepRelativeInEditor={ getValue( 'keepRelativeInEditor' ) || false }
+                        onChange={ ( vals ) => {
+                            handleAttributeChange( 'topValue',            vals.top );
+                            handleAttributeChange( 'rightValue',          vals.right );
+                            handleAttributeChange( 'bottomValue',         vals.bottom );
+                            handleAttributeChange( 'leftValue',           vals.left );
+                            handleAttributeChange( 'translateX',          vals.translateX );
+                            handleAttributeChange( 'translateY',          vals.translateY );
+                            handleAttributeChange( 'position',            vals.position );
+                            handleAttributeChange( 'zIndex',              vals.zIndex );
+                            handleAttributeChange( 'keepRelativeInEditor',vals.keepRelativeInEditor );
+                        } }
                     />
-                    <ToggleControl
-                        label={ __( 'Keep relative in editor', 'arcanov-wp-enhancer' ) }
-                        checked={ getValue( 'keepRelativeInEditor' ) }
-                        onChange={ ( v ) => handleAttributeChange( 'keepRelativeInEditor', v ) }
-                    />
-                    <OptimizedRangeControl
-                        label={ __( 'Z-Index', 'arcanov-wp-enhancer' ) }
-                        value={ typeof getValue( 'zIndex' ) === 'number' ? getValue( 'zIndex' ) : '' }
-                        onChange={ ( v ) => handleAttributeChange( 'zIndex', v === '' ? false : parseInt( v, 10 ) ) }
-                        min={ -10 } max={ 1000 } allowReset withInputField
-                    />
-                    { [ 'leftValue', 'topValue', 'rightValue', 'bottomValue' ].map( ( key ) => (
-                        <OptimizedDimensionControl
-                            key={ key }
-                            label={ __( key.replace( 'Value', '' ).charAt( 0 ).toUpperCase() + key.replace( 'Value', '' ).slice( 1 ) + ' Position', 'arcanov-wp-enhancer' ) }
-                            value={ getValue( key ) }
-                            onChange={ ( v ) => handleAttributeChange( key, v ) }
-                            min={ -1000 } max={ 2000 }
-                            units={ [ '%', 'px', 'vh', 'vw', 'rem', 'em' ].map( u => ( { value: u, label: u } ) ) }
-                            fullWidthUnitSelector allowAuto
-                        />
-                    ) ) }
                 </PanelBody>
 
                 {/* Wymiary */}

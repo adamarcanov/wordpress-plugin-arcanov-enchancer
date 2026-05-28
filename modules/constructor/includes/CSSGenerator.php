@@ -225,7 +225,8 @@ class CSSGenerator {
         
         $zIndex = $getValue('zIndex');
         if (is_numeric($zIndex)) $styles['z-index'] = $zIndex;
-        
+
+        if ($getValue('transform')) $styles['transform'] = $getValue('transform');
         if ($getValue('overflow')) $styles['overflow'] = $getValue('overflow');
         
         // ── Size (from JSON) ───────────────────────────────────────────────
