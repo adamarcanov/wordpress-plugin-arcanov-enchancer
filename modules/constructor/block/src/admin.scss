@@ -1,4 +1,8 @@
 .wp-block-arcanov-constructor {
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+    
     > * {
         margin-top: 0; // overwrite default WP block styles
         margin-bottom: 0; // overwrite default WP block styles
