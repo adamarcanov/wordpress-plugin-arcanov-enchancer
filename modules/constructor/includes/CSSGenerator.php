@@ -330,7 +330,7 @@ class CSSGenerator {
         $border = $border_json ? json_decode($border_json, true) : null;
 
         if (is_array($border)) {
-            $get_side = function($prop, $side) {
+            $get_side = function($prop, $side) use ($border) {
                 if (!isset($border[$prop])) return '';
                 $p = $border[$prop];
                 return ($p['linked'] ?? true) ? ($p['top'] ?? '') : ($p[$side] ?? $p['top'] ?? '');
