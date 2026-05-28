@@ -20,7 +20,7 @@ function matchProtocol(url) {
     return url;
 }
 
-import { BREAKPOINT_MAX_WIDTH } from './index.js'; // change spot to constants.js ?
+import { BREAKPOINT_MAX_WIDTH } from './breakpoints';
 
 /**
  * Hook for handling device type synchronization

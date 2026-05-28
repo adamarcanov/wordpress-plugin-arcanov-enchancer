@@ -2,6 +2,2128 @@
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
+/***/ "./src/breakpoints.js"
+/*!****************************!*\
+  !*** ./src/breakpoints.js ***!
+  \****************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   BREAKPOINT_MAX_WIDTH: () => (/* binding */ BREAKPOINT_MAX_WIDTH)
+/* harmony export */ });
+/**
+ * Breakpoints — shared constants.
+ * Imported by both index.js and helpers.js to avoid circular dependency.
+ */
+
+function getBreakpoints() {
+  if (typeof window.acvBreakpoints !== 'undefined' && window.acvBreakpoints.breakpoints) {
+    return window.acvBreakpoints.breakpoints;
+  }
+  return {
+    Tablet: 1024,
+    Mobile: 700
+  };
+}
+const BREAKPOINT_MAX_WIDTH = getBreakpoints();
+
+/***/ },
+
+/***/ "./src/components/SizeControl.js"
+/*!***************************************!*\
+  !*** ./src/components/SizeControl.js ***!
+  \***************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (/* binding */ SizeControl)
+/* harmony export */ });
+/* harmony import */ var _wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @wordpress/i18n */ "@wordpress/i18n");
+/* harmony import */ var _wordpress_i18n__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @wordpress/element */ "@wordpress/element");
+/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_wordpress_element__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @wordpress/components */ "@wordpress/components");
+/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react/jsx-runtime */ "react/jsx-runtime");
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__);
+/**
+ * SizeControl — webflow-style size control with Width Adjustment
+ *
+ * Props:
+ *   width / height / minWidth / minHeight / maxWidth / maxHeight — CSS strings
+ *   widthAdjustment — '' | 'content' | 'wide' | 'full'
+ *   onChange  — ({ width, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment }) => void
+ */
+
+
+
+
+
+const UNITS = ['px', 'rem', 'em', '%', 'vh', 'vw'];
+const AUTO_STR = 'auto';
+const NONE_STR = 'none';
+const DRAG_SENS = 1;
+const C = {
+  bg: 'var(--wp-components-color-background,  #f0f0f0)',
+  labelMuted: 'var(--wp-admin-gray-700,               #757575)',
+  labelColor: 'var(--wp-components-color-foreground,  currentColor)',
+  valueActive: 'var(--wp-components-color-foreground,  currentColor)',
+  valueZero: 'var(--wp-admin-gray-700,               #757575)',
+  valueAuto: 'var(--wp-admin-theme-color,            #0073aa)',
+  valueNone: 'var(--wp-admin-gray-700,               #757575)',
+  accent: 'var(--wp-admin-theme-color,            #0073aa)',
+  inputBg: 'var(--wp-components-color-background,  #ffffff)',
+  inputBorder: 'var(--wp-components-color-accent,      #949494)',
+  inputColor: 'var(--wp-components-color-foreground,  currentColor)'
+};
+
+// ---------------------------------------------------------------------------
+// Value helpers
+// ---------------------------------------------------------------------------
+
+function unitStep(unit) {
+  return unit === 'px' ? 1 : 0.1;
+}
+function roundToStep(num, unit) {
+  const step = unitStep(unit);
+  const decimals = step < 1 ? String(step).split('.')[1].length : 0;
+  return parseFloat((Math.round(num / step) * step).toFixed(decimals));
+}
+function getRootFontSize() {
+  try {
+    const fs = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return fs > 0 ? fs : 16;
+  } catch {
+    return 16;
+  }
+}
+function approxPx(num, unit) {
+  if (unit === 'rem' || unit === 'em') return Math.round(num * getRootFontSize());
+  return null;
+}
+function parseVal(str) {
+  if (!str || str === AUTO_STR || str === NONE_STR) return {
+    num: 0,
+    unit: 'px'
+  };
+  const m = String(str).match(/^(-?[\d.]+)(px|rem|em|%|vh|vw)$/);
+  if (!m) return {
+    num: 0,
+    unit: 'px'
+  };
+  return {
+    num: parseFloat(m[1]),
+    unit: m[2]
+  };
+}
+function buildVal(num, unit) {
+  return `${num}${unit}`;
+}
+function isKeyword(str) {
+  return str === AUTO_STR || str === NONE_STR;
+}
+function displayLabel(str) {
+  if (!str || str === NONE_STR) return 'None';
+  if (str === AUTO_STR) return 'Auto';
+  const {
+    num
+  } = parseVal(str);
+  return num === 0 ? '0' : String(num);
+}
+function unitLabel(str) {
+  if (isKeyword(str) || !str) return '';
+  const {
+    num,
+    unit
+  } = parseVal(str);
+  if (num === 0) return '';
+  const px = approxPx(num, unit);
+  return px !== null ? `${unit} (~${px}px)` : unit;
+}
+
+// ---------------------------------------------------------------------------
+// SizeField — draggable value cell
+// ---------------------------------------------------------------------------
+
+function SizeField({
+  value,
+  fieldKey,
+  onChange,
+  onClick,
+  isActive
+}) {
+  const drag = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const handleMouseDown = e => {
+    if (e.button !== 0) return;
+    if (isKeyword(value)) {
+      e.stopPropagation();
+      return;
+    }
+    const {
+      num,
+      unit
+    } = parseVal(value);
+    drag.current = {
+      startY: e.clientY,
+      startNum: num,
+      unit,
+      moved: false
+    };
+    const onMove = me => {
+      if (!drag.current) return;
+      const dy = drag.current.startY - me.clientY;
+      if (!drag.current.moved && Math.abs(dy) < 3) return;
+      drag.current.moved = true;
+      const step = unitStep(drag.current.unit);
+      const raw = drag.current.startNum + dy * DRAG_SENS * step;
+      const next = Math.max(0, roundToStep(raw, drag.current.unit));
+      onChange(buildVal(next, drag.current.unit));
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      if (!drag.current?.moved) onClick(isActive ? null : fieldKey);
+      drag.current = null;
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    e.preventDefault();
+  };
+  const isAuto = value === AUTO_STR;
+  const isNone = !value || value === NONE_STR;
+  const isZero = !isKeyword(value) && parseVal(value).num === 0;
+  const numDisp = displayLabel(value);
+  const unitDisp = unitLabel(value);
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+    onMouseDown: handleMouseDown,
+    style: {
+      display: 'inline-flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: 32,
+      padding: '1px 3px',
+      cursor: isKeyword(value) ? 'pointer' : 'ns-resize',
+      userSelect: 'none',
+      borderRadius: 2,
+      outline: isActive ? `1px solid ${C.accent}` : 'none'
+    },
+    onClick: isKeyword(value) ? e => {
+      e.stopPropagation();
+      e.preventDefault();
+      onClick(isActive ? null : fieldKey);
+    } : undefined,
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+      style: {
+        fontSize: 11,
+        fontWeight: 600,
+        lineHeight: 1,
+        color: isAuto ? C.valueAuto : isNone ? C.valueNone : isZero ? C.valueZero : C.valueActive
+      },
+      children: numDisp
+    }), unitDisp && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+      style: {
+        fontSize: 8,
+        color: C.labelMuted,
+        lineHeight: 1,
+        marginTop: 1
+      },
+      children: unitDisp
+    })]
+  });
+}
+
+// ---------------------------------------------------------------------------
+// SizePopover
+// ---------------------------------------------------------------------------
+
+function SizePopover({
+  fieldKey,
+  value,
+  hasAuto,
+  hasNone,
+  onCommit,
+  onClose,
+  anchor
+}) {
+  const {
+    num,
+    unit: initUnit
+  } = parseVal(value);
+  const [currentUnit, setCurrentUnit] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(initUnit);
+  const convertToUnit = (fromNum, fromUnit, toUnit) => {
+    if (fromUnit === toUnit) return fromNum;
+    const base = getRootFontSize();
+    const px = fromUnit === 'rem' || fromUnit === 'em' ? fromNum * base : fromNum;
+    const result = toUnit === 'rem' || toUnit === 'em' ? px / base : px;
+    return roundToStep(result, toUnit);
+  };
+  const handleUnitChange = newUnit => {
+    const converted = convertToUnit(num, currentUnit, newUnit);
+    setCurrentUnit(newUnit);
+    onCommit(buildVal(converted, newUnit));
+  };
+  const LABELS = {
+    width: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Width', 'arcanov-wp-enhancer'),
+    height: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Height', 'arcanov-wp-enhancer'),
+    minWidth: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Min W', 'arcanov-wp-enhancer'),
+    minHeight: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Min H', 'arcanov-wp-enhancer'),
+    maxWidth: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Max W', 'arcanov-wp-enhancer'),
+    maxHeight: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Max H', 'arcanov-wp-enhancer')
+  };
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Popover, {
+    anchor: anchor,
+    placement: "bottom-start",
+    onClose: onClose,
+    focusOnMount: false,
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+      style: {
+        padding: '10px 12px',
+        minWidth: 148
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
+        style: {
+          margin: '0 0 8px',
+          fontSize: 11,
+          fontWeight: 600,
+          textTransform: 'uppercase',
+          letterSpacing: '0.5px',
+          color: C.labelColor
+        },
+        children: LABELS[fieldKey] || fieldKey
+      }), (hasAuto || hasNone) && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+        style: {
+          display: 'flex',
+          gap: 4,
+          marginBottom: 8
+        },
+        children: [hasAuto && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
+          isSmall: true,
+          variant: value === AUTO_STR ? 'primary' : 'secondary',
+          onClick: () => {
+            onCommit(AUTO_STR);
+            onClose();
+          },
+          style: {
+            flex: 1,
+            justifyContent: 'center'
+          },
+          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Auto', 'arcanov-wp-enhancer')
+        }), hasNone && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
+          isSmall: true,
+          variant: value === NONE_STR ? 'primary' : 'secondary',
+          onClick: () => {
+            onCommit(NONE_STR);
+            onClose();
+          },
+          style: {
+            flex: 1,
+            justifyContent: 'center'
+          },
+          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('None', 'arcanov-wp-enhancer')
+        })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("input", {
+        type: "number",
+        min: 0,
+        step: unitStep(currentUnit),
+        defaultValue: isKeyword(value) ? '' : num,
+        placeholder: isKeyword(value) ? value : '',
+        autoFocus: true,
+        onChange: e => {
+          const v = parseFloat(e.target.value);
+          if (!isNaN(v) && v >= 0) onCommit(buildVal(roundToStep(v, currentUnit), currentUnit));
+        },
+        onKeyDown: e => {
+          if (e.key === 'Escape') onClose();
+        },
+        style: {
+          width: '100%',
+          height: 30,
+          padding: '0 6px',
+          fontSize: 13,
+          border: `1px solid ${C.inputBorder}`,
+          borderRadius: 2,
+          background: C.inputBg,
+          color: C.inputColor,
+          marginBottom: 8,
+          boxSizing: 'border-box'
+        }
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+        style: {
+          display: 'flex',
+          gap: 4
+        },
+        children: UNITS.map(u => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
+          isSmall: true,
+          variant: u === currentUnit ? 'primary' : 'secondary',
+          onClick: () => handleUnitChange(u),
+          style: {
+            flex: 1,
+            justifyContent: 'center',
+            minWidth: 'unset'
+          },
+          children: u
+        }, u))
+      })]
+    })
+  });
+}
+
+// ---------------------------------------------------------------------------
+// SizeRow
+// ---------------------------------------------------------------------------
+
+function SizeRow({
+  label,
+  fieldKey,
+  value,
+  hasAuto,
+  hasNone,
+  activePopover,
+  onOpen,
+  onCommit,
+  fieldRefs
+}) {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 4
+    },
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+      style: {
+        fontSize: 11,
+        color: C.labelMuted,
+        minWidth: 36
+      },
+      children: label
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+      ref: el => {
+        if (el) fieldRefs.current[fieldKey] = el;
+      },
+      style: {
+        flex: 1,
+        display: 'flex',
+        alignItems: 'center',
+        background: C.bg,
+        borderRadius: 2,
+        border: `1px solid ${C.accent}22`,
+        padding: '2px 4px',
+        cursor: 'pointer'
+      },
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SizeField, {
+        value: value,
+        fieldKey: fieldKey,
+        onChange: val => onCommit(fieldKey, val),
+        onClick: onOpen,
+        isActive: activePopover === fieldKey
+      })
+    })]
+  });
+}
+
+// ---------------------------------------------------------------------------
+// SizeControl
+// ---------------------------------------------------------------------------
+
+function SizeControl({
+  width = AUTO_STR,
+  height = AUTO_STR,
+  minWidth = '0px',
+  minHeight = '0px',
+  maxWidth = NONE_STR,
+  maxHeight = NONE_STR,
+  widthAdjustment = '',
+  onChange
+}) {
+  const [activePopover, setActivePopover] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+  const fieldRefs = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)({});
+  const values = {
+    width,
+    height,
+    minWidth,
+    minHeight,
+    maxWidth,
+    maxHeight
+  };
+  const handleCommit = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useCallback)((fieldKey, newVal) => {
+    onChange({
+      ...values,
+      widthAdjustment,
+      [fieldKey]: newVal
+    });
+  }, [values, widthAdjustment, onChange]);
+  const anchor = activePopover ? fieldRefs.current[activePopover] || null : null;
+  const curValue = activePopover ? values[activePopover] : AUTO_STR;
+  const hasAuto = key => key === 'width' || key === 'height';
+  const hasNone = key => key === 'maxWidth' || key === 'maxHeight';
+  const ROW_PAIRS = [[{
+    label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Width', 'arcanov-wp-enhancer'),
+    key: 'width'
+  }, {
+    label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Height', 'arcanov-wp-enhancer'),
+    key: 'height'
+  }], [{
+    label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Min W', 'arcanov-wp-enhancer'),
+    key: 'minWidth'
+  }, {
+    label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Min H', 'arcanov-wp-enhancer'),
+    key: 'minHeight'
+  }], [{
+    label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Max W', 'arcanov-wp-enhancer'),
+    key: 'maxWidth'
+  }, {
+    label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Max H', 'arcanov-wp-enhancer'),
+    key: 'maxHeight'
+  }]];
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+    style: {
+      marginBottom: 16
+    },
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 4,
+        marginBottom: 8
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
+        style: {
+          fontSize: 11,
+          color: C.labelMuted,
+          minWidth: 36
+        },
+        children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Adj.', 'arcanov-wp-enhancer')
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("input", {
+        type: "text",
+        value: widthAdjustment,
+        placeholder: "+0px / -20px",
+        onChange: e => {
+          onChange({
+            ...values,
+            widthAdjustment: e.target.value
+          });
+        },
+        style: {
+          flex: 1,
+          height: 24,
+          padding: '0 6px',
+          fontSize: 11,
+          border: `1px solid ${C.inputBorder}`,
+          borderRadius: 2,
+          background: C.inputBg,
+          color: C.inputColor
+        }
+      })]
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6
+      },
+      children: ROW_PAIRS.map((pair, i) => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+        style: {
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: 6
+        },
+        children: pair.map(({
+          label,
+          key
+        }) => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SizeRow, {
+          label: label,
+          fieldKey: key,
+          value: values[key],
+          hasAuto: hasAuto(key),
+          hasNone: hasNone(key),
+          activePopover: activePopover,
+          onOpen: setActivePopover,
+          onCommit: handleCommit,
+          fieldRefs: fieldRefs
+        }, key))
+      }, i))
+    }), activePopover && anchor && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SizePopover, {
+      fieldKey: activePopover,
+      value: curValue,
+      hasAuto: hasAuto(activePopover),
+      hasNone: hasNone(activePopover),
+      onCommit: val => handleCommit(activePopover, val),
+      onClose: () => setActivePopover(null),
+      anchor: anchor
+    })]
+  });
+}
+
+/***/ },
+
+/***/ "./src/components/SpacingControl.js"
+/*!******************************************!*\
+  !*** ./src/components/SpacingControl.js ***!
+  \******************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   DEFAULT_BORDER: () => (/* binding */ DEFAULT_BORDER),
+/* harmony export */   "default": () => (/* binding */ SpacingControl),
+/* harmony export */   getBorderSide: () => (/* binding */ getBorderSide),
+/* harmony export */   parseBorder: () => (/* binding */ parseBorder)
+/* harmony export */ });
+/* harmony import */ var _wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @wordpress/i18n */ "@wordpress/i18n");
+/* harmony import */ var _wordpress_i18n__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @wordpress/element */ "@wordpress/element");
+/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_wordpress_element__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _wordpress_data__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @wordpress/data */ "@wordpress/data");
+/* harmony import */ var _wordpress_data__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_wordpress_data__WEBPACK_IMPORTED_MODULE_2__);
+/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @wordpress/components */ "@wordpress/components");
+/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! react/jsx-runtime */ "react/jsx-runtime");
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4___default = /*#__PURE__*/__webpack_require__.n(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__);
+/**
+ * SpacingControl — webflow-style box model UI with border support
+ *
+ * Props:
+ *   label           — string
+ *   margin          — { top, right, bottom, left }  CSS strings e.g. '10px', 'auto'
+ *   padding         — { top, right, bottom, left }  CSS strings
+ *   border          — BorderData object (see DEFAULT_BORDER)
+ *   onChange        — ({ margin, padding }) => void
+ *   onBorderChange  — (BorderData) => void
+ *
+ * BorderData shape:
+ *   {
+ *     width:  { linked: bool, top, right, bottom, left }  e.g. '2px'
+ *     style:  { linked: bool, top, right, bottom, left }  e.g. 'solid'
+ *     color:  { linked: bool, top, right, bottom, left }  e.g. '#ff0000'
+ *     radius: { linked: bool, topLeft, topRight, bottomRight, bottomLeft } e.g. '4px'
+ *   }
+ *
+ * Interaction (Photoshop/Figma standard):
+ *   drag                  — single side/corner only
+ *   drag + Shift          — all 4 sides/corners (copies unit from dragged value)
+ *   drag + Alt            — opposite sides or diagonal corners (copies unit from dragged value)
+ *   click on value        — opens popover for input editing
+ *
+ * Popover linked toggle (border style/color only):
+ *   linked affects setBorderSideVal behavior in popover input changes
+ *
+ * Defaults:
+ *   margin:  unlinked, left/right = 'auto', top/bottom = '0px'
+ *   padding: unlinked, all = '0px'
+ *   border:  linked, all = '0px'/'solid'/'' (width/style/color)
+ */
+
+
+
+
+
+
+const UNITS = ['px', 'rem', 'em', '%'];
+const AUTO_STR = 'auto';
+const OPPOSITE = {
+  top: 'bottom',
+  bottom: 'top',
+  left: 'right',
+  right: 'left'
+};
+const OPPOSITE_CORNER = {
+  topLeft: 'bottomRight',
+  bottomRight: 'topLeft',
+  topRight: 'bottomLeft',
+  bottomLeft: 'topRight'
+};
+const SIDES = ['top', 'right', 'bottom', 'left'];
+const CORNERS = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft'];
+const DRAG_SENS = 1;
+const BORDER_STYLES = ['solid', 'dashed', 'dotted', 'none'];
+const C = {
+  boxBg: 'var(--wp-components-color-background,    #f0f0f0)',
+  borderBg: 'var(--wp-components-color-background,    #e8e8e8)',
+  innerBg: 'var(--wp-components-color-background,    #f5f5f5)',
+  labelMuted: 'var(--wp-admin-gray-700,                 #757575)',
+  labelColor: 'var(--wp-components-color-foreground,    currentColor)',
+  valueActive: 'var(--wp-components-color-foreground,    currentColor)',
+  valueZero: 'var(--wp-admin-gray-700,                 #757575)',
+  valueAuto: 'var(--wp-admin-theme-color,              #0073aa)',
+  inputBg: 'var(--wp-components-color-background,    #ffffff)',
+  inputBorder: 'var(--wp-components-color-accent,        #949494)',
+  inputColor: 'var(--wp-components-color-foreground,    currentColor)',
+  accentMargin: 'var(--wp-admin-theme-color,              #0073aa)',
+  accentMarginBorder: 'var(--wp-admin-theme-color,              #0073aa)',
+  accentPadding: 'var(--wp-admin-green,                    #00a32a)',
+  innerBorder: 'var(--wp-admin-theme-color,              #0073aa)',
+  borderEdge: 'var(--wp-admin-theme-color,              #0073aa)'
+};
+const DEFAULT_BORDER = {
+  width: {
+    linked: true,
+    top: '0px',
+    right: '0px',
+    bottom: '0px',
+    left: '0px'
+  },
+  style: {
+    linked: true,
+    top: 'solid',
+    right: 'solid',
+    bottom: 'solid',
+    left: 'solid'
+  },
+  color: {
+    linked: true,
+    top: '',
+    right: '',
+    bottom: '',
+    left: ''
+  },
+  radius: {
+    linked: true,
+    topLeft: '0px',
+    topRight: '0px',
+    bottomRight: '0px',
+    bottomLeft: '0px'
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Value helpers
+// ---------------------------------------------------------------------------
+
+function unitStep(unit) {
+  return unit === 'px' ? 1 : 0.1;
+}
+function roundToStep(num, unit) {
+  const step = unitStep(unit);
+  const decimals = step < 1 ? String(step).split('.')[1].length : 0;
+  return parseFloat((Math.round(num / step) * step).toFixed(decimals));
+}
+function getRootFontSize() {
+  try {
+    const fs = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return fs > 0 ? fs : 16;
+  } catch {
+    return 16;
+  }
+}
+function approxPx(num, unit) {
+  if (unit === 'rem' || unit === 'em') return Math.round(num * getRootFontSize());
+  return null;
+}
+function parseVal(str) {
+  if (!str || str === AUTO_STR) return {
+    num: 0,
+    unit: 'px'
+  };
+  const m = String(str).match(/^(-?[\d.]+)(px|rem|em|%)$/);
+  if (!m) return {
+    num: 0,
+    unit: 'px'
+  };
+  return {
+    num: parseFloat(m[1]),
+    unit: m[2]
+  };
+}
+function buildVal(num, unit) {
+  return `${num}${unit}`;
+}
+function boxLabel(str) {
+  if (!str) return '–'; // Empty/undefined
+  if (str === '0px' || str === '0rem' || str === '0em' || str === '0%') return '0';
+  if (str === AUTO_STR) return 'A';
+  return String(parseVal(str).num);
+}
+function unitLabel(str) {
+  if (!str) return ''; // Empty/undefined - no unit label
+  if (str === AUTO_STR) return '';
+  const {
+    num,
+    unit
+  } = parseVal(str);
+  if (num === 0) return '';
+  const px = approxPx(num, unit);
+  return px !== null ? `${unit} (~${px}px)` : unit;
+}
+
+// Border helpers (exported for use in edit blocks)
+function parseBorder(str) {
+  try {
+    return str ? JSON.parse(str) : null;
+  } catch {
+    return null;
+  }
+}
+function getBorderSide(borderProp, side) {
+  return borderProp.linked ? borderProp.top : borderProp[side] ?? borderProp.top;
+}
+function setBorderSideVal(borderProp, side, val) {
+  if (borderProp.linked) {
+    return {
+      ...borderProp,
+      top: val,
+      right: val,
+      bottom: val,
+      left: val
+    };
+  }
+  return {
+    ...borderProp,
+    [side]: val
+  };
+}
+function getRadiusCornerVal(radius, corner) {
+  return radius[corner] ?? radius.topLeft;
+}
+const POS_MARGIN = {
+  top: {
+    position: 'absolute',
+    top: 2,
+    left: '50%',
+    transform: 'translateX(-50%)'
+  },
+  bottom: {
+    position: 'absolute',
+    bottom: 4,
+    left: '50%',
+    transform: 'translateX(-50%)'
+  },
+  left: {
+    position: 'absolute',
+    top: '50%',
+    left: 0,
+    transform: 'translateY(-50%)'
+  },
+  right: {
+    position: 'absolute',
+    top: '50%',
+    right: 0,
+    transform: 'translateY(-50%)'
+  }
+};
+const POS_BORDER = {
+  top: {
+    position: 'absolute',
+    top: 0,
+    left: '50%',
+    transform: 'translateX(-50%)'
+  },
+  bottom: {
+    position: 'absolute',
+    bottom: 2,
+    left: '50%',
+    transform: 'translateX(-50%)'
+  },
+  left: {
+    position: 'absolute',
+    top: '50%',
+    left: 0,
+    transform: 'translateY(-50%)'
+  },
+  right: {
+    position: 'absolute',
+    top: '50%',
+    right: 0,
+    transform: 'translateY(-50%)'
+  }
+};
+const POS_PADDING = {
+  top: {
+    position: 'absolute',
+    top: 2,
+    left: '50%',
+    transform: 'translateX(-50%)'
+  },
+  bottom: {
+    position: 'absolute',
+    bottom: 2,
+    left: '50%',
+    transform: 'translateX(-50%)'
+  },
+  left: {
+    position: 'absolute',
+    top: '50%',
+    left: 0,
+    transform: 'translateY(-50%)'
+  },
+  right: {
+    position: 'absolute',
+    top: '50%',
+    right: 0,
+    transform: 'translateY(-50%)'
+  }
+};
+const POS_RADIUS = {
+  topLeft: {
+    position: 'absolute',
+    top: 2,
+    left: 2
+  },
+  topRight: {
+    position: 'absolute',
+    top: 2,
+    right: 2
+  },
+  bottomRight: {
+    position: 'absolute',
+    bottom: 2,
+    right: 2
+  },
+  bottomLeft: {
+    position: 'absolute',
+    bottom: 2,
+    left: 2
+  }
+};
+
+// ---------------------------------------------------------------------------
+// SpacingField — drag + click for spacing values
+// ---------------------------------------------------------------------------
+
+function SpacingField({
+  value,
+  side,
+  boxType,
+  onDragChange,
+  onClick,
+  isActive
+}) {
+  const drag = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const handleMouseDown = e => {
+    if (e.button !== 0) return;
+    const {
+      num,
+      unit
+    } = parseVal(value);
+    drag.current = {
+      startY: e.clientY,
+      startNum: num,
+      unit,
+      moved: false
+    };
+    const onMove = me => {
+      if (!drag.current) return;
+      const dy = drag.current.startY - me.clientY;
+      if (!drag.current.moved && Math.abs(dy) < 3) return;
+      drag.current.moved = true;
+      const step = unitStep(drag.current.unit);
+      const raw = drag.current.startNum + dy * DRAG_SENS * step;
+      const rounded = roundToStep(raw, drag.current.unit);
+      // Allow negative values for margin, but not for padding
+      const next = boxType === 'padding' ? Math.max(0, rounded) : rounded;
+      onDragChange(side, boxType, buildVal(next, drag.current.unit), me.shiftKey, me.altKey);
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      if (!drag.current?.moved) onClick(isActive ? null : side, boxType);
+      drag.current = null;
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    e.preventDefault();
+  };
+  const isAuto = value === AUTO_STR;
+  const isZero = !isAuto && (value === '0px' || value === '0rem' || value === '0em' || value === '0%' || value === '0');
+  const numDisp = boxLabel(value);
+  const unitDisp = unitLabel(value);
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+    onMouseDown: handleMouseDown,
+    style: {
+      display: 'inline-flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: 32,
+      padding: '1px 3px',
+      cursor: 'ns-resize',
+      userSelect: 'none',
+      borderRadius: 2,
+      outline: isActive ? `1px solid ${C.accentMargin}` : 'none'
+    },
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+      style: {
+        fontSize: 9,
+        fontWeight: 600,
+        lineHeight: 1,
+        color: isAuto ? C.valueAuto : isZero ? C.valueZero : C.valueActive
+      },
+      children: numDisp
+    }), unitDisp && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+      style: {
+        fontSize: 8,
+        color: C.labelMuted,
+        lineHeight: 1,
+        marginTop: 1
+      },
+      children: unitDisp
+    })]
+  });
+}
+
+// ---------------------------------------------------------------------------
+// RadiusField — drag + click for border-radius corners
+// ---------------------------------------------------------------------------
+
+function RadiusField({
+  value,
+  corner,
+  onDragChange,
+  onClick,
+  isActive
+}) {
+  const drag = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const handleMouseDown = e => {
+    if (e.button !== 0) return;
+    const {
+      num,
+      unit
+    } = parseVal(value);
+    drag.current = {
+      startY: e.clientY,
+      startNum: num,
+      unit,
+      moved: false
+    };
+    const onMove = me => {
+      if (!drag.current) return;
+      const dy = drag.current.startY - me.clientY;
+      if (!drag.current.moved && Math.abs(dy) < 3) return;
+      drag.current.moved = true;
+      const step = unitStep(drag.current.unit);
+      const next = Math.max(0, roundToStep(drag.current.startNum + dy * DRAG_SENS * step, drag.current.unit));
+      onDragChange(corner, buildVal(next, drag.current.unit), me.shiftKey, me.altKey, me.ctrlKey);
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      if (!drag.current?.moved) onClick(isActive ? null : corner);
+      drag.current = null;
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    e.preventDefault();
+  };
+  const {
+    num
+  } = parseVal(value);
+  const isZero = num === 0;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+    onMouseDown: handleMouseDown,
+    style: {
+      display: 'inline-flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: 20,
+      height: 20,
+      cursor: 'ns-resize',
+      userSelect: 'none',
+      borderRadius: 2,
+      background: isActive ? C.accentPadding : isZero ? 'transparent' : `${C.accentPadding}22`,
+      outline: isActive ? `1px solid ${C.accentPadding}` : `1px solid ${C.accentPadding}55`
+    },
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+      style: {
+        fontSize: 8,
+        fontWeight: 700,
+        color: isActive ? '#fff' : isZero ? C.valueZero : C.accentPadding,
+        lineHeight: 1
+      },
+      children: isZero ? 'r' : String(num)
+    })
+  });
+}
+
+// ---------------------------------------------------------------------------
+// BorderField — drag + click for border side, shows width + unit + color swatch
+// ---------------------------------------------------------------------------
+
+function BorderField({
+  side,
+  border,
+  onDragChange,
+  onClick,
+  isActive
+}) {
+  const drag = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const w = border.width[side] ?? border.width.top; // Width - always use specific side (no linked)
+  const col = getBorderSide(border.color, side); // Color - respects linked
+  const {
+    num,
+    unit
+  } = parseVal(w);
+  const isZero = num === 0;
+  const handleMouseDown = e => {
+    if (e.button !== 0) return;
+    drag.current = {
+      startY: e.clientY,
+      startNum: num,
+      unit,
+      moved: false
+    };
+    const onMove = me => {
+      if (!drag.current) return;
+      const dy = drag.current.startY - me.clientY;
+      if (!drag.current.moved && Math.abs(dy) < 3) return;
+      drag.current.moved = true;
+      const step = unitStep(drag.current.unit);
+      const next = Math.max(0, roundToStep(drag.current.startNum + dy * DRAG_SENS * step, drag.current.unit));
+      onDragChange(side, buildVal(next, drag.current.unit), me.shiftKey, me.altKey);
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      if (!drag.current?.moved) onClick(isActive ? null : side);
+      drag.current = null;
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    e.preventDefault();
+  };
+  const px = approxPx(num, unit);
+  const unitDisp = isZero ? '' : px !== null ? `${unit} (~${px}px)` : unit;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+    onMouseDown: handleMouseDown,
+    style: {
+      display: 'inline-flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: 32,
+      padding: '1px 3px',
+      cursor: 'ns-resize',
+      userSelect: 'none',
+      borderRadius: 2,
+      outline: isActive ? `1px solid ${C.labelMuted}` : 'none'
+    },
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+      style: {
+        fontSize: 9,
+        fontWeight: 600,
+        lineHeight: 1,
+        color: isZero ? C.valueZero : C.valueActive
+      },
+      children: isZero ? '0' : String(num)
+    }), !isZero && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 2,
+        marginTop: 2
+      },
+      children: [unitDisp && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+        style: {
+          fontSize: 8,
+          color: C.labelMuted,
+          lineHeight: 1
+        },
+        children: unitDisp
+      }), col && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+        style: {
+          width: 8,
+          height: 8,
+          borderRadius: 2,
+          flexShrink: 0,
+          background: col,
+          border: `1px solid ${C.inputBorder}`
+        }
+      })]
+    })]
+  });
+}
+
+// ---------------------------------------------------------------------------
+// SpacingPopover
+// ---------------------------------------------------------------------------
+
+function SpacingPopover({
+  side,
+  boxType,
+  value,
+  onCommit,
+  onCommitAll,
+  onClose,
+  anchor,
+  linked,
+  onLinkedChange
+}) {
+  const {
+    num,
+    unit: initUnit
+  } = parseVal(value);
+  const [currentUnit, setCurrentUnit] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(initUnit);
+  const [inputValue, setInputValue] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(!value || value === AUTO_STR ? '' : num);
+  const onCommitRef = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)(onCommit);
+  const onCommitAllRef = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)(onCommitAll);
+
+  // Keep refs current on every render
+  onCommitRef.current = onCommit;
+  onCommitAllRef.current = onCommitAll;
+
+  // Update inputValue when value changes externally (e.g., via drag)
+  (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+    const {
+      num: newNum
+    } = parseVal(value);
+    setInputValue(!value || value === AUTO_STR || newNum === 0 ? '' : newNum);
+  }, [value]);
+  const commitVal = val => {
+    if (linked) {
+      onCommitAllRef.current(val);
+    } else {
+      onCommitRef.current(val);
+    }
+  };
+  const convertToUnit = (fromNum, fromUnit, toUnit) => {
+    if (fromUnit === toUnit) return fromNum;
+    const base = getRootFontSize();
+    const px = fromUnit === 'rem' || fromUnit === 'em' ? fromNum * base : fromNum;
+    const result = toUnit === 'rem' || toUnit === 'em' ? px / base : px;
+    return roundToStep(result, toUnit);
+  };
+  const handleUnitChange = newUnit => {
+    const converted = convertToUnit(num, currentUnit, newUnit);
+    setCurrentUnit(newUnit);
+    commitVal(buildVal(converted, newUnit));
+  };
+  const title = (boxType === 'margin' ? 'Margin' : 'Padding') + ' – ' + side.charAt(0).toUpperCase() + side.slice(1);
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Popover, {
+    anchor: anchor,
+    placement: "bottom-start",
+    onClose: onClose,
+    focusOnMount: false,
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+      style: {
+        padding: '10px 12px',
+        minWidth: 140
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 8
+        },
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
+          style: {
+            margin: 0,
+            fontSize: 11,
+            fontWeight: 600,
+            textTransform: 'uppercase',
+            letterSpacing: '0.5px',
+            color: C.labelColor
+          },
+          children: title
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+          isSmall: true,
+          variant: linked ? 'primary' : 'tertiary',
+          icon: linked ? 'admin-links' : 'editor-unlink',
+          onClick: () => onLinkedChange(!linked),
+          label: linked ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Unlink sides', 'acv-bc-manager') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Link all sides', 'acv-bc-manager'),
+          style: {
+            minWidth: 'unset',
+            padding: '0 4px'
+          }
+        })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
+        type: "number",
+        min: boxType === 'padding' ? 0 : undefined,
+        step: unitStep(currentUnit),
+        value: inputValue,
+        placeholder: "0",
+        autoFocus: true,
+        onChange: e => {
+          const v = parseFloat(e.target.value);
+          setInputValue(e.target.value);
+          // Allow negative values for margin, but not for padding
+          const minVal = boxType === 'padding' ? 0 : -Infinity;
+          if (!isNaN(v) && v >= minVal) commitVal(buildVal(roundToStep(v, currentUnit), currentUnit));
+        },
+        onKeyDown: e => {
+          if (e.key === 'Escape') onClose();
+        },
+        style: {
+          width: '100%',
+          height: 30,
+          padding: '0 6px',
+          fontSize: 13,
+          border: `1px solid ${C.inputBorder}`,
+          borderRadius: 2,
+          background: C.inputBg,
+          color: C.inputColor,
+          marginBottom: 8,
+          boxSizing: 'border-box'
+        }
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+        style: {
+          display: 'flex',
+          gap: 4,
+          marginBottom: 8
+        },
+        children: UNITS.map(u => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+          isSmall: true,
+          variant: u === currentUnit ? 'primary' : 'secondary',
+          onClick: () => handleUnitChange(u),
+          style: {
+            flex: 1,
+            justifyContent: 'center',
+            minWidth: 'unset'
+          },
+          children: u
+        }, u))
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+        isSmall: true,
+        variant: "secondary",
+        onClick: () => {
+          setInputValue('');
+          if (linked) {
+            onCommitAllRef.current('');
+          } else {
+            onCommitRef.current('');
+          }
+        },
+        style: {
+          width: '100%',
+          justifyContent: 'center',
+          fontSize: 10
+        },
+        children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Reset', 'acv-bc-manager')
+      })]
+    })
+  });
+}
+
+// ---------------------------------------------------------------------------
+// BorderPopover
+// ---------------------------------------------------------------------------
+
+function BorderPopover({
+  side,
+  border,
+  onCommit,
+  onClose,
+  anchor
+}) {
+  const width = border.width[side] ?? border.width.top; // Width - always use specific side (no linked)
+  const style = getBorderSide(border.style, side); // Style - respects linked
+  const color = getBorderSide(border.color, side); // Color - respects linked
+
+  const {
+    num: wNum,
+    unit: wUnit
+  } = parseVal(width);
+  const [currentUnit, setCurrentUnit] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(wUnit);
+  const [inputValue, setInputValue] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(!width || width === AUTO_STR || wNum === 0 ? '' : wNum);
+  const {
+    themeColors,
+    disableCustomColors
+  } = (0,_wordpress_data__WEBPACK_IMPORTED_MODULE_2__.useSelect)(select => {
+    const settings = select('core/block-editor').getSettings();
+    return {
+      themeColors: settings?.colors || [],
+      disableCustomColors: settings?.disableCustomColors || false
+    };
+  }, []);
+
+  // Update inputValue when width changes externally (e.g., via drag)
+  (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+    const {
+      num: newNum
+    } = parseVal(width);
+    setInputValue(!width || width === AUTO_STR || newNum === 0 ? '' : newNum);
+  }, [width]);
+  const commit = patch => {
+    const next = {
+      ...border
+    };
+    // Width can be string (single side) or object (all sides for linked mode)
+    if (patch.width !== undefined) {
+      if (typeof patch.width === 'string') {
+        next.width = {
+          ...border.width,
+          [side]: patch.width
+        };
+      } else {
+        next.width = patch.width;
+      }
+    }
+    if (patch.style !== undefined) next.style = setBorderSideVal(border.style, side, patch.style);
+    if (patch.color !== undefined) next.color = setBorderSideVal(border.color, side, patch.color);
+    if (patch.widthLinked !== undefined) next.width = {
+      ...border.width,
+      linked: patch.widthLinked
+    };
+    if (patch.styleLinked !== undefined) next.style = {
+      ...border.style,
+      linked: patch.styleLinked
+    };
+    if (patch.colorLinked !== undefined) next.color = {
+      ...border.color,
+      linked: patch.colorLinked
+    };
+    onCommit(next);
+  };
+  const handleUnitChange = newUnit => {
+    const converted = roundToStep(wNum * (newUnit === 'px' ? getRootFontSize() : 1 / getRootFontSize()), newUnit);
+    setCurrentUnit(newUnit);
+    const newVal = buildVal(converted, newUnit);
+    if (border.width.linked) {
+      // Linked - update all sides
+      commit({
+        width: {
+          ...border.width,
+          top: newVal,
+          right: newVal,
+          bottom: newVal,
+          left: newVal
+        }
+      });
+    } else {
+      // Unlinked - update single side
+      commit({
+        width: newVal
+      });
+    }
+  };
+  const title = 'Border – ' + side.charAt(0).toUpperCase() + side.slice(1);
+  const rowStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8
+  };
+  const labelStyle = {
+    fontSize: 10,
+    color: C.labelMuted,
+    minWidth: 38,
+    textTransform: 'uppercase',
+    letterSpacing: '0.3px'
+  };
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Popover, {
+    anchor: anchor,
+    placement: "bottom-start",
+    onClose: onClose,
+    focusOnMount: false,
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+      style: {
+        padding: '10px 12px',
+        minWidth: 200
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
+        style: {
+          margin: '0 0 10px',
+          fontSize: 11,
+          fontWeight: 600,
+          textTransform: 'uppercase',
+          letterSpacing: '0.5px',
+          color: C.labelColor
+        },
+        children: title
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+        style: rowStyle,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          style: labelStyle,
+          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Width', 'acv-bc-manager')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
+          type: "number",
+          min: 0,
+          step: unitStep(currentUnit),
+          value: inputValue,
+          placeholder: "0",
+          autoFocus: true,
+          onChange: e => {
+            const v = parseFloat(e.target.value);
+            setInputValue(e.target.value);
+            if (!isNaN(v) && v >= 0) {
+              const newVal = buildVal(roundToStep(v, currentUnit), currentUnit);
+              if (border.width.linked) {
+                // Linked - update all sides
+                commit({
+                  width: {
+                    ...border.width,
+                    top: newVal,
+                    right: newVal,
+                    bottom: newVal,
+                    left: newVal
+                  }
+                });
+              } else {
+                // Unlinked - update single side
+                commit({
+                  width: newVal
+                });
+              }
+            }
+          },
+          onKeyDown: e => {
+            if (e.key === 'Escape') onClose();
+          },
+          style: {
+            width: 52,
+            height: 26,
+            padding: '0 4px',
+            fontSize: 12,
+            border: `1px solid ${C.inputBorder}`,
+            borderRadius: 2,
+            background: C.inputBg,
+            color: C.inputColor
+          }
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+          style: {
+            display: 'flex',
+            gap: 2
+          },
+          children: ['px', 'rem', 'em'].map(u => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+            isSmall: true,
+            variant: u === currentUnit ? 'primary' : 'secondary',
+            onClick: () => handleUnitChange(u),
+            style: {
+              padding: '0 5px',
+              minWidth: 'unset',
+              fontSize: 10
+            },
+            children: u
+          }, u))
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+          isSmall: true,
+          variant: border.width.linked ? 'primary' : 'tertiary',
+          icon: border.width.linked ? 'admin-links' : 'editor-unlink',
+          onClick: () => commit({
+            widthLinked: !border.width.linked
+          }),
+          label: border.width.linked ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Unlink sides', 'acv-bc-manager') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Link all sides', 'acv-bc-manager'),
+          style: {
+            minWidth: 'unset',
+            padding: '0 4px'
+          }
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+          isSmall: true,
+          variant: "secondary",
+          onClick: () => {
+            setInputValue('');
+            if (border.width.linked) {
+              // Reset all sides
+              commit({
+                width: {
+                  ...border.width,
+                  top: '',
+                  right: '',
+                  bottom: '',
+                  left: ''
+                }
+              });
+            } else {
+              // Reset single side
+              commit({
+                width: ''
+              });
+            }
+          },
+          style: {
+            minWidth: 'unset',
+            padding: '0 4px',
+            fontSize: 10
+          },
+          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Reset', 'acv-bc-manager')
+        })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+        style: rowStyle,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          style: labelStyle,
+          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Style', 'acv-bc-manager')
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+          style: {
+            display: 'flex',
+            gap: 2,
+            flex: 1
+          },
+          children: BORDER_STYLES.map(s => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+            isSmall: true,
+            variant: s === style ? 'primary' : 'secondary',
+            onClick: () => commit({
+              style: s
+            }),
+            style: {
+              flex: 1,
+              justifyContent: 'center',
+              minWidth: 'unset',
+              fontSize: 10
+            },
+            children: s
+          }, s))
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+          isSmall: true,
+          variant: border.style.linked ? 'primary' : 'tertiary',
+          onClick: () => commit({
+            styleLinked: !border.style.linked
+          }),
+          icon: border.style.linked ? 'admin-links' : 'editor-unlink',
+          style: {
+            minWidth: 'unset',
+            padding: '0 4px'
+          }
+        })]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+        style: {
+          marginBottom: 4
+        },
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: 6
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+            style: labelStyle,
+            children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Color', 'acv-bc-manager')
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+            isSmall: true,
+            variant: border.color.linked ? 'primary' : 'tertiary',
+            onClick: () => commit({
+              colorLinked: !border.color.linked
+            }),
+            icon: border.color.linked ? 'admin-links' : 'editor-unlink',
+            style: {
+              minWidth: 'unset',
+              padding: '0 4px'
+            }
+          })]
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.ColorPalette, {
+          colors: themeColors,
+          value: color || '',
+          onChange: val => commit({
+            color: val || ''
+          }),
+          disableCustomColors: disableCustomColors,
+          clearable: true
+        })]
+      })]
+    })
+  });
+}
+
+// ---------------------------------------------------------------------------
+// RadiusPopover
+// ---------------------------------------------------------------------------
+
+function RadiusPopover({
+  corner,
+  radius,
+  onCommit,
+  onClose,
+  anchor
+}) {
+  const value = getRadiusCornerVal(radius, corner);
+  const {
+    num,
+    unit: initUnit
+  } = parseVal(value);
+  const [currentUnit, setCurrentUnit] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(initUnit);
+  const [inputValue, setInputValue] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(!value || value === AUTO_STR || num === 0 ? '' : num);
+
+  // Update inputValue when value changes externally (e.g., via drag)
+  (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+    const {
+      num: newNum
+    } = parseVal(value);
+    setInputValue(!value || value === AUTO_STR || newNum === 0 ? '' : newNum);
+  }, [value]);
+  const commit = val => onCommit({
+    ...radius,
+    [corner]: val
+  });
+  const handleUnitChange = newUnit => {
+    const base = getRootFontSize();
+    const px = currentUnit === 'rem' || currentUnit === 'em' ? num * base : num;
+    const converted = roundToStep(newUnit === 'rem' || newUnit === 'em' ? px / base : px, newUnit);
+    setCurrentUnit(newUnit);
+    commit(buildVal(converted, newUnit));
+  };
+  const cornerLabel = corner.replace(/([A-Z])/g, ' $1').trim();
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Popover, {
+    anchor: anchor,
+    placement: "bottom-start",
+    onClose: onClose,
+    focusOnMount: false,
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+      style: {
+        padding: '10px 12px',
+        minWidth: 160
+      },
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("p", {
+        style: {
+          margin: '0 0 8px',
+          fontSize: 11,
+          fontWeight: 600,
+          textTransform: 'uppercase',
+          letterSpacing: '0.5px',
+          color: C.labelColor
+        },
+        children: [(0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Radius', 'acv-bc-manager'), " \u2013 ", cornerLabel]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("input", {
+        type: "number",
+        min: 0,
+        step: unitStep(currentUnit),
+        value: inputValue,
+        placeholder: "0",
+        autoFocus: true,
+        onChange: e => {
+          const v = parseFloat(e.target.value);
+          setInputValue(e.target.value);
+          if (!isNaN(v) && v >= 0) commit(buildVal(roundToStep(v, currentUnit), currentUnit));
+        },
+        onKeyDown: e => {
+          if (e.key === 'Escape') onClose();
+        },
+        style: {
+          width: '100%',
+          height: 30,
+          padding: '0 6px',
+          fontSize: 13,
+          border: `1px solid ${C.inputBorder}`,
+          borderRadius: 2,
+          background: C.inputBg,
+          color: C.inputColor,
+          marginBottom: 8,
+          boxSizing: 'border-box'
+        }
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+        style: {
+          display: 'flex',
+          gap: 4,
+          marginBottom: 8
+        },
+        children: UNITS.map(u => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+          isSmall: true,
+          variant: u === currentUnit ? 'primary' : 'secondary',
+          onClick: () => handleUnitChange(u),
+          style: {
+            flex: 1,
+            justifyContent: 'center',
+            minWidth: 'unset'
+          },
+          children: u
+        }, u))
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+        isSmall: true,
+        variant: "secondary",
+        onClick: () => {
+          setInputValue('');
+          commit('');
+        },
+        style: {
+          width: '100%',
+          justifyContent: 'center',
+          fontSize: 10
+        },
+        children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Reset', 'acv-bc-manager')
+      })]
+    })
+  });
+}
+
+// ---------------------------------------------------------------------------
+// SpacingControl
+// ---------------------------------------------------------------------------
+
+function SpacingControl({
+  label,
+  margin = {
+    top: '',
+    right: AUTO_STR,
+    bottom: '15px',
+    left: AUTO_STR
+  },
+  padding = {
+    top: '',
+    right: '',
+    bottom: '',
+    left: ''
+  },
+  border = DEFAULT_BORDER,
+  onChange,
+  onBorderChange
+}) {
+  const [activeSpacing, setActiveSpacing] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(null); // { side, boxType }
+  const [activeBorder, setActiveBorder] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(null); // side string
+  const [activeRadius, setActiveRadius] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(null); // corner string
+  const [marginLinked, setMarginLinked] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
+  const [paddingLinked, setPaddingLinked] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
+  const fieldRefs = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)({});
+  const edgeRefs = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)({});
+  const cornerRefs = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useRef)({});
+
+  // Spacing drag
+  const handleDrag = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useCallback)((side, boxType, newVal, withShift, withAlt) => {
+    const src = {
+      ...(boxType === 'margin' ? margin : padding)
+    };
+    if (withShift) {
+      // Shift — all 4 sides with same unit + enable linked
+      src.top = newVal;
+      src.right = newVal;
+      src.bottom = newVal;
+      src.left = newVal;
+      if (boxType === 'margin') setMarginLinked(true);else setPaddingLinked(true);
+    } else if (withAlt) {
+      // Alt — opposite sides with same unit + disable linked
+      src[side] = newVal;
+      src[OPPOSITE[side]] = newVal;
+      if (boxType === 'margin') setMarginLinked(false);else setPaddingLinked(false);
+    } else {
+      // No modifier — single side only + disable linked
+      src[side] = newVal;
+      if (boxType === 'margin') setMarginLinked(false);else setPaddingLinked(false);
+    }
+    onChange(boxType === 'margin' ? {
+      margin: src,
+      padding
+    } : {
+      margin,
+      padding: src
+    });
+  }, [margin, padding, onChange]);
+  const handleSpacingClick = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useCallback)((side, boxType) => setActiveSpacing({
+    side,
+    boxType
+  }), []);
+  const handleSpacingCommit = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useCallback)(newVal => {
+    setActiveSpacing(current => {
+      if (!current) return current;
+      const {
+        side,
+        boxType
+      } = current;
+      onChange(boxType === 'margin' ? {
+        margin: {
+          ...margin,
+          [side]: newVal
+        },
+        padding
+      } : {
+        margin,
+        padding: {
+          ...padding,
+          [side]: newVal
+        }
+      });
+      return current;
+    });
+  }, [margin, padding, onChange]);
+  const handleSpacingCommitAll = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useCallback)(newVal => {
+    setActiveSpacing(current => {
+      if (!current) return current;
+      const {
+        boxType
+      } = current;
+      const all = {
+        top: newVal,
+        right: newVal,
+        bottom: newVal,
+        left: newVal
+      };
+      onChange(boxType === 'margin' ? {
+        margin: all,
+        padding
+      } : {
+        margin,
+        padding: all
+      });
+      return current;
+    });
+  }, [margin, padding, onChange]);
+
+  // Border
+  const handleBorderCommit = newBorder => {
+    onBorderChange?.(newBorder);
+  };
+  const handleBorderWidthDrag = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useCallback)((side, newVal, withShift, withAlt) => {
+    let newWidth;
+    if (withShift) {
+      // Shift — all 4 sides with same unit + enable linked
+      newWidth = {
+        ...border.width,
+        linked: true,
+        top: newVal,
+        right: newVal,
+        bottom: newVal,
+        left: newVal
+      };
+    } else if (withAlt) {
+      // Alt — opposite sides with same unit + disable linked
+      newWidth = {
+        ...border.width,
+        linked: false,
+        [side]: newVal,
+        [OPPOSITE[side]]: newVal
+      };
+    } else {
+      // No modifier — single side only + disable linked
+      newWidth = {
+        ...border.width,
+        linked: false,
+        [side]: newVal
+      };
+    }
+    onBorderChange?.({
+      ...border,
+      width: newWidth
+    });
+  }, [border, onBorderChange]);
+
+  // Radius drag
+  const handleRadiusDrag = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_1__.useCallback)((corner, newVal, withShift, withAlt, withCtrl) => {
+    let newRadius;
+    if (withShift) {
+      // Shift — all 4 corners with same unit
+      newRadius = {
+        ...border.radius,
+        topLeft: newVal,
+        topRight: newVal,
+        bottomRight: newVal,
+        bottomLeft: newVal
+      };
+    } else if (withAlt) {
+      // Alt — diagonal opposite corners with same unit
+      newRadius = {
+        ...border.radius,
+        [corner]: newVal,
+        [OPPOSITE_CORNER[corner]]: newVal
+      };
+    } else {
+      // No modifier (or Ctrl for explicit single) — single corner only (linked is for popover input only)
+      newRadius = {
+        ...border.radius,
+        [corner]: newVal
+      };
+    }
+    onBorderChange?.({
+      ...border,
+      radius: newRadius
+    });
+  }, [border, onBorderChange]);
+
+  // Auto L/R
+  const isCentered = margin.left === AUTO_STR && margin.right === AUTO_STR;
+  const toggleAutoLR = () => {
+    const next = isCentered ? {
+      ...margin,
+      left: '0px',
+      right: '0px'
+    } : {
+      ...margin,
+      left: AUTO_STR,
+      right: AUTO_STR
+    };
+    onChange({
+      margin: next,
+      padding
+    });
+  };
+
+  // Spacing field renderer
+  const spacingField = (side, value, boxType) => {
+    const key = `${boxType}-${side}`;
+    return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+      ref: el => {
+        if (el) fieldRefs.current[key] = el;
+      },
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(SpacingField, {
+        value: value,
+        side: side,
+        boxType: boxType,
+        onDragChange: handleDrag,
+        onClick: handleSpacingClick,
+        isActive: activeSpacing?.side === side && activeSpacing?.boxType === boxType
+      })
+    }, key);
+  };
+
+  // Spacing popover data
+  const sp = activeSpacing;
+  const spAnchor = sp ? fieldRefs.current[`${sp.boxType}-${sp.side}`] || null : null;
+  const spVal = sp ? (sp.boxType === 'margin' ? margin : padding)[sp.side] : '0px';
+
+  // Border popover anchor
+  const bpAnchor = activeBorder ? edgeRefs.current[activeBorder] || null : null;
+
+  // Radius popover anchor
+  const rpAnchor = activeRadius ? cornerRefs.current[activeRadius] || null : null;
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+    style: {
+      marginBottom: 16
+    },
+    children: [label && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
+      style: {
+        margin: '0 0 8px',
+        fontSize: 11,
+        fontWeight: 600,
+        textTransform: 'uppercase',
+        letterSpacing: '0.5px',
+        color: C.labelColor
+      },
+      children: label
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+      style: {
+        display: 'flex',
+        justifyContent: 'flex-end',
+        marginBottom: 6
+      },
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__.Button, {
+        isSmall: true,
+        variant: isCentered ? 'primary' : 'secondary',
+        onClick: toggleAutoLR,
+        children: isCentered ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Auto L/R ✕', 'acv-bc-manager') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Auto L/R', 'acv-bc-manager')
+      })
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+      style: {
+        position: 'relative',
+        userSelect: 'none'
+      },
+      children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+        style: {
+          position: 'relative',
+          background: C.boxBg,
+          border: `1px solid ${C.accentMarginBorder}`,
+          borderRadius: 4,
+          padding: 32
+        },
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+          style: {
+            position: 'absolute',
+            top: -8,
+            left: 0,
+            fontSize: 7,
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.5px',
+            color: C.innerBorder,
+            lineHeight: 1
+          },
+          children: "MARGIN"
+        }), SIDES.map(s => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+          style: POS_MARGIN[s],
+          children: spacingField(s, margin[s], 'margin')
+        }, s)), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+          style: {
+            position: 'relative',
+            background: C.borderBg,
+            border: `1px solid ${C.accentMarginBorder}`,
+            borderRadius: 3,
+            padding: 28
+          },
+          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+            style: {
+              position: 'absolute',
+              top: -8,
+              left: 0,
+              fontSize: 7,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.5px',
+              color: C.innerBorder,
+              lineHeight: 1
+            },
+            children: "BORDER"
+          }), onBorderChange && SIDES.map(s => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+            style: POS_BORDER[s],
+            ref: el => {
+              if (el) edgeRefs.current[s] = el;
+            },
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(BorderField, {
+              side: s,
+              border: border,
+              onDragChange: handleBorderWidthDrag,
+              onClick: side => {
+                setActiveSpacing(null);
+                setActiveRadius(null);
+                setActiveBorder(side);
+              },
+              isActive: activeBorder === s
+            })
+          }, s)), onBorderChange && CORNERS.map(c => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+            style: POS_RADIUS[c],
+            ref: el => {
+              if (el) cornerRefs.current[c] = el;
+            },
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(RadiusField, {
+              value: getRadiusCornerVal(border.radius, c),
+              corner: c,
+              onDragChange: handleRadiusDrag,
+              onClick: corner => {
+                setActiveSpacing(null);
+                setActiveBorder(null);
+                setActiveRadius(corner);
+              },
+              isActive: activeRadius === c
+            })
+          }, c)), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)("div", {
+            style: {
+              position: 'relative',
+              background: C.innerBg,
+              border: `1px solid ${C.innerBorder}`,
+              borderRadius: 2,
+              padding: 24,
+              minHeight: 30
+            },
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("span", {
+              style: {
+                position: 'absolute',
+                top: -8,
+                left: 0,
+                fontSize: 7,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.5px',
+                color: C.innerBorder,
+                lineHeight: 1
+              },
+              children: "PADDING"
+            }), SIDES.map(s => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+              style: POS_PADDING[s],
+              children: spacingField(s, padding[s], 'padding', false)
+            }, s)), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("div", {
+              style: {
+                height: 8
+              }
+            })]
+          })]
+        })]
+      })
+    }), sp && spAnchor && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(SpacingPopover, {
+      side: sp.side,
+      boxType: sp.boxType,
+      value: spVal,
+      onCommit: handleSpacingCommit,
+      onCommitAll: handleSpacingCommitAll,
+      onClose: () => setActiveSpacing(null),
+      anchor: spAnchor,
+      linked: sp.boxType === 'margin' ? marginLinked : paddingLinked,
+      onLinkedChange: sp.boxType === 'margin' ? setMarginLinked : setPaddingLinked
+    }), activeBorder && bpAnchor && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(BorderPopover, {
+      side: activeBorder,
+      border: border,
+      onCommit: handleBorderCommit,
+      onClose: () => setActiveBorder(null),
+      anchor: bpAnchor
+    }), activeRadius && rpAnchor && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(RadiusPopover, {
+      corner: activeRadius,
+      radius: border.radius,
+      onCommit: newRadius => onBorderChange?.({
+        ...border,
+        radius: newRadius
+      }),
+      onClose: () => setActiveRadius(null),
+      anchor: rpAnchor
+    })]
+  });
+}
+
+/***/ },
+
 /***/ "./src/custom-gradient-builder.js"
 /*!****************************************!*\
   !*** ./src/custom-gradient-builder.js ***!
@@ -755,7 +2877,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _wordpress_i18n__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_wordpress_i18n__WEBPACK_IMPORTED_MODULE_2__);
 /* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @wordpress/components */ "@wordpress/components");
 /* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_wordpress_components__WEBPACK_IMPORTED_MODULE_3__);
-/* harmony import */ var _index_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./index.js */ "./src/index.js");
+/* harmony import */ var _breakpoints__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./breakpoints */ "./src/breakpoints.js");
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! react/jsx-runtime */ "react/jsx-runtime");
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5___default = /*#__PURE__*/__webpack_require__.n(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_5__);
 
@@ -775,7 +2897,7 @@ function matchProtocol(url) {
   }
   return url;
 }
- // change spot to constants.js ?
+
 
 /**
  * Hook for handling device type synchronization
@@ -792,8 +2914,8 @@ function useDeviceType() {
   const [deviceType, setDeviceType] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useState)(getStoredDeviceType);
   const deviceWidths = {
     'Desktop': null,
-    'Tablet': `${_index_js__WEBPACK_IMPORTED_MODULE_4__.BREAKPOINT_MAX_WIDTH.Tablet}px`,
-    'Mobile': `${_index_js__WEBPACK_IMPORTED_MODULE_4__.BREAKPOINT_MAX_WIDTH.Mobile}px`
+    'Tablet': `${_breakpoints__WEBPACK_IMPORTED_MODULE_4__.BREAKPOINT_MAX_WIDTH.Tablet}px`,
+    'Mobile': `${_breakpoints__WEBPACK_IMPORTED_MODULE_4__.BREAKPOINT_MAX_WIDTH.Mobile}px`
   };
   const applyDeviceCSS = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_0__.useCallback)(device => {
     const existingStyle = document.getElementById('device-simulator-css');
@@ -2049,10 +4171,6 @@ const icons = {
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   BREAKPOINT_MAX_WIDTH: () => (/* binding */ BREAKPOINT_MAX_WIDTH),
-/* harmony export */   UNITS_MARGIN_PADDING: () => (/* binding */ UNITS_MARGIN_PADDING)
-/* harmony export */ });
 /* harmony import */ var _wordpress_blocks__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @wordpress/blocks */ "@wordpress/blocks");
 /* harmony import */ var _wordpress_blocks__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_wordpress_blocks__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @wordpress/block-editor */ "@wordpress/block-editor");
@@ -2071,37 +4189,19 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _wordpress_i18n__WEBPACK_IMPORTED_MODULE_7___default = /*#__PURE__*/__webpack_require__.n(_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__);
 /* harmony import */ var _optimized_components__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./optimized-components */ "./src/optimized-components.js");
 /* harmony import */ var _panels__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./panels */ "./src/panels.js");
-/* harmony import */ var _width_controls__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./width-controls */ "./src/width-controls.js");
-/* harmony import */ var _icons__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./icons */ "./src/icons.js");
-/* harmony import */ var _helpers__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./helpers */ "./src/helpers.js");
-/* harmony import */ var _wrap_unwrap__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./wrap-unwrap */ "./src/wrap-unwrap.js");
-/* harmony import */ var _block_json__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./block.json */ "./src/block.json");
-/* harmony import */ var _style_scss__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./style.scss */ "./src/style.scss");
-/* harmony import */ var _admin_scss__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./admin.scss */ "./src/admin.scss");
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! react/jsx-runtime */ "react/jsx-runtime");
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17___default = /*#__PURE__*/__webpack_require__.n(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__);
+/* harmony import */ var _icons__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./icons */ "./src/icons.js");
+/* harmony import */ var _helpers__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./helpers */ "./src/helpers.js");
+/* harmony import */ var _wrap_unwrap__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./wrap-unwrap */ "./src/wrap-unwrap.js");
+/* harmony import */ var _components_SpacingControl__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./components/SpacingControl */ "./src/components/SpacingControl.js");
+/* harmony import */ var _components_SizeControl__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./components/SizeControl */ "./src/components/SizeControl.js");
+/* harmony import */ var _block_json__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./block.json */ "./src/block.json");
+/* harmony import */ var _style_scss__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./style.scss */ "./src/style.scss");
+/* harmony import */ var _admin_scss__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./admin.scss */ "./src/admin.scss");
+/* harmony import */ var _breakpoints__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ./breakpoints */ "./src/breakpoints.js");
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! react/jsx-runtime */ "react/jsx-runtime");
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19___default = /*#__PURE__*/__webpack_require__.n(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__);
 /**
- * Positioning Block with Group Block Features
- * 
- * This is a combined implementation that takes the positioning functionality
- * from the Position Block and adds styling features from the Group Block
- * with full responsive support across all options.
- */
-
-/**
- * WordPress dependencies
- */
-
-
-
-
-
-
-
-
-
-/**
- * Internal dependencies
+ * Constructor Block
  */
 
 
@@ -2113,362 +4213,246 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
-function getBreakpoints() {
-  // Check if breakpoint settings were passed from PHP
-  if (typeof window.acvBreakpoints !== 'undefined' && window.acvBreakpoints.breakpoints) {
-    return window.acvBreakpoints.breakpoints;
+
+
+
+
+
+
+
+
+
+
+// ---------------------------------------------------------------------------
+// Breakpoints
+// ---------------------------------------------------------------------------
+
+
+
+// ---------------------------------------------------------------------------
+// JSON helpers for size / spacing / border
+// ---------------------------------------------------------------------------
+
+const SIZE_DEFAULT = {
+  width: 'auto',
+  height: 'auto',
+  minWidth: '0px',
+  minHeight: '0px',
+  maxWidth: 'none',
+  maxHeight: 'none',
+  widthAdjustment: ''
+};
+const SPACING_DEFAULT = {
+  margin: {
+    top: '',
+    right: 'auto',
+    bottom: '',
+    left: 'auto'
+  },
+  padding: {
+    top: '',
+    right: '',
+    bottom: '',
+    left: ''
   }
-
-  // Fallback to default values if no settings from server
-  return {
-    'Tablet': 1024,
-    'Mobile': 700
-  };
+};
+function parseSize(str) {
+  try {
+    return str ? {
+      ...SIZE_DEFAULT,
+      ...JSON.parse(str)
+    } : {
+      ...SIZE_DEFAULT
+    };
+  } catch {
+    return {
+      ...SIZE_DEFAULT
+    };
+  }
 }
-const BREAKPOINT_MAX_WIDTH = getBreakpoints();
-const UNITS = [{
-  value: '%',
-  label: '%'
-}, {
-  value: 'px',
-  label: 'px'
-}, {
-  value: 'vh',
-  label: 'vh'
-}, {
-  value: 'vw',
-  label: 'vw'
-}, {
-  value: 'rem',
-  label: 'rem'
-}, {
-  value: 'em',
-  label: 'em'
-}];
-const UNITS_MARGIN_PADDING = [{
-  value: '%',
-  label: '%'
-}, {
-  value: 'px',
-  label: 'px'
-}, {
-  value: 'em',
-  label: 'em'
-}, {
-  value: 'rem',
-  label: 'rem'
-}];
+function parseSpacing(str) {
+  try {
+    const parsed = str ? JSON.parse(str) : {};
+    return {
+      margin: {
+        ...SPACING_DEFAULT.margin,
+        ...(parsed.margin || {})
+      },
+      padding: {
+        ...SPACING_DEFAULT.padding,
+        ...(parsed.padding || {})
+      }
+    };
+  } catch {
+    return {
+      ...SPACING_DEFAULT
+    };
+  }
+}
+function stringify(obj) {
+  return JSON.stringify(obj);
+}
 
-/**
- * Enhanced Position Block Edit function
- */
+// ---------------------------------------------------------------------------
+// Edit
+// ---------------------------------------------------------------------------
+
 function Edit({
   attributes,
   setAttributes,
   clientId
 }) {
-  // Get current device type and setter function
-  const [deviceType, setDeviceType] = (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.useDeviceType)();
-
-  // Proste generowanie unikalnego ID z prostym logiem
-  (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useEffect)(() => {
-    // Generate ID if missing
-    if (!attributes.blockId || attributes.blockId === '') {
-      const newId = (0,_wrap_unwrap__WEBPACK_IMPORTED_MODULE_13__.generateUniquePostId)();
-      setAttributes({
-        blockId: newId
-      });
-      return;
-    }
-
-    // Auto-fix duplicates (from copy/paste or undo/redo)
-    if ((0,_wrap_unwrap__WEBPACK_IMPORTED_MODULE_13__.isDuplicateId)(attributes.blockId, clientId)) {
-      const newId = (0,_wrap_unwrap__WEBPACK_IMPORTED_MODULE_13__.generateUniquePostId)();
-      setAttributes({
-        blockId: newId
-      });
-
-      // Optional: Log warning in console
-      if (typeof console !== 'undefined' && console.warn) {
-        console.warn(`Constructor: Auto-fixed duplicate ID "${attributes.blockId}" â†’ "${newId}"`);
-      }
-    }
-  }, [attributes.blockId, clientId, setAttributes]);
-
-  // Reference to block element and dragging state
+  const [deviceType, setDeviceType] = (0,_helpers__WEBPACK_IMPORTED_MODULE_11__.useDeviceType)();
   const blockRef = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useRef)(null);
   const [isDragging, setIsDragging] = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useState)(false);
 
-  // Function to get property value based on current device type
-  const getValue = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(attr => {
-    // Helper function to get raw attribute value without special processing
-    const getRawValue = attrName => {
-      const responsiveAttr = `${attrName}${deviceType}`;
-
-      // Helper function to check if value is actually set (has meaningful content)
-      const hasActualValue = value => {
-        // undefined, null, false = not set
-        if (value === undefined || value === null || value === false) {
-          return false;
-        }
-
-        // Empty string = not set
-        if (value === '') {
-          return false;
-        }
-
-        // Everything else (including 0, true, and any string) = is set
-        return true;
-      };
-
-      // For non-Desktop devices, check if responsive attribute has actual value
-      if (deviceType !== 'Desktop') {
-        const value = attributes[responsiveAttr];
-        if (hasActualValue(value)) {
-          return value;
-        }
-
-        // For Mobile, try Tablet fallback
-        if (deviceType === 'Mobile') {
-          const tabletAttr = `${attrName}Tablet`;
-          const tabletValue = attributes[tabletAttr];
-          if (hasActualValue(tabletValue)) {
-            return tabletValue;
-          }
-        }
-      }
-
-      // Return Desktop value (whatever it is - including defaults)
-      return attributes[attrName];
-    };
-
-    // Special handling for width when widthType is set
-    if (attr === 'width') {
-      const widthType = getRawValue('widthType');
-      if (widthType && widthType !== 'custom') {
-        switch (widthType) {
-          case 'content':
-            return 'var(--wp--style--global--content-size)';
-          case 'wide':
-            return 'var(--wp--style--global--wide-size)';
-          case 'full':
-            return '100%';
-          default:
-            break;
-        }
-      }
-    }
-
-    // Special handling for max-width when widthType is content or wide
-    if (attr === 'maxWidth') {
-      const widthType = getRawValue('widthType');
-      if (widthType === 'content' || widthType === 'wide') {
-        return '100%';
-      }
-      // Don't return hidden _previous attributes
-      const rawMaxWidth = getRawValue('maxWidth');
-      if (rawMaxWidth && !rawMaxWidth.toString().startsWith('_previous')) {
-        return rawMaxWidth;
-      }
-      return rawMaxWidth;
-    }
-    if (attr === 'gap') {
-      return getRawValue('gap');
-    }
-
-    // Default processing for all other attributes
-    return getRawValue(attr);
-  }, [attributes, deviceType]);
-
-  // For toggle values (boolean)
-  const getToggleValue = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(attr => {
-    // For non-Desktop, check if device-specific value exists
-    if (deviceType !== 'Desktop') {
-      const responsiveAttr = `${attr}${deviceType}`;
-
-      // If device-specific value is defined, use it
-      if (attributes[responsiveAttr] !== undefined) {
-        return attributes[responsiveAttr];
-      }
-
-      // For Mobile, try to get value from Tablet
-      if (deviceType === 'Mobile') {
-        const tabletAttr = `${attr}Tablet`;
-        if (attributes[tabletAttr] !== undefined) {
-          return attributes[tabletAttr];
-        }
-      }
-    }
-
-    // Default to Desktop value
-    return attributes[attr];
-  }, [attributes, deviceType]);
-
-  // Handler for attribute changes with debounce
-  const handleAttributeChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)((attr, value) => {
-    // ✅ UNIFIED HANDLING dla zmian które wpływają na children
-    const attributesAffectingChildren = ['gap', 'display', 'gapFixed', 'widthBase'];
-    const marginAttributes = ['marginLeft', 'marginRight'];
-    if (attributesAffectingChildren.includes(attr)) {
-      try {
-        // Użyj centralized logic from helpers.js
-        const result = (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.computeAllAttributes)(clientId, attr, value, deviceType);
-
-        // console.log('📊 computeAllAttributes result:', result);
-
-        // Update self attributes
-        if (result.self && Object.keys(result.self).length > 0) {
-          // Handle responsive attributes
-          const selfAttrs = {};
-          Object.entries(result.self).forEach(([attrName, attrValue]) => {
-            if (deviceType === 'Desktop') {
-              selfAttrs[attrName] = attrValue;
-            } else {
-              const responsiveAttrName = `${attrName}${deviceType}`;
-              selfAttrs[responsiveAttrName] = attrValue;
-            }
-          });
-
-          // console.log('🔧 Updating self attributes:', selfAttrs);
-          setAttributes(selfAttrs);
-        }
-
-        // Update children attributes
-        if (result.children && result.children.length > 0) {
-          const {
-            updateBlockAttributes
-          } = wp.data.dispatch('core/block-editor');
-          result.children.forEach(({
-            clientId: childClientId,
-            attributes: childAttrs
-          }) => {
-            // console.log(`🔧 Updating child ${childClientId}:`, childAttrs);
-
-            // Handle responsive attributes for children
-            const processedChildAttrs = {};
-            Object.entries(childAttrs).forEach(([attrName, attrValue]) => {
-              if (deviceType === 'Desktop') {
-                processedChildAttrs[attrName] = attrValue;
-              } else {
-                const responsiveAttrName = `${attrName}${deviceType}`;
-                processedChildAttrs[responsiveAttrName] = attrValue;
-              }
-            });
-            updateBlockAttributes(childClientId, processedChildAttrs);
-          });
-        }
-      } catch (error) {
-        console.error(`Error in computeAllAttributes for ${attr}:`, error);
-
-        // Fallback to simple attribute setting
-        if (deviceType === 'Desktop') {
-          setAttributes({
-            [attr]: value
-          });
-        } else {
-          const responsiveAttr = `${attr}${deviceType}`;
-          setAttributes({
-            [responsiveAttr]: value
-          });
-        }
-      }
+  // Block ID init
+  (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useEffect)(() => {
+    if (!attributes.blockId || attributes.blockId === '') {
+      setAttributes({
+        blockId: (0,_wrap_unwrap__WEBPACK_IMPORTED_MODULE_12__.generateUniquePostId)()
+      });
       return;
-    } else if (marginAttributes.includes(attr)) {
-      // Quick gap analysis trigger only
-      const {
-        getBlockParents
-      } = wp.data.select('core/block-editor');
-      const parents = getBlockParents(clientId);
-      if (parents.length > 0) {
-        (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.triggerGapAnalysis)(parents[parents.length - 1], deviceType, 150);
+    }
+    if ((0,_wrap_unwrap__WEBPACK_IMPORTED_MODULE_12__.isDuplicateId)(attributes.blockId, clientId)) {
+      const newId = (0,_wrap_unwrap__WEBPACK_IMPORTED_MODULE_12__.generateUniquePostId)();
+      setAttributes({
+        blockId: newId
+      });
+      if (console?.warn) console.warn(`Constructor: duplicate ID "${attributes.blockId}" → "${newId}"`);
+    }
+  }, [attributes.blockId, clientId, setAttributes]);
+
+  // ── Responsive attribute helpers ────────────────────────────────────────
+
+  /**
+   * Returns raw attribute value respecting deviceType cascade:
+   *   Mobile → Tablet → Desktop
+   */
+  const getRawValue = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(attrName => {
+    const hasVal = v => v !== undefined && v !== null && v !== false && v !== '';
+    if (deviceType !== 'Desktop') {
+      const respVal = attributes[`${attrName}${deviceType}`];
+      if (hasVal(respVal)) return respVal;
+      if (deviceType === 'Mobile') {
+        const tabletVal = attributes[`${attrName}Tablet`];
+        if (hasVal(tabletVal)) return tabletVal;
       }
     }
+    return attributes[attrName];
+  }, [deviceType, attributes]);
 
-    // Default handling for all other attributes
+  /**
+   * Set attribute — respects deviceType.
+   */
+  const setAttr = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)((attr, value) => {
     if (deviceType === 'Desktop') {
       setAttributes({
         [attr]: value
       });
     } else {
-      const responsiveAttr = `${attr}${deviceType}`;
       setAttributes({
-        [responsiveAttr]: value
+        [`${attr}${deviceType}`]: value
       });
     }
-  }, [deviceType, setAttributes, clientId]);
-  const handleWidthCalculationChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)((attr, value) => {
-    if (attr === 'widthBase') {
-      const attrs = (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.computeWidthAttributes)(value, clientId, deviceType, attributes);
-      handleAttributeChange('widthBase', attrs.widthBase);
-      handleAttributeChange('width', attrs.width);
-      handleAttributeChange('widthType', '');
-    } else if (attr === 'widthAdjustment') {
-      const currentBase = getValue('widthBase');
-      const attrs = (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.computeWidthAttributes)(currentBase, clientId, deviceType, {
-        ...attributes,
-        widthAdjustment: value
-      });
-      handleAttributeChange('widthAdjustment', value);
-      handleAttributeChange('width', attrs.width);
-    }
-  }, [clientId, deviceType, attributes, getValue, setAttributes]);
+  }, [deviceType, setAttributes]);
 
   /**
-   * Handle width type change with gap logic - FOR TOOLBAR
+   * handleAttributeChange — preserves gap/margin child-propagation logic.
    */
-  const handleWidthTypeChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(widthType => {
-    let newWidth = '';
-    switch (widthType) {
-      case 'content':
-        newWidth = 'var(--wp--style--global--content-size)';
-        break;
-      case 'wide':
-        newWidth = 'var(--wp--style--global--wide-size)';
-        break;
-      case 'full':
-        newWidth = '100%';
-        break;
-      case 'custom':
-        // Keep current width value, just switch to custom type
-        newWidth = getValue('widthBase') || getValue('width') || '';
-        break;
-      default:
-        newWidth = '';
-        break;
+  const handleAttributeChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)((attr, value) => {
+    const affectsChildren = ['gap', 'display', 'gapFixed', 'widthBase'];
+    const marginAttributes = ['marginLeft', 'marginRight'];
+    if (affectsChildren.includes(attr)) {
+      try {
+        const result = (0,_helpers__WEBPACK_IMPORTED_MODULE_11__.computeAllAttributes)(clientId, attr, value, deviceType);
+        if (result.self && Object.keys(result.self).length > 0) {
+          const selfAttrs = {};
+          Object.entries(result.self).forEach(([k, v]) => {
+            selfAttrs[deviceType === 'Desktop' ? k : `${k}${deviceType}`] = v;
+          });
+          setAttributes(selfAttrs);
+        }
+        if (result.children?.length > 0) {
+          const {
+            updateBlockAttributes
+          } = wp.data.dispatch('core/block-editor');
+          result.children.forEach(({
+            clientId: cid,
+            attributes: cAttrs
+          }) => {
+            const processed = {};
+            Object.entries(cAttrs).forEach(([k, v]) => {
+              processed[deviceType === 'Desktop' ? k : `${k}${deviceType}`] = v;
+            });
+            updateBlockAttributes(cid, processed);
+          });
+        }
+      } catch (err) {
+        console.error(`Constructor handleAttributeChange error for ${attr}:`, err);
+        setAttr(attr, value);
+      }
+      return;
     }
-
-    // Use centralized logic with gap calculations
-    const attrs = (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.computeWidthAttributes)(newWidth, clientId, deviceType, attributes);
-
-    // Update width type + all computed attributes
-    handleAttributeChange('widthType', widthType);
-    handleAttributeChange('widthBase', attrs.widthBase);
-    handleAttributeChange('width', attrs.width);
-    if (widthType === 'content' || widthType === 'wide') {
-      handleAttributeChange('maxWidth', '100%');
+    if (marginAttributes.includes(attr)) {
+      const parents = wp.data.select('core/block-editor').getBlockParents(clientId);
+      if (parents.length > 0) (0,_helpers__WEBPACK_IMPORTED_MODULE_11__.triggerGapAnalysis)(parents[parents.length - 1], deviceType, 150);
     }
-  }, [clientId, deviceType, handleAttributeChange, getValue, attributes]);
-  const triggerParentGapAnalysis = () => {
-    const {
-      getBlockParents
-    } = wp.data.select('core/block-editor');
-    const parents = getBlockParents(clientId);
-    if (parents.length > 0) {
-      setTimeout(() => {
-        (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.applyDOMGapAdjustments)(parents[parents.length - 1], deviceType);
-      }, 150);
-    }
-  };
-  const handleMarginLeftChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(newMargin => {
-    handleAttributeChange('marginLeft', newMargin);
-    triggerParentGapAnalysis();
-  }, [clientId, deviceType, handleAttributeChange]);
-  const handleMarginRightChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(newMargin => {
-    handleAttributeChange('marginRight', newMargin);
-    triggerParentGapAnalysis();
-  }, [clientId, deviceType, handleAttributeChange, getValue, attributes]);
+    setAttr(attr, value);
+  }, [deviceType, setAttributes, setAttr, clientId]);
 
-  // Generate shadow style if enabled
+  // ── getValue (simple — no widthType special logic) ─────────────────────
+
+  const getValue = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(attr => getRawValue(attr), [getRawValue]);
+  const getToggleValue = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(attr => {
+    const v = getRawValue(attr);
+    return v === true || v === 1;
+  }, [getRawValue]);
+
+  // ── Size (parsed from JSON) ─────────────────────────────────────────────
+
+  const sizeKey = deviceType === 'Desktop' ? 'size' : `size${deviceType}`;
+  const sizeData = parseSize(attributes[sizeKey] || attributes.size);
+  const handleSizeChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(vals => {
+    setAttributes({
+      [sizeKey]: stringify(vals)
+    });
+
+    // Propagate margin changes to gap analysis
+    const parents = wp.data.select('core/block-editor').getBlockParents(clientId);
+    if (parents.length > 0) (0,_helpers__WEBPACK_IMPORTED_MODULE_11__.triggerGapAnalysis)(parents[parents.length - 1], deviceType, 150);
+  }, [sizeKey, clientId, deviceType, setAttributes]);
+
+  // ── Spacing (parsed from JSON) ──────────────────────────────────────────
+
+  const spacingKey = deviceType === 'Desktop' ? 'spacing' : `spacing${deviceType}`;
+  const spacingData = parseSpacing(attributes[spacingKey] || attributes.spacing);
+  const handleSpacingChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(({
+    margin,
+    padding
+  }) => {
+    setAttributes({
+      [spacingKey]: stringify({
+        margin,
+        padding
+      })
+    });
+    const parents = wp.data.select('core/block-editor').getBlockParents(clientId);
+    if (parents.length > 0) (0,_helpers__WEBPACK_IMPORTED_MODULE_11__.triggerGapAnalysis)(parents[parents.length - 1], deviceType, 150);
+  }, [spacingKey, clientId, deviceType, setAttributes]);
+
+  // ── Border (parsed from JSON) ───────────────────────────────────────────
+
+  const borderKey = deviceType === 'Desktop' ? 'border' : `border${deviceType}`;
+  const borderData = (0,_components_SpacingControl__WEBPACK_IMPORTED_MODULE_13__.parseBorder)(attributes[borderKey] || attributes.border) || _components_SpacingControl__WEBPACK_IMPORTED_MODULE_13__.DEFAULT_BORDER;
+  const handleBorderChange = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(newBorder => {
+    setAttributes({
+      [borderKey]: stringify(newBorder)
+    });
+  }, [borderKey, setAttributes]);
+
+  // ── Shadow ──────────────────────────────────────────────────────────────
+
   const generateShadowStyle = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useCallback)(() => {
     if (!getToggleValue('enableShadow')) return '';
     const color = getValue('shadowColor') || 'rgba(0,0,0,0.5)';
@@ -2479,679 +4463,138 @@ function Edit({
     return `${h}px ${v}px ${blur}px ${spread}px ${color}`;
   }, [getValue, getToggleValue]);
 
-  // Generate editor styles with memoization
+  // ── Editor styles ───────────────────────────────────────────────────────
+
   const editorStyles = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useMemo)(() => {
-    // Use direct data-block selector for editor
-    const blockSelector = `.wp-block[data-block="${clientId}"]`;
-    let styles = '';
+    const sel = `.wp-block[data-block="${clientId}"]`;
+    const css = [];
 
-    // Base styles
-    const baseStyles = [`position: ${getValue('keepRelativeInEditor') ? 'relative' : getValue('position')};`];
+    // Position
+    css.push(`position: ${getValue('keepRelativeInEditor') ? 'relative' : getValue('position')};`);
+    const display = getValue('display');
+    if (display) css.push(`display: ${display};`);
+    if (getValue('leftValue')) css.push(`left: ${getValue('leftValue')};`);
+    if (getValue('topValue')) css.push(`top: ${getValue('topValue')};`);
+    if (getValue('rightValue')) css.push(`right: ${getValue('rightValue')};`);
+    if (getValue('bottomValue')) css.push(`bottom: ${getValue('bottomValue')};`);
+    if (typeof getValue('zIndex') === 'number') css.push(`z-index: ${getValue('zIndex')};`);
+    const overflow = getValue('overflow');
+    if (overflow) css.push(`overflow: ${overflow};`);
 
-    // Display style - dodane!
-    const displayValue = getValue('display');
-    if (displayValue) {
-      baseStyles.push(`display: ${displayValue};`);
-    }
-    if (getValue('leftValue')) {
-      baseStyles.push(`left: ${getValue('leftValue')};`);
-    }
-    if (getValue('topValue')) {
-      baseStyles.push(`top: ${getValue('topValue')};`);
-    }
-    if (getValue('rightValue')) {
-      baseStyles.push(`right: ${getValue('rightValue')};`);
-    }
-    if (getValue('bottomValue')) {
-      baseStyles.push(`bottom: ${getValue('bottomValue')};`);
-    }
-    if (typeof getValue('zIndex') === 'number') {
-      baseStyles.push(`z-index: ${getValue('zIndex')};`);
-    }
-    const overflowValue = getValue('overflow');
-    if (overflowValue) {
-      baseStyles.push(`overflow: ${overflowValue};`);
-    }
+    // Size
+    const sz = sizeData;
+    if (sz.width && sz.width !== 'auto') css.push(`width: ${sz.width};`);
+    if (sz.minWidth && sz.minWidth !== '0px') css.push(`min-width: ${sz.minWidth};`);
+    if (sz.maxWidth && sz.maxWidth !== 'none') css.push(`max-width: ${sz.maxWidth} !important;`);
+    if (sz.height && sz.height !== 'auto') css.push(`height: ${sz.height};`);
+    if (sz.minHeight && sz.minHeight !== '0px') css.push(`min-height: ${sz.minHeight};`);
+    if (sz.maxHeight && sz.maxHeight !== 'none') css.push(`max-height: ${sz.maxHeight};`);
 
-    // width
-    const computedWidth = getValue('width');
-    if (computedWidth && computedWidth !== 'auto' && computedWidth !== '') {
-      baseStyles.push(`width: ${computedWidth};`);
-    }
+    // Spacing
+    const sp = spacingData;
+    if (sp.margin.left) css.push(`margin-left: ${sp.margin.left} !important;`);
+    if (sp.margin.right) css.push(`margin-right: ${sp.margin.right} !important;`);
+    if (sp.margin.top) css.push(`margin-top: ${sp.margin.top} !important;`);
+    if (sp.margin.bottom) css.push(`margin-bottom: ${sp.margin.bottom} !important;`);
+    if (sp.padding.top) css.push(`padding-top: ${sp.padding.top};`);
+    if (sp.padding.right) css.push(`padding-right: ${sp.padding.right};`);
+    if (sp.padding.bottom) css.push(`padding-bottom: ${sp.padding.bottom};`);
+    if (sp.padding.left) css.push(`padding-left: ${sp.padding.left};`);
 
-    // width and height
-    if (getValue('minWidth')) baseStyles.push(`min-width: ${getValue('minWidth')};`);
-    if (getValue('maxWidth')) baseStyles.push(`max-width: ${getValue('maxWidth')};`);
-    if (getValue('height')) baseStyles.push(`height: ${getValue('height')};`);
-    if (getValue('minHeight')) baseStyles.push(`min-height: ${getValue('minHeight')};`);
-    if (getValue('maxHeight')) baseStyles.push(`max-height: ${getValue('maxHeight')};`);
-
-    // Get final margin values from centralized logic  
-    const computedMarginLeft = getValue('marginLeft');
-    const computedMarginRight = getValue('marginRight');
-    if (computedMarginLeft) baseStyles.push(`margin-left: ${computedMarginLeft} !important;`);
-    if (computedMarginRight) baseStyles.push(`margin-right: ${computedMarginRight} !important;`);
-
-    // Top/Bottom margins - always normal
-    if (getValue('marginTop')) baseStyles.push(`margin-top: ${getValue('marginTop')} !important;`);
-    if (getValue('marginBottom')) baseStyles.push(`margin-bottom: ${getValue('marginBottom')} !important;`);
-
-    // Padding
-    if (getValue('paddingTop')) baseStyles.push(`padding-top: ${getValue('paddingTop')};`);
-    if (getValue('paddingRight')) baseStyles.push(`padding-right: ${getValue('paddingRight')};`);
-    if (getValue('paddingBottom')) baseStyles.push(`padding-bottom: ${getValue('paddingBottom')};`);
-    if (getValue('paddingLeft')) baseStyles.push(`padding-left: ${getValue('paddingLeft')};`);
-
-    // ENHANCED BACKGROUND HANDLING WITH GRADIENT SUPPORT
-    const backgroundColor = getValue('backgroundColor');
+    // Background
+    const bg = getValue('backgroundColor');
     const gradient = getValue('gradient');
-    const customGradient = getValue('customGradient');
-    const backgroundImage = getValue('backgroundImage');
-
-    // Handle background layers
-    const backgroundLayers = [];
-
-    // Background image (top layer)
-    if (backgroundImage) {
-      backgroundLayers.push(`url(${(0,_helpers__WEBPACK_IMPORTED_MODULE_12__.matchProtocol)(backgroundImage)})`);
-      baseStyles.push(`background-size: ${getValue('backgroundSize') || 'cover'};`);
-      baseStyles.push(`background-position: ${getValue('backgroundPosition') || 'center center'};`);
-      baseStyles.push(`background-repeat: ${getValue('backgroundRepeat') || 'no-repeat'};`);
+    const customGrad = getValue('customGradient');
+    const bgImage = getValue('backgroundImage');
+    const bgLayers = [];
+    if (bgImage) {
+      bgLayers.push(`url(${(0,_helpers__WEBPACK_IMPORTED_MODULE_11__.matchProtocol)(bgImage)})`);
+      css.push(`background-size: ${getValue('backgroundSize') || 'cover'};`);
+      css.push(`background-position: ${getValue('backgroundPosition') || 'center center'};`);
+      css.push(`background-repeat: ${getValue('backgroundRepeat') || 'no-repeat'};`);
     }
-
-    // Gradient handling (custom takes priority over theme)
-    let activeGradient = null;
-    if (customGradient && customGradient.trim()) {
-      activeGradient = customGradient;
-    } else if (gradient && gradient.trim()) {
-      activeGradient = gradient;
+    const activeGrad = customGrad && customGrad.trim() ? customGrad : gradient && gradient.trim() ? gradient : null;
+    if (activeGrad) {
+      bgLayers.push(activeGrad);
+    } else if (bg) {
+      css.push(`background-color: ${bg};`);
     }
-    if (activeGradient) {
-      backgroundLayers.push(activeGradient);
-    } else if (backgroundColor) {
-      baseStyles.push(`background-color: ${backgroundColor};`);
-    }
-
-    // Combine background layers
-    if (backgroundLayers.length > 0) {
-      baseStyles.push(`background-image: ${backgroundLayers.join(', ')};`);
-    }
+    if (bgLayers.length > 0) css.push(`background-image: ${bgLayers.join(', ')};`);
 
     // Typography
     const textColor = getValue('textColor');
-    if (textColor) baseStyles.push(`color: ${textColor};`);
+    if (textColor) css.push(`color: ${textColor};`);
     const fontSize = getValue('fontSize');
-    if (fontSize) {
-      baseStyles.push(`font-size: ${fontSize};`);
-    }
+    if (fontSize) css.push(`font-size: ${fontSize};`);
     const fontWeight = getValue('fontWeight');
-    if (fontWeight) baseStyles.push(`font-weight: ${fontWeight};`);
+    if (fontWeight) css.push(`font-weight: ${fontWeight};`);
     const textAlign = getValue('textAlign');
-    if (textAlign) baseStyles.push(`text-align: ${textAlign};`);
+    if (textAlign) css.push(`text-align: ${textAlign};`);
     const lineHeight = getValue('lineHeight');
-    if (lineHeight) baseStyles.push(`line-height: ${lineHeight};`);
+    if (lineHeight) css.push(`line-height: ${lineHeight};`);
     const letterSpacing = getValue('letterSpacing');
-    if (letterSpacing) baseStyles.push(`letter-spacing: ${letterSpacing};`);
+    if (letterSpacing) css.push(`letter-spacing: ${letterSpacing};`);
 
-    // Border
-    const borderStyle = getValue('borderStyle');
-    if (borderStyle && borderStyle !== 'none') {
-      baseStyles.push(`border-style: ${borderStyle};`);
-      const borderColor = getValue('borderColor');
-      if (borderColor) baseStyles.push(`border-color: ${borderColor};`);
-      if (getValue('borderWidthTop')) baseStyles.push(`border-top-width: ${getValue('borderWidthTop')};`);
-      if (getValue('borderWidthRight')) baseStyles.push(`border-right-width: ${getValue('borderWidthRight')};`);
-      if (getValue('borderWidthBottom')) baseStyles.push(`border-bottom-width: ${getValue('borderWidthBottom')};`);
-      if (getValue('borderWidthLeft')) baseStyles.push(`border-left-width: ${getValue('borderWidthLeft')};`);
-      const borderRadius = getValue('borderRadius');
-      if (borderRadius) baseStyles.push(`border-radius: ${borderRadius};`);
-    }
+    // Border from JSON
+    const bd = borderData;
+    const getBorderSide = (prop, side) => prop.linked ? prop.top : prop[side] ?? prop.top;
+    ['top', 'right', 'bottom', 'left'].forEach(side => {
+      const w = getBorderSide(bd.width, side);
+      const st = getBorderSide(bd.style, side);
+      const c = getBorderSide(bd.color, side);
+      if (parseFloat(w) > 0) {
+        css.push(`border-${side}: ${w} ${st} ${c || '#000000'};`);
+      }
+    });
+    const r = bd.radius;
+    if (parseFloat(r.topLeft) > 0) css.push(`border-top-left-radius: ${r.topLeft};`);
+    if (parseFloat(r.topRight) > 0) css.push(`border-top-right-radius: ${r.topRight};`);
+    if (parseFloat(r.bottomRight) > 0) css.push(`border-bottom-right-radius: ${r.bottomRight};`);
+    if (parseFloat(r.bottomLeft) > 0) css.push(`border-bottom-left-radius: ${r.bottomLeft};`);
 
     // Shadow
     if (getToggleValue('enableShadow')) {
-      const shadowStyle = generateShadowStyle();
-      if (shadowStyle) baseStyles.push(`box-shadow: ${shadowStyle};`);
+      const shadow = generateShadowStyle();
+      if (shadow) css.push(`box-shadow: ${shadow};`);
     }
 
-    // Content alignment
-    const displayVal = getValue('display');
-    const verticalAlign = getValue('contentVerticalAlign');
-    const horizontalAlign = getValue('contentHorizontalAlign');
-    const flexWrapVal = getValue('flexWrap') || 'wrap';
-    const flexDirectionVal = getValue('flexDirection') || 'row';
+    // Flex
+    const flexDir = getValue('flexDirection') || 'row';
+    const flexWrap = getValue('flexWrap') || 'wrap';
+    const vAlign = getValue('contentVerticalAlign');
+    const hAlign = getValue('contentHorizontalAlign');
     const gapVal = getValue('gap');
-    if (displayVal === 'flex') {
-      baseStyles.push(`flex-direction: ${flexDirectionVal};`);
-      baseStyles.push(`flex-wrap: ${flexWrapVal};`);
-      if (gapVal) {
-        baseStyles.push(`gap: ${gapVal};`);
-      }
-
-      // Helper function to sanitize align-items values (no space-* allowed)
-      const sanitizeAlignItems = value => {
-        if (['space-between', 'space-around', 'space-evenly'].includes(value)) {
-          return 'flex-start'; // Fallback for invalid align-items values
-        }
-        return value;
-      };
-
-      // Dynamic axis mapping based on flex-direction
-      if (flexDirectionVal === 'column' || flexDirectionVal === 'column-reverse') {
-        // Column: Main axis = vertical, Cross axis = horizontal
-        if (verticalAlign) {
-          baseStyles.push(`justify-content: ${verticalAlign};`); // Main axis (vertical) - all values OK
-        }
-        if (horizontalAlign) {
-          baseStyles.push(`align-items: ${sanitizeAlignItems(horizontalAlign)};`); // Cross axis (horizontal) - sanitize space-*
-        }
+    if (display === 'flex') {
+      css.push(`flex-direction: ${flexDir};`);
+      css.push(`flex-wrap: ${flexWrap};`);
+      if (gapVal) css.push(`gap: ${gapVal};`);
+      const sanitize = v => ['space-between', 'space-around', 'space-evenly'].includes(v) ? 'flex-start' : v;
+      if (flexDir === 'column' || flexDir === 'column-reverse') {
+        if (vAlign) css.push(`justify-content: ${vAlign};`);
+        if (hAlign) css.push(`align-items: ${sanitize(hAlign)};`);
       } else {
-        // Row: Main axis = horizontal, Cross axis = vertical
-        if (horizontalAlign) {
-          baseStyles.push(`justify-content: ${horizontalAlign};`); // Main axis (horizontal) - all values OK
-        }
-        if (verticalAlign) {
-          baseStyles.push(`align-items: ${sanitizeAlignItems(verticalAlign)};`); // Cross axis (vertical) - sanitize space-*
-        }
+        if (hAlign) css.push(`justify-content: ${hAlign};`);
+        if (vAlign) css.push(`align-items: ${sanitize(vAlign)};`);
       }
     }
-    styles += `
-            ${blockSelector} {
-                ${baseStyles.join('\n')}
-            }
-        `;
-    return styles;
-  }, [getValue, getToggleValue, clientId, isDragging, generateShadowStyle, deviceType]);
-  const quickControlsSettings = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useMemo)(() => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.PanelBody, {
-    title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Quick Controls'),
-    initialOpen: false,
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-      className: "block-quick-controls",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_width_controls__WEBPACK_IMPORTED_MODULE_10__.WidthTypePanel, {
-        currentWidthType: getValue('widthType'),
-        currentWidth: getValue('width'),
-        onWidthTypeChange: handleWidthTypeChange,
-        onWidthChange: value => handleAttributeChange('width', value),
-        deviceType: deviceType
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-        className: "quick-margin-controls",
-        style: {
-          marginTop: '24px'
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            marginBottom: '8px'
-          },
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("p", {
-            className: "components-base-control__label",
-            style: {
-              margin: 0
-            },
-            children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Quick Margin')
-          }), (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getMarginStatus)(getValue) !== 'default' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("span", {
-            className: `margin-status-indicator status-${(0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getMarginStatus)(getValue)}`,
-            children: [(0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getMarginStatus)(getValue) === 'auto' && 'ðŸŽ¯ Auto', (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getMarginStatus)(getValue) === 'custom' && 'âš™ï¸ Custom']
-          })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-          className: "quick-controls-buttons",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-            isSmall: true,
-            isPrimary: (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getMarginStatus)(getValue) === 'auto',
-            isSecondary: (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getMarginStatus)(getValue) !== 'auto',
-            onClick: () => {
-              handleAttributeChange('marginLeft', 'auto');
-              handleAttributeChange('marginRight', 'auto');
-            },
-            title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Auto margins: Centers the content horizontally within its container'),
-            children: [_helpers__WEBPACK_IMPORTED_MODULE_12__.quickControlIcons.marginAuto, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-              style: {
-                marginLeft: '4px'
-              },
-              children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Auto')
-            })]
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-            isSmall: true,
-            isSecondary: true,
-            onClick: () => {
-              handleAttributeChange('marginLeft', null);
-              handleAttributeChange('marginRight', null);
-              handleAttributeChange('marginTop', null);
-              handleAttributeChange('marginBottom', null);
-            },
-            title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Reset all margins to browser defaults'),
-            children: [_helpers__WEBPACK_IMPORTED_MODULE_12__.quickControlIcons.reset, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-              style: {
-                marginLeft: '4px'
-              },
-              children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Reset')
-            })]
-          })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("div", {
-          className: "quick-controls-description",
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-            style: {
-              fontSize: '11px',
-              color: '#666',
-              fontStyle: 'italic'
-            },
-            children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Auto centers content | Reset clears all')
-          })
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-        className: "quick-padding-controls",
-        style: {
-          marginTop: '20px'
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            marginBottom: '8px'
-          },
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("p", {
-            className: "components-base-control__label",
-            style: {
-              margin: 0
-            },
-            children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Quick Padding')
-          }), (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) !== 'default' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("span", {
-            className: `padding-status-indicator status-${(0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue)}`,
-            children: [(0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) === 'content' && 'ðŸ“„ Content', (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) === 'full' && 'ðŸ“ Full', (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) === 'box' && 'ðŸ“¦ Box', (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) === 'custom' && 'âš™ï¸ Custom']
-          })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-          className: "quick-controls-buttons",
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-            isSmall: true,
-            isPrimary: (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) === 'content',
-            isSecondary: (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) !== 'content',
-            onClick: () => {
-              handleAttributeChange('paddingLeft', '1rem');
-              handleAttributeChange('paddingRight', '1rem');
-            },
-            title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Content padding: 1rem left and right for comfortable reading'),
-            children: [_helpers__WEBPACK_IMPORTED_MODULE_12__.quickControlIcons.paddingContent, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-              style: {
-                marginLeft: '4px'
-              },
-              children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Content')
-            })]
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-            isSmall: true,
-            isPrimary: (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) === 'full',
-            isSecondary: (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) !== 'full',
-            onClick: () => {
-              handleAttributeChange('paddingLeft', '0');
-              handleAttributeChange('paddingRight', '0');
-            },
-            title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Full width: Remove left and right padding for edge-to-edge content'),
-            children: [_helpers__WEBPACK_IMPORTED_MODULE_12__.quickControlIcons.paddingFull, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-              style: {
-                marginLeft: '4px'
-              },
-              children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Full')
-            })]
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-            isSmall: true,
-            isPrimary: (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) === 'box',
-            isSecondary: (0,_helpers__WEBPACK_IMPORTED_MODULE_12__.getPaddingStatus)(getValue) !== 'box',
-            onClick: () => {
-              handleAttributeChange('paddingTop', '2rem');
-              handleAttributeChange('paddingRight', '2rem');
-              handleAttributeChange('paddingBottom', '2rem');
-              handleAttributeChange('paddingLeft', '2rem');
-            },
-            title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Box padding: 2rem on all sides for contained content'),
-            children: [_helpers__WEBPACK_IMPORTED_MODULE_12__.quickControlIcons.paddingBox, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-              style: {
-                marginLeft: '4px'
-              },
-              children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Box')
-            })]
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-            isSmall: true,
-            isSecondary: true,
-            onClick: () => {
-              handleAttributeChange('paddingTop', null);
-              handleAttributeChange('paddingRight', null);
-              handleAttributeChange('paddingBottom', null);
-              handleAttributeChange('paddingLeft', null);
-            },
-            title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Reset all padding to browser defaults'),
-            children: [_helpers__WEBPACK_IMPORTED_MODULE_12__.quickControlIcons.reset, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-              style: {
-                marginLeft: '4px'
-              },
-              children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Reset')
-            })]
-          })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("div", {
-          className: "quick-controls-description",
-          children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-            style: {
-              fontSize: '11px',
-              color: '#666',
-              fontStyle: 'italic'
-            },
-            children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Content for text | Full for media | Box for cards | Reset clears all')
-          })
-        })]
-      }), deviceType !== 'Desktop' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-        className: "responsive-reset-control",
-        style: {
-          marginTop: '20px'
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-          isSecondary: true,
-          isSmall: true,
-          onClick: () => {
-            // Reset all margin and padding attributes for current device
-            const suffix = deviceType;
-            setAttributes({
-              [`marginTop${suffix}`]: null,
-              [`marginRight${suffix}`]: null,
-              [`marginBottom${suffix}`]: null,
-              [`marginLeft${suffix}`]: null,
-              [`paddingTop${suffix}`]: null,
-              [`paddingRight${suffix}`]: null,
-              [`paddingBottom${suffix}`]: null,
-              [`paddingLeft${suffix}`]: null
-            });
-          },
-          children: [_helpers__WEBPACK_IMPORTED_MODULE_12__.quickControlIcons.reset, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-            style: {
-              marginLeft: '4px'
-            },
-            children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Reset Margin & Padding')
-          })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-          className: "responsive-reset-help",
-          children: deviceType === 'Tablet' ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Use desktop values') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Use tablet/desktop values')
-        })]
-      })]
-    })
-  }), [deviceType, getValue, handleAttributeChange, handleWidthTypeChange, setAttributes]);
+    return `${sel} { ${css.join('\n')} }`;
+  }, [getValue, getToggleValue, clientId, sizeData, spacingData, borderData, generateShadowStyle, deviceType]);
 
-  // Render position settings panel with memoization
-  const positionSettings = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useMemo)(() => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.PanelBody, {
-    title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Position Settings'),
-    initialOpen: false,
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-      className: "block-position",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedSelectControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Position Type'),
-        value: getValue('position'),
-        options: [{
-          label: 'Relative',
-          value: 'relative'
-        }, {
-          label: 'Absolute',
-          value: 'absolute'
-        }, {
-          label: 'Fixed',
-          value: 'fixed'
-        }, {
-          label: 'Sticky',
-          value: 'sticky'
-        }],
-        onChange: value => handleAttributeChange('position', value)
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.ToggleControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Keep relative in editor'),
-        checked: getValue('keepRelativeInEditor'),
-        onChange: value => handleAttributeChange('keepRelativeInEditor', value)
-      }), deviceType !== 'Desktop' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-        className: "responsive-reset-control",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-          isSecondary: true,
-          isSmall: true,
-          onClick: () => {
-            const attr = `position${deviceType}`;
-            setAttributes({
-              [attr]: ''
-            });
-          },
-          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Reset Position Type')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-          className: "responsive-reset-help",
-          children: deviceType === 'Tablet' ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Use desktop value') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Use tablet/desktop value')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedRangeControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Z-Index'),
-        value: typeof getValue('zIndex') === 'number' ? getValue('zIndex') : '',
-        onChange: value => handleAttributeChange('zIndex', value === '' ? false : parseInt(value, 10)),
-        min: -10,
-        max: 1000,
-        allowReset: true,
-        resetFallbackValue: false,
-        withInputField: true
-      }), deviceType !== 'Desktop' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-        className: "responsive-reset-control",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-          isSecondary: true,
-          isSmall: true,
-          onClick: () => {
-            const attr = `zIndex${deviceType}`;
-            setAttributes({
-              [attr]: false
-            });
-          },
-          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Reset Z-Index')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-          className: "responsive-reset-help",
-          children: deviceType === 'Tablet' ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Use desktop value') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Use tablet/desktop value')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Left Position'),
-        value: getValue('leftValue'),
-        onChange: value => handleAttributeChange('leftValue', value),
-        min: getValue('leftUnit') === '%' ? -300 : -1000,
-        max: getValue('leftUnit') === '%' ? 300 : 2000,
-        units: UNITS,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Right Position'),
-        value: getValue('rightValue'),
-        onChange: value => handleAttributeChange('rightValue', value),
-        min: getValue('rightUnit') === '%' ? -300 : -1000,
-        max: getValue('rightUnit') === '%' ? 300 : 2000,
-        units: UNITS,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Top Position'),
-        value: getValue('topValue'),
-        onChange: value => handleAttributeChange('topValue', value),
-        min: getValue('topUnit') === '%' ? -300 : -1000,
-        max: getValue('topUnit') === '%' ? 300 : 2000,
-        units: UNITS,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Bottom Position'),
-        value: getValue('bottomValue'),
-        onChange: value => handleAttributeChange('bottomValue', value),
-        min: getValue('bottomUnit') === '%' ? -300 : -1000,
-        max: getValue('bottomUnit') === '%' ? 300 : 2000,
-        units: UNITS,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      })]
-    })
-  }), [deviceType, getValue, handleAttributeChange, setAttributes]);
-  const dimensionsSettings = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useMemo)(() => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.PanelBody, {
-    title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Dimensions'),
-    initialOpen: false,
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-      className: "block-dimensions",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.ExtendedWidthPanel, {
-        getValue: getValue,
-        handleWidthCalculationChange: handleWidthCalculationChange,
-        deviceType: deviceType,
-        setAttributes: setAttributes
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: 'Min ' + (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Width'),
-        value: getValue('minWidth'),
-        onChange: value => handleAttributeChange('minWidth', value),
-        units: UNITS,
-        fullWidthUnitSelector: true,
-        allowAuto: false,
-        min: 0,
-        placeholder: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('0 for no minimum'),
-        help: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Enter 0 for no minimum width')
-      }), (!getValue('widthType') || getValue('widthType') !== 'content' && getValue('widthType') !== 'wide') && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: 'Max ' + (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Width'),
-        value: getValue('maxWidth'),
-        onChange: value => handleAttributeChange('maxWidth', value),
-        units: UNITS,
-        fullWidthUnitSelector: true,
-        allowAuto: false,
-        allowNone: true
-      }), (getValue('widthType') === 'content' || getValue('widthType') === 'wide') && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-        className: "max-width-auto-info",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("strong", {
-          children: "Max Width:"
-        }), " Automatically set to 100% for ", getValue('widthType'), " size", (() => {
-          const previousMaxWidthAttr = deviceType === 'Desktop' ? '_previousMaxWidth' : `_previousMaxWidth${deviceType}`;
-          const previousValue = attributes[previousMaxWidthAttr];
-          return previousValue && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-            style: {
-              fontSize: '10px',
-              marginTop: '4px',
-              opacity: 0.8
-            },
-            children: ["Previous value: ", previousValue]
-          });
-        })()]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Height'),
-        value: getValue('height'),
-        onChange: value => handleAttributeChange('height', value),
-        units: UNITS,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: 'Min ' + (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Height'),
-        value: getValue('minHeight'),
-        onChange: value => handleAttributeChange('minHeight', value),
-        units: UNITS,
-        min: 0,
-        fullWidthUnitSelector: true,
-        allowAuto: false
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: 'Max ' + (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Height'),
-        value: getValue('maxHeight'),
-        onChange: value => handleAttributeChange('maxHeight', value),
-        units: UNITS,
-        fullWidthUnitSelector: true,
-        allowAuto: false,
-        allowNone: true
-      }), deviceType !== 'Desktop' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-        className: "responsive-reset-control",
-        style: {
-          marginTop: '16px'
-        },
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.Button, {
-          isSecondary: true,
-          isSmall: true,
-          onClick: () => {
-            if (deviceType === 'Desktop') {
-              setAttributes({
-                widthType: '',
-                width: null,
-                minWidth: null,
-                maxWidth: null,
-                _previousMaxWidth: null,
-                // Clear hidden attribute
-                height: null,
-                minHeight: null,
-                maxHeight: null
-              });
-            } else {
-              const suffix = deviceType;
-              setAttributes({
-                [`widthType${suffix}`]: '',
-                [`width${suffix}`]: null,
-                [`minWidth${suffix}`]: null,
-                [`maxWidth${suffix}`]: null,
-                [`_previousMaxWidth${suffix}`]: null,
-                // Clear hidden attribute
-                [`height${suffix}`]: null,
-                [`minHeight${suffix}`]: null,
-                [`maxHeight${suffix}`]: null
-              });
-            }
-          },
-          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Reset All Dimensions')
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("span", {
-          className: "responsive-reset-help",
-          children: deviceType === 'Tablet' ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Use desktop values') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Use tablet/desktop values')
-        })]
-      })]
-    })
-  }), [deviceType, getValue, handleAttributeChange, handleWidthTypeChange, setAttributes]);
+  // ── Class names ─────────────────────────────────────────────────────────
 
-  // Modify margins settings panel
-  const marginsSettings = (0,_wordpress_element__WEBPACK_IMPORTED_MODULE_3__.useMemo)(() => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.PanelBody, {
-    title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Margin'),
-    initialOpen: false,
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)("div", {
-      className: "block-margin",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Margin Top'),
-        value: getValue('marginTop'),
-        onChange: value => handleAttributeChange('marginTop', value),
-        units: UNITS_MARGIN_PADDING,
-        min: -2000,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Margin Right'),
-        value: getValue('marginRight'),
-        onChange: value => handleMarginRightChange(value),
-        units: UNITS_MARGIN_PADDING,
-        min: -2000,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Margin Bottom'),
-        value: getValue('marginBottom'),
-        onChange: value => handleAttributeChange('marginBottom', value),
-        units: UNITS_MARGIN_PADDING,
-        min: -2000,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
-        label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Margin Left'),
-        value: getValue('marginLeftBase') || getValue('marginLeft'),
-        onChange: value => handleMarginLeftChange(value),
-        units: UNITS_MARGIN_PADDING,
-        min: -2000,
-        fullWidthUnitSelector: true,
-        allowAuto: true
-      })]
-    })
-  }), [deviceType, getValue, handleAttributeChange]);
-  let classNames = [];
-  if (getValue('fontSize') !== '') classNames.push(`has-font-size`);
-  if (getValue('fontWeight') !== '') classNames.push(`has-font-weight`);
-
-  // Block properties
-  // useInnerBlocksProps - nie ma top bara oraz atrybutu data-block
+  const classNames = [];
+  if (getValue('fontSize') !== '') classNames.push('has-font-size');
+  if (getValue('fontWeight') !== '') classNames.push('has-font-weight');
   const blockProps = (0,_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__.useBlockProps)({
     ref: blockRef,
-    // id: attributes.blockId || `constructor-${clientId.slice(0, 8)}`,
-    // className: `device-${deviceType.toLowerCase()}`
     className: `device-${deviceType.toLowerCase()} ${attributes.blockId || 'temp'} ${classNames.join(' ')}`
   });
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.Fragment, {
-    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsxs)(_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__.InspectorControls, {
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.DeviceTypePanel, {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.Fragment, {
+    children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsxs)(_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__.InspectorControls, {
+      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.DeviceTypePanel, {
         deviceType: deviceType,
         onDeviceTypeChange: setDeviceType
-      }), quickControlsSettings, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.ContentAlignmentPanel, {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.ContentAlignmentPanel, {
         attributes: attributes,
         setAttributes: setAttributes,
         deviceType: deviceType,
@@ -3159,92 +4602,134 @@ function Edit({
         handleAttributeChange: handleAttributeChange,
         initialOpen: true,
         clientId: clientId
-      }), positionSettings, dimensionsSettings, marginsSettings, /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.PaddingPanel, {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.PanelBody, {
+        title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Position Settings', 'arcanov-wp-enhancer'),
+        initialOpen: false,
+        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedSelectControl, {
+          label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Position Type', 'arcanov-wp-enhancer'),
+          value: getValue('position'),
+          options: [{
+            label: 'Relative',
+            value: 'relative'
+          }, {
+            label: 'Absolute',
+            value: 'absolute'
+          }, {
+            label: 'Fixed',
+            value: 'fixed'
+          }, {
+            label: 'Sticky',
+            value: 'sticky'
+          }],
+          onChange: v => handleAttributeChange('position', v)
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.ToggleControl, {
+          label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Keep relative in editor', 'arcanov-wp-enhancer'),
+          checked: getValue('keepRelativeInEditor'),
+          onChange: v => handleAttributeChange('keepRelativeInEditor', v)
+        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedRangeControl, {
+          label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Z-Index', 'arcanov-wp-enhancer'),
+          value: typeof getValue('zIndex') === 'number' ? getValue('zIndex') : '',
+          onChange: v => handleAttributeChange('zIndex', v === '' ? false : parseInt(v, 10)),
+          min: -10,
+          max: 1000,
+          allowReset: true,
+          withInputField: true
+        }), ['leftValue', 'topValue', 'rightValue', 'bottomValue'].map(key => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_8__.OptimizedDimensionControl, {
+          label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)(key.replace('Value', '').charAt(0).toUpperCase() + key.replace('Value', '').slice(1) + ' Position', 'arcanov-wp-enhancer'),
+          value: getValue(key),
+          onChange: v => handleAttributeChange(key, v),
+          min: -1000,
+          max: 2000,
+          units: ['%', 'px', 'vh', 'vw', 'rem', 'em'].map(u => ({
+            value: u,
+            label: u
+          })),
+          fullWidthUnitSelector: true,
+          allowAuto: true
+        }, key))]
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.PanelBody, {
+        title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Sizing', 'arcanov-wp-enhancer'),
+        initialOpen: true,
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_components_SizeControl__WEBPACK_IMPORTED_MODULE_14__["default"], {
+          width: sizeData.width,
+          height: sizeData.height,
+          minWidth: sizeData.minWidth,
+          minHeight: sizeData.minHeight,
+          maxWidth: sizeData.maxWidth,
+          maxHeight: sizeData.maxHeight,
+          widthAdjustment: sizeData.widthAdjustment,
+          onChange: handleSizeChange
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.PanelBody, {
+        title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__.__)('Spacing & Border', 'arcanov-wp-enhancer'),
+        initialOpen: true,
+        children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_components_SpacingControl__WEBPACK_IMPORTED_MODULE_13__["default"], {
+          margin: spacingData.margin,
+          padding: spacingData.padding,
+          border: borderData,
+          onChange: handleSpacingChange,
+          onBorderChange: handleBorderChange
+        })
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.BackgroundPanel, {
         attributes: attributes,
         setAttributes: setAttributes,
         deviceType: deviceType,
         getValue: getValue,
         handleAttributeChange: handleAttributeChange
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.BackgroundPanel, {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.TypographyPanel, {
         attributes: attributes,
         setAttributes: setAttributes,
         deviceType: deviceType,
         getValue: getValue,
         handleAttributeChange: handleAttributeChange
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.TypographyPanel, {
-        attributes: attributes,
-        setAttributes: setAttributes,
-        deviceType: deviceType,
-        getValue: getValue,
-        handleAttributeChange: handleAttributeChange
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.BorderPanel, {
-        attributes: attributes,
-        setAttributes: setAttributes,
-        deviceType: deviceType,
-        getValue: getValue,
-        handleAttributeChange: handleAttributeChange
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.ShadowPanel, {
+      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_panels__WEBPACK_IMPORTED_MODULE_9__.ShadowPanel, {
         attributes: attributes,
         setAttributes: setAttributes,
         deviceType: deviceType,
         getValue: getValue,
         handleAttributeChange: handleAttributeChange
       })]
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("style", {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)("style", {
       children: editorStyles
-    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("div", {
+    }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)("div", {
       ...(0,_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__.useInnerBlocksProps)({}),
       ...blockProps
     })]
   });
 }
 
-/**
- * Enhanced Position Block Save function
- */
+// ---------------------------------------------------------------------------
+// Save
+// ---------------------------------------------------------------------------
+
 function Save({
   attributes
 }) {
-  const {
-    blockId
-  } = attributes;
-
-  // Fallback for edge cases
-  const finalId = blockId || `cnstr-${Date.now()}`;
-
-  // Get standard blockProps (includes wp-block-arcanov-constructor)
+  const finalId = attributes.blockId || `cnstr-${Date.now()}`;
   const blockProps = _wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__.useBlockProps.save();
-  let classNames = [];
-  const devices = ['Desktop', 'Tablet', 'Mobile'];
-  devices.map(device => {
+  const classNames = [];
+  ['Desktop', 'Tablet', 'Mobile'].forEach(device => {
     const suffix = device === 'Desktop' ? '' : device;
-    if (attributes[`fontSize${suffix}`] !== '') classNames.push(`has-font-size${suffix === '' ? '' : '-' + suffix.toLocaleLowerCase()}`);
-    if (attributes[`fontWeight${suffix}`] !== '') classNames.push(`has-font-weight${suffix === '' ? '' : '-' + suffix.toLocaleLowerCase()}`);
+    if (attributes[`fontSize${suffix}`] !== '') classNames.push(`has-font-size${suffix ? '-' + suffix.toLowerCase() : ''}`);
+    if (attributes[`fontWeight${suffix}`] !== '') classNames.push(`has-font-weight${suffix ? '-' + suffix.toLowerCase() : ''}`);
   });
-
-  // Add unique block identifier to className
-  const optimizedProps = {
+  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)("div", {
     ...blockProps,
-    className: `${blockProps.className || ''} ${finalId} ${classNames.join(' ')}`.trim()
-  };
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)("div", {
-    ...optimizedProps,
-    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_17__.jsx)(_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__.InnerBlocks.Content, {})
+    className: `${blockProps.className || ''} ${finalId} ${classNames.join(' ')}`.trim(),
+    children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_19__.jsx)(_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__.InnerBlocks.Content, {})
   });
 }
 
-/**
- * Registration of Enhanced Position Block
- */
-(0,_wordpress_blocks__WEBPACK_IMPORTED_MODULE_0__.registerBlockType)(_block_json__WEBPACK_IMPORTED_MODULE_14__.name, {
-  // Attributes are defined in block.json
+// ---------------------------------------------------------------------------
+// Register
+// ---------------------------------------------------------------------------
+
+(0,_wordpress_blocks__WEBPACK_IMPORTED_MODULE_0__.registerBlockType)(_block_json__WEBPACK_IMPORTED_MODULE_15__.name, {
   edit: Edit,
   save: Save,
-  icon: _icons__WEBPACK_IMPORTED_MODULE_11__["default"].main
+  icon: _icons__WEBPACK_IMPORTED_MODULE_10__["default"].main
 });
-
-// Initialize wrap/unwrap functionality
-(0,_wrap_unwrap__WEBPACK_IMPORTED_MODULE_13__.initializeWrapUnwrap)();
+(0,_wrap_unwrap__WEBPACK_IMPORTED_MODULE_12__.initializeWrapUnwrap)();
 
 /***/ },
 
@@ -4103,7 +5588,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _optimized_components__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./optimized-components */ "./src/optimized-components.js");
 /* harmony import */ var _gap_control__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./gap-control */ "./src/gap-control.js");
 /* harmony import */ var _custom_gradient_builder__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./custom-gradient-builder */ "./src/custom-gradient-builder.js");
-/* harmony import */ var _index__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./index */ "./src/index.js");
+/* harmony import */ var _breakpoints__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./breakpoints */ "./src/breakpoints.js");
 /* harmony import */ var _icons__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./icons */ "./src/icons.js");
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! react/jsx-runtime */ "react/jsx-runtime");
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9___default = /*#__PURE__*/__webpack_require__.n(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__);
@@ -4115,6 +5600,19 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+const UNITS_MARGIN_PADDING = [{
+  value: '%',
+  label: '%'
+}, {
+  value: 'px',
+  label: 'px'
+}, {
+  value: 'em',
+  label: 'em'
+}, {
+  value: 'rem',
+  label: 'rem'
+}];
 
 
 const flexDirectionOptions = [{
@@ -4183,11 +5681,11 @@ function DeviceTypePanel({
     }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("div", {
       className: "editor-section__description editor-section__description--textcenter",
       children: [deviceType === 'Desktop' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("span", {
-        children: ["Screens (above ", _index__WEBPACK_IMPORTED_MODULE_7__.BREAKPOINT_MAX_WIDTH['Tablet'], "px)"]
+        children: ["Screens (above ", _breakpoints__WEBPACK_IMPORTED_MODULE_7__.BREAKPOINT_MAX_WIDTH['Tablet'], "px)"]
       }), deviceType === 'Tablet' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("span", {
-        children: ["Tablets (", _index__WEBPACK_IMPORTED_MODULE_7__.BREAKPOINT_MAX_WIDTH['Mobile'] + 1, "px - ", _index__WEBPACK_IMPORTED_MODULE_7__.BREAKPOINT_MAX_WIDTH['Tablet'], "px)"]
+        children: ["Tablets (", _breakpoints__WEBPACK_IMPORTED_MODULE_7__.BREAKPOINT_MAX_WIDTH['Mobile'] + 1, "px - ", _breakpoints__WEBPACK_IMPORTED_MODULE_7__.BREAKPOINT_MAX_WIDTH['Tablet'], "px)"]
       }), deviceType === 'Mobile' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsxs)("span", {
-        children: ["Mobile devices (below ", _index__WEBPACK_IMPORTED_MODULE_7__.BREAKPOINT_MAX_WIDTH['Mobile'], "px)"]
+        children: ["Mobile devices (below ", _breakpoints__WEBPACK_IMPORTED_MODULE_7__.BREAKPOINT_MAX_WIDTH['Mobile'], "px)"]
       })]
     })]
   });
@@ -4889,28 +6387,28 @@ function PaddingPanel({
         label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Padding Top'),
         value: getValue('paddingTop'),
         onChange: value => handleAttributeChange('paddingTop', value),
-        units: _index__WEBPACK_IMPORTED_MODULE_7__.UNITS_MARGIN_PADDING,
+        units: UNITS_MARGIN_PADDING,
         min: 0,
         fullWidthUnitSelector: true
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_4__.OptimizedDimensionControl, {
         label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Padding Right'),
         value: getValue('paddingRight'),
         onChange: value => handleAttributeChange('paddingRight', value),
-        units: _index__WEBPACK_IMPORTED_MODULE_7__.UNITS_MARGIN_PADDING,
+        units: UNITS_MARGIN_PADDING,
         min: 0,
         fullWidthUnitSelector: true
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_4__.OptimizedDimensionControl, {
         label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Padding Bottom'),
         value: getValue('paddingBottom'),
         onChange: value => handleAttributeChange('paddingBottom', value),
-        units: _index__WEBPACK_IMPORTED_MODULE_7__.UNITS_MARGIN_PADDING,
+        units: UNITS_MARGIN_PADDING,
         min: 0,
         fullWidthUnitSelector: true
       }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_9__.jsx)(_optimized_components__WEBPACK_IMPORTED_MODULE_4__.OptimizedDimensionControl, {
         label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_2__.__)('Padding Left'),
         value: getValue('paddingLeft'),
         onChange: value => handleAttributeChange('paddingLeft', value),
-        units: _index__WEBPACK_IMPORTED_MODULE_7__.UNITS_MARGIN_PADDING,
+        units: UNITS_MARGIN_PADDING,
         min: 0,
         fullWidthUnitSelector: true
       })]
@@ -5525,148 +7023,6 @@ function ContentAlignmentPanel({
         value: currentOverflow,
         onChange: value => handleAttributeChange('overflow', value),
         options: overflowOptions
-      })]
-    })]
-  });
-}
-
-/***/ },
-
-/***/ "./src/width-controls.js"
-/*!*******************************!*\
-  !*** ./src/width-controls.js ***!
-  \*******************************/
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   WidthTypePanel: () => (/* binding */ WidthTypePanel)
-/* harmony export */ });
-/* harmony import */ var _wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @wordpress/i18n */ "@wordpress/i18n");
-/* harmony import */ var _wordpress_i18n__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @wordpress/components */ "@wordpress/components");
-/* harmony import */ var _wordpress_components__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__);
-/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @wordpress/element */ "@wordpress/element");
-/* harmony import */ var _wordpress_element__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_wordpress_element__WEBPACK_IMPORTED_MODULE_2__);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! react/jsx-runtime */ "react/jsx-runtime");
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__);
-/**
- * Width Controls Components
- * Similar to WordPress Group block width controls
- */
-
-
-
-
-
-/**
- * Width Type Panel Display
- * Shows in the Inspector Controls
- */
-
-function WidthTypePanel({
-  currentWidthType,
-  currentWidth,
-  onWidthTypeChange,
-  onWidthChange,
-  deviceType = 'Desktop'
-}) {
-  // Get current width type with fallback logic
-  const getEffectiveWidthType = () => {
-    if (currentWidthType) return currentWidthType;
-    if (currentWidth === '100%') return 'full';
-    if (currentWidth === 'var(--wp--style--global--content-size)') return 'content';
-    if (currentWidth === 'var(--wp--style--global--wide-size)') return 'wide';
-    return 'custom';
-  };
-  const effectiveWidthType = getEffectiveWidthType();
-
-  // Width options with descriptions
-  const widthOptions = [{
-    name: 'content',
-    title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Content Size'),
-    description: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Uses theme content width (--wp--style--global--content-size)'),
-    cssValue: 'var(--wp--style--global--content-size)',
-    className: 'is-content'
-  }, {
-    name: 'wide',
-    title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Wide Size'),
-    description: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Uses theme wide width (--wp--style--global--wide-size)'),
-    cssValue: 'var(--wp--style--global--wide-size)',
-    className: 'is-wide'
-  }, {
-    name: 'full',
-    title: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Full Width'),
-    description: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Uses 100% of the parent container'),
-    cssValue: '100%',
-    className: 'is-full'
-  }];
-
-  // Get current option details
-  const getCurrentOption = () => {
-    return widthOptions.find(opt => opt.name === effectiveWidthType);
-  };
-  const currentOption = getCurrentOption();
-  return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-    className: "width-type-panel",
-    children: [currentOption && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-      className: "width-type-option",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-        className: "width-type-title",
-        children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          },
-          children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("strong", {
-            children: currentOption.title
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
-            className: `width-type-indicator ${currentOption.className}`,
-            children: currentOption.name.toUpperCase()
-          })]
-        }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Button, {
-          isSmall: true,
-          isSecondary: true,
-          onClick: () => onWidthTypeChange(''),
-          children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Customize')
-        })]
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
-        className: "width-type-description",
-        children: currentOption.description
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("p", {
-        className: "width-type-css",
-        children: ["CSS: ", currentOption.cssValue]
-      })]
-    }), effectiveWidthType === 'custom' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-      style: {
-        marginBottom: '16px'
-      },
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("p", {
-        className: "components-base-control__label",
-        children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Quick Width Options')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
-        className: "width-quick-options",
-        children: widthOptions.map(option => /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Button, {
-          isSmall: true,
-          isSecondary: true,
-          onClick: () => onWidthTypeChange(option.name),
-          children: option.name === 'content' ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Content') : option.name === 'wide' ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Wide') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Full')
-        }, option.name))
-      })]
-    }), deviceType !== 'Desktop' && (currentWidthType || currentWidth) && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
-      className: "responsive-reset-control",
-      children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_1__.Button, {
-        isSecondary: true,
-        isSmall: true,
-        onClick: () => {
-          onWidthTypeChange('');
-          onWidthChange('');
-        },
-        children: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Reset Width')
-      }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("span", {
-        className: "responsive-reset-help",
-        children: deviceType === 'Tablet' ? (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Use desktop width') : (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)('Use tablet/desktop width')
       })]
     })]
   });
@@ -6548,7 +7904,7 @@ var plus_default = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE
   \************************/
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"apiVersion":2,"name":"arcanov/constructor","title":"Constructor","category":"layout","icon":"layout","attributes":{"blockId":{"type":"string","default":""},"widthType":{"type":"string","default":""},"widthTypeTablet":{"type":"string","default":""},"widthTypeMobile":{"type":"string","default":""},"position":{"type":"string","default":"relative"},"positionTablet":{"type":"string","default":""},"positionMobile":{"type":"string","default":""},"keepRelativeInEditor":{"type":"boolean","default":false},"keepRelativeInEditorTablet":{"type":"boolean","default":false},"keepRelativeInEditorMobile":{"type":"boolean","default":false},"display":{"type":"string","default":"block"},"displayTablet":{"type":"string","default":""},"displayMobile":{"type":"string","default":""},"flexDirection":{"type":"string","default":"row"},"flexDirectionTablet":{"type":"string","default":""},"flexDirectionMobile":{"type":"string","default":""},"flexWrap":{"type":"string","default":"wrap"},"flexWrapTablet":{"type":"string","default":""},"flexWrapMobile":{"type":"string","default":""},"gap":{"type":"string","default":""},"gapTablet":{"type":"string","default":""},"gapMobile":{"type":"string","default":""},"gapFixed":{"type":"boolean","default":true},"gapFixedTablet":{"type":"boolean"},"gapFixedMobile":{"type":"boolean"},"contentVerticalAlign":{"type":"string","default":"flex-start"},"contentVerticalAlignTablet":{"type":"string","default":""},"contentVerticalAlignMobile":{"type":"string","default":""},"contentHorizontalAlign":{"type":"string","default":"flex-start"},"contentHorizontalAlignTablet":{"type":"string","default":""},"contentHorizontalAlignMobile":{"type":"string","default":""},"overflow":{"type":"string","default":"visible"},"overflowTablet":{"type":"string","default":""},"overflowMobile":{"type":"string","default":""},"leftValue":{"type":["string","null"],"default":null},"leftValueTablet":{"type":["string","null"],"default":null},"leftValueMobile":{"type":["string","null"],"default":null},"topValue":{"type":["string","null"],"default":null},"topValueTablet":{"type":["string","null"],"default":null},"topValueMobile":{"type":["string","null"],"default":null},"rightValue":{"type":["string","null"],"default":null},"rightValueTablet":{"type":["string","null"],"default":null},"rightValueMobile":{"type":["string","null"],"default":null},"bottomValue":{"type":["string","null"],"default":null},"bottomValueTablet":{"type":["string","null"],"default":null},"bottomValueMobile":{"type":["string","null"],"default":null},"zIndex":{"type":["boolean","number"],"default":false},"zIndexTablet":{"type":["boolean","number"],"default":false},"zIndexMobile":{"type":["boolean","number"],"default":false},"widthBase":{"type":["string","null"],"default":null},"widthBaseTablet":{"type":["string","null"],"default":null},"widthBaseMobile":{"type":["string","null"],"default":null},"widthAdjustment":{"type":"string","default":""},"widthAdjustmentTablet":{"type":"string","default":""},"widthAdjustmentMobile":{"type":"string","default":""},"width":{"type":["string","null"],"default":null},"widthTablet":{"type":["string","null"],"default":null},"widthMobile":{"type":["string","null"],"default":null},"height":{"type":["string","null"],"default":null},"heightTablet":{"type":["string","null"],"default":null},"heightMobile":{"type":["string","null"],"default":null},"maxWidth":{"type":["string","null"],"default":null},"maxWidthTablet":{"type":["string","null"],"default":null},"maxWidthMobile":{"type":["string","null"],"default":null},"maxHeight":{"type":["string","null"],"default":null},"maxHeightTablet":{"type":["string","null"],"default":null},"maxHeightMobile":{"type":["string","null"],"default":null},"minWidth":{"type":["string","null"],"default":null},"minWidthTablet":{"type":["string","null"],"default":null},"minWidthMobile":{"type":["string","null"],"default":null},"minHeight":{"type":["string","null"],"default":null},"minHeightTablet":{"type":["string","null"],"default":null},"minHeightMobile":{"type":["string","null"],"default":null},"marginTop":{"type":"string","default":null},"marginTopTablet":{"type":["string","null"],"default":null},"marginTopMobile":{"type":["string","null"],"default":null},"marginRight":{"type":["string","null"],"default":null},"marginRightTablet":{"type":["string","null"],"default":null},"marginRightMobile":{"type":["string","null"],"default":null},"marginBottom":{"type":["string","null"],"default":null},"marginBottomTablet":{"type":["string","null"],"default":null},"marginBottomMobile":{"type":["string","null"],"default":null},"marginLeft":{"type":["string","null"],"default":null},"marginLeftTablet":{"type":["string","null"],"default":null},"marginLeftMobile":{"type":["string","null"],"default":null},"paddingTop":{"type":["string","null"],"default":null},"paddingTopTablet":{"type":["string","null"],"default":null},"paddingTopMobile":{"type":["string","null"],"default":null},"paddingRight":{"type":["string","null"],"default":null},"paddingRightTablet":{"type":["string","null"],"default":null},"paddingRightMobile":{"type":["string","null"],"default":null},"paddingBottom":{"type":["string","null"],"default":null},"paddingBottomTablet":{"type":["string","null"],"default":null},"paddingBottomMobile":{"type":["string","null"],"default":null},"paddingLeft":{"type":["string","null"],"default":null},"paddingLeftTablet":{"type":["string","null"],"default":null},"paddingLeftMobile":{"type":["string","null"],"default":null},"backgroundColor":{"type":"string","default":""},"backgroundColorSlug":{"type":"string","default":""},"backgroundColorTablet":{"type":"string","default":""},"backgroundColorTabletSlug":{"type":"string","default":""},"backgroundColorMobile":{"type":"string","default":""},"backgroundColorMobileSlug":{"type":"string","default":""},"gradient":{"type":"string","default":""},"gradientTablet":{"type":"string","default":""},"gradientMobile":{"type":"string","default":""},"customGradient":{"type":"string","default":""},"customGradientTablet":{"type":"string","default":""},"customGradientMobile":{"type":"string","default":""},"backgroundImage":{"type":"string","default":""},"backgroundImageTablet":{"type":"string","default":""},"backgroundImageMobile":{"type":"string","default":""},"backgroundSize":{"type":"string","default":"cover"},"backgroundSizeTablet":{"type":"string","default":""},"backgroundSizeMobile":{"type":"string","default":""},"backgroundPosition":{"type":"string","default":"center center"},"backgroundPositionTablet":{"type":"string","default":""},"backgroundPositionMobile":{"type":"string","default":""},"backgroundRepeat":{"type":"string","default":"no-repeat"},"backgroundRepeatTablet":{"type":"string","default":""},"backgroundRepeatMobile":{"type":"string","default":""},"textColor":{"type":"string","default":""},"textColorSlug":{"type":"string","default":""},"textColorTablet":{"type":"string","default":""},"textColorTabletSlug":{"type":"string","default":""},"textColorMobile":{"type":"string","default":""},"textColorMobileSlug":{"type":"string","default":""},"fontSize":{"type":"string","default":""},"fontSizeTablet":{"type":"string","default":""},"fontSizeMobile":{"type":"string","default":""},"fontWeight":{"type":"string","default":""},"fontWeightTablet":{"type":"string","default":""},"fontWeightMobile":{"type":"string","default":""},"textAlign":{"type":"string","default":""},"textAlignTablet":{"type":"string","default":""},"textAlignMobile":{"type":"string","default":""},"lineHeight":{"type":"string","default":""},"lineHeightTablet":{"type":"string","default":""},"lineHeightMobile":{"type":"string","default":""},"letterSpacing":{"type":"string","default":""},"letterSpacingTablet":{"type":"string","default":""},"letterSpacingMobile":{"type":"string","default":""},"borderStyle":{"type":"string","default":"none"},"borderStyleTablet":{"type":"string","default":""},"borderStyleMobile":{"type":"string","default":""},"borderColor":{"type":"string","default":""},"borderColorSlug":{"type":"string","default":""},"borderColorTablet":{"type":"string","default":""},"borderColorTabletSlug":{"type":"string","default":""},"borderColorMobile":{"type":"string","default":""},"borderColorMobileSlug":{"type":"string","default":""},"borderWidthTop":{"type":"string","default":"1px"},"borderWidthTopTablet":{"type":"string","default":""},"borderWidthTopMobile":{"type":"string","default":""},"borderWidthRight":{"type":"string","default":"1px"},"borderWidthRightTablet":{"type":"string","default":""},"borderWidthRightMobile":{"type":"string","default":""},"borderWidthBottom":{"type":"string","default":"1px"},"borderWidthBottomTablet":{"type":"string","default":""},"borderWidthBottomMobile":{"type":"string","default":""},"borderWidthLeft":{"type":"string","default":"1px"},"borderWidthLeftTablet":{"type":"string","default":""},"borderWidthLeftMobile":{"type":"string","default":""},"borderRadius":{"type":"string","default":""},"borderRadiusTablet":{"type":"string","default":""},"borderRadiusMobile":{"type":"string","default":""},"enableShadow":{"type":"boolean","default":false},"enableShadowTablet":{"type":"boolean","default":false},"enableShadowMobile":{"type":"boolean","default":false},"shadowColor":{"type":"string","default":"rgba(0,0,0,0.5)"},"shadowColorSlug":{"type":"string","default":""},"shadowColorTablet":{"type":"string","default":""},"shadowColorTabletSlug":{"type":"string","default":""},"shadowColorMobile":{"type":"string","default":""},"shadowColorMobileSlug":{"type":"string","default":""},"shadowHorizontal":{"type":"number","default":0},"shadowHorizontalTablet":{"type":"number","default":0},"shadowHorizontalMobile":{"type":"number","default":0},"shadowVertical":{"type":"number","default":0},"shadowVerticalTablet":{"type":"number","default":0},"shadowVerticalMobile":{"type":"number","default":0},"shadowBlur":{"type":"number","default":5},"shadowBlurTablet":{"type":"number","default":5},"shadowBlurMobile":{"type":"number","default":5},"shadowSpread":{"type":"number","default":0},"shadowSpreadTablet":{"type":"number","default":0},"shadowSpreadMobile":{"type":"number","default":0}},"supports":{"html":false,"anchor":true,"customClassName":true,"color":false},"editorScript":"file:./index.js","editorStyle":"file:./index.css","viewStyle":"file:./style-index.css"}');
+module.exports = /*#__PURE__*/JSON.parse('{"apiVersion":2,"name":"arcanov/constructor","title":"Constructor","category":"layout","icon":"layout","attributes":{"blockId":{"type":"string","default":""},"position":{"type":"string","default":"relative"},"positionTablet":{"type":"string","default":""},"positionMobile":{"type":"string","default":""},"keepRelativeInEditor":{"type":"boolean","default":false},"keepRelativeInEditorTablet":{"type":"boolean","default":false},"keepRelativeInEditorMobile":{"type":"boolean","default":false},"display":{"type":"string","default":"block"},"displayTablet":{"type":"string","default":""},"displayMobile":{"type":"string","default":""},"flexDirection":{"type":"string","default":"row"},"flexDirectionTablet":{"type":"string","default":""},"flexDirectionMobile":{"type":"string","default":""},"flexWrap":{"type":"string","default":"wrap"},"flexWrapTablet":{"type":"string","default":""},"flexWrapMobile":{"type":"string","default":""},"gap":{"type":"string","default":""},"gapTablet":{"type":"string","default":""},"gapMobile":{"type":"string","default":""},"gapFixed":{"type":"boolean","default":true},"gapFixedTablet":{"type":"boolean"},"gapFixedMobile":{"type":"boolean"},"contentVerticalAlign":{"type":"string","default":"flex-start"},"contentVerticalAlignTablet":{"type":"string","default":""},"contentVerticalAlignMobile":{"type":"string","default":""},"contentHorizontalAlign":{"type":"string","default":"flex-start"},"contentHorizontalAlignTablet":{"type":"string","default":""},"contentHorizontalAlignMobile":{"type":"string","default":""},"overflow":{"type":"string","default":"visible"},"overflowTablet":{"type":"string","default":""},"overflowMobile":{"type":"string","default":""},"leftValue":{"type":["string","null"],"default":null},"leftValueTablet":{"type":["string","null"],"default":null},"leftValueMobile":{"type":["string","null"],"default":null},"topValue":{"type":["string","null"],"default":null},"topValueTablet":{"type":["string","null"],"default":null},"topValueMobile":{"type":["string","null"],"default":null},"rightValue":{"type":["string","null"],"default":null},"rightValueTablet":{"type":["string","null"],"default":null},"rightValueMobile":{"type":["string","null"],"default":null},"bottomValue":{"type":["string","null"],"default":null},"bottomValueTablet":{"type":["string","null"],"default":null},"bottomValueMobile":{"type":["string","null"],"default":null},"zIndex":{"type":["boolean","number"],"default":false},"zIndexTablet":{"type":["boolean","number"],"default":false},"zIndexMobile":{"type":["boolean","number"],"default":false},"size":{"type":"string","default":""},"sizeTablet":{"type":"string","default":""},"sizeMobile":{"type":"string","default":""},"spacing":{"type":"string","default":""},"spacingTablet":{"type":"string","default":""},"spacingMobile":{"type":"string","default":""},"border":{"type":"string","default":""},"borderTablet":{"type":"string","default":""},"borderMobile":{"type":"string","default":""},"backgroundColor":{"type":"string","default":""},"backgroundColorSlug":{"type":"string","default":""},"backgroundColorTablet":{"type":"string","default":""},"backgroundColorTabletSlug":{"type":"string","default":""},"backgroundColorMobile":{"type":"string","default":""},"backgroundColorMobileSlug":{"type":"string","default":""},"gradient":{"type":"string","default":""},"gradientTablet":{"type":"string","default":""},"gradientMobile":{"type":"string","default":""},"customGradient":{"type":"string","default":""},"customGradientTablet":{"type":"string","default":""},"customGradientMobile":{"type":"string","default":""},"backgroundImage":{"type":"string","default":""},"backgroundImageTablet":{"type":"string","default":""},"backgroundImageMobile":{"type":"string","default":""},"backgroundSize":{"type":"string","default":"cover"},"backgroundSizeTablet":{"type":"string","default":""},"backgroundSizeMobile":{"type":"string","default":""},"backgroundPosition":{"type":"string","default":"center center"},"backgroundPositionTablet":{"type":"string","default":""},"backgroundPositionMobile":{"type":"string","default":""},"backgroundRepeat":{"type":"string","default":"no-repeat"},"backgroundRepeatTablet":{"type":"string","default":""},"backgroundRepeatMobile":{"type":"string","default":""},"textColor":{"type":"string","default":""},"textColorSlug":{"type":"string","default":""},"textColorTablet":{"type":"string","default":""},"textColorTabletSlug":{"type":"string","default":""},"textColorMobile":{"type":"string","default":""},"textColorMobileSlug":{"type":"string","default":""},"fontSize":{"type":"string","default":""},"fontSizeTablet":{"type":"string","default":""},"fontSizeMobile":{"type":"string","default":""},"fontWeight":{"type":"string","default":""},"fontWeightTablet":{"type":"string","default":""},"fontWeightMobile":{"type":"string","default":""},"textAlign":{"type":"string","default":""},"textAlignTablet":{"type":"string","default":""},"textAlignMobile":{"type":"string","default":""},"lineHeight":{"type":"string","default":""},"lineHeightTablet":{"type":"string","default":""},"lineHeightMobile":{"type":"string","default":""},"letterSpacing":{"type":"string","default":""},"letterSpacingTablet":{"type":"string","default":""},"letterSpacingMobile":{"type":"string","default":""},"enableShadow":{"type":"boolean","default":false},"enableShadowTablet":{"type":"boolean","default":false},"enableShadowMobile":{"type":"boolean","default":false},"shadowColor":{"type":"string","default":"rgba(0,0,0,0.5)"},"shadowColorSlug":{"type":"string","default":""},"shadowColorTablet":{"type":"string","default":""},"shadowColorTabletSlug":{"type":"string","default":""},"shadowColorMobile":{"type":"string","default":""},"shadowColorMobileSlug":{"type":"string","default":""},"shadowHorizontal":{"type":"number","default":0},"shadowHorizontalTablet":{"type":"number","default":0},"shadowHorizontalMobile":{"type":"number","default":0},"shadowVertical":{"type":"number","default":0},"shadowVerticalTablet":{"type":"number","default":0},"shadowVerticalMobile":{"type":"number","default":0},"shadowBlur":{"type":"number","default":5},"shadowBlurTablet":{"type":"number","default":5},"shadowBlurMobile":{"type":"number","default":5},"shadowSpread":{"type":"number","default":0},"shadowSpreadTablet":{"type":"number","default":0},"shadowSpreadMobile":{"type":"number","default":0}},"supports":{"html":false,"anchor":true,"customClassName":true,"color":false},"editorScript":"file:./index.js","editorStyle":"file:./index.css","viewStyle":"file:./style-index.css"}');
 
 /***/ }
 

@@ -24,7 +24,14 @@ import { GapControl } from './gap-control';
 
 import { CustomGradientBuilder, GradientQuickPresets } from './custom-gradient-builder';
 
-import { UNITS_MARGIN_PADDING, BREAKPOINT_MAX_WIDTH } from './index'
+import { BREAKPOINT_MAX_WIDTH } from './breakpoints';
+
+const UNITS_MARGIN_PADDING = [
+    { value: '%',   label: '%'   },
+    { value: 'px',  label: 'px'  },
+    { value: 'em',  label: 'em'  },
+    { value: 'rem', label: 'rem' },
+];
 import icons from './icons';
 
 const flexDirectionOptions = [

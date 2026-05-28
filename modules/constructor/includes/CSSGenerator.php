@@ -233,43 +233,54 @@ class CSSGenerator {
         
         if ($getValue('overflow')) $styles['overflow'] = $getValue('overflow');
         
-        // Dimensions
-        $widthType = $getValue('widthType');
-        $width = $getValue('width');
-        
-        if ($widthType && $widthType !== 'custom') {
-            switch ($widthType) {
-                case 'content':
-                    $styles['width'] = 'var(--wp--style--global--content-size)';
-                    break;
-                case 'wide':
-                    $styles['width'] = 'var(--wp--style--global--wide-size)';
-                    break;
-                case 'full':
-                    $styles['width'] = '100%';
-                    break;
-            }
-        } else if ($width) {
-            $styles['width'] = $width;
+        // ── Size (from JSON) ───────────────────────────────────────────────
+        $size_json = $getValue('size');
+        $size = $size_json ? json_decode($size_json, true) : [];
+        if (!is_array($size)) $size = [];
+
+        $width           = $size['width']           ?? 'auto';
+        $height          = $size['height']          ?? 'auto';
+        $min_width       = $size['minWidth']        ?? '0px';
+        $min_height      = $size['minHeight']       ?? '0px';
+        $max_width       = $size['maxWidth']        ?? 'none';
+        $max_height      = $size['maxHeight']       ?? 'none';
+        $width_adj       = $size['widthAdjustment'] ?? '';
+
+        if ($width_adj === 'content') {
+            $styles['width']     = '100%';
+            $styles['max-width'] = 'var(--wp--style--global--content-size)';
+        } elseif ($width_adj === 'wide') {
+            $styles['width']     = '100%';
+            $styles['max-width'] = 'var(--wp--style--global--wide-size)';
+        } elseif ($width_adj === 'full') {
+            $styles['width']     = '100%';
+        } else {
+            if ($width && $width !== 'auto')   $styles['width']     = $width;
+            if ($max_width && $max_width !== 'none') $styles['max-width'] = $max_width;
         }
-        
-        if ($getValue('minWidth')) $styles['min-width'] = $getValue('minWidth');
-        if ($getValue('maxWidth')) $styles['max-width'] = $getValue('maxWidth');
-        if ($getValue('height')) $styles['height'] = $getValue('height');
-        if ($getValue('minHeight')) $styles['min-height'] = $getValue('minHeight');
-        if ($getValue('maxHeight')) $styles['max-height'] = $getValue('maxHeight');
-        
-        // Margins - keep individual properties (will be optimized by optimize_shorthand)
-        if ($getValue('marginTop')) $styles['margin-top'] = $getValue('marginTop') . ' !important';
-        if ($getValue('marginRight')) $styles['margin-right'] = $getValue('marginRight') . ' !important';
-        if ($getValue('marginBottom')) $styles['margin-bottom'] = $getValue('marginBottom') . ' !important';
-        if ($getValue('marginLeft')) $styles['margin-left'] = $getValue('marginLeft') . ' !important';
-        
-        // Padding - keep individual properties (will be optimized by optimize_shorthand)
-        if ($getValue('paddingTop')) $styles['padding-top'] = $getValue('paddingTop');
-        if ($getValue('paddingRight')) $styles['padding-right'] = $getValue('paddingRight');
-        if ($getValue('paddingBottom')) $styles['padding-bottom'] = $getValue('paddingBottom');
-        if ($getValue('paddingLeft')) $styles['padding-left'] = $getValue('paddingLeft');
+
+        if ($height    && $height    !== 'auto') $styles['height']     = $height;
+        if ($min_width && $min_width !== '0px')  $styles['min-width']  = $min_width;
+        if ($min_height && $min_height !== '0px') $styles['min-height'] = $min_height;
+        if ($max_height && $max_height !== 'none') $styles['max-height'] = $max_height;
+
+        // ── Spacing (from JSON) ────────────────────────────────────────────
+        $spacing_json = $getValue('spacing');
+        $spacing = $spacing_json ? json_decode($spacing_json, true) : [];
+        if (!is_array($spacing)) $spacing = [];
+
+        $margin  = $spacing['margin']  ?? [];
+        $padding = $spacing['padding'] ?? [];
+
+        if (!empty($margin['top']))    $styles['margin-top']    = $margin['top']    . ' !important';
+        if (!empty($margin['right']))  $styles['margin-right']  = $margin['right']  . ' !important';
+        if (!empty($margin['bottom'])) $styles['margin-bottom'] = $margin['bottom'] . ' !important';
+        if (!empty($margin['left']))   $styles['margin-left']   = $margin['left']   . ' !important';
+
+        if (!empty($padding['top']))    $styles['padding-top']    = $padding['top'];
+        if (!empty($padding['right']))  $styles['padding-right']  = $padding['right'];
+        if (!empty($padding['bottom'])) $styles['padding-bottom'] = $padding['bottom'];
+        if (!empty($padding['left']))   $styles['padding-left']   = $padding['left'];
         
         // Background
         $this->build_background_styles($styles, $getValue);
@@ -282,19 +293,37 @@ class CSSGenerator {
         if ($getValue('lineHeight')) $styles['line-height'] = $getValue('lineHeight');
         if ($getValue('letterSpacing')) $styles['letter-spacing'] = $getValue('letterSpacing');
         
-        // Border
-        $borderStyle = $getValue('borderStyle');
-        if ($borderStyle && $borderStyle !== 'none') {
-            $styles['border-style'] = $borderStyle;
-            if ($getValue('borderColor')) $styles['border-color'] = $getValue('borderColor');
-            
-            // Keep individual widths (will be optimized by optimize_shorthand)
-            $styles['border-top-width'] = $getValue('borderWidthTop') ?: '1px';
-            $styles['border-right-width'] = $getValue('borderWidthRight') ?: '1px';
-            $styles['border-bottom-width'] = $getValue('borderWidthBottom') ?: '1px';
-            $styles['border-left-width'] = $getValue('borderWidthLeft') ?: '1px';
-            
-            if ($getValue('borderRadius')) $styles['border-radius'] = $getValue('borderRadius');
+        // ── Border (from JSON) ─────────────────────────────────────────────
+        $border_json = $getValue('border');
+        $border = $border_json ? json_decode($border_json, true) : null;
+
+        if (is_array($border)) {
+            $get_side = function($prop, $side) {
+                if (!isset($border[$prop])) return '';
+                $p = $border[$prop];
+                return ($p['linked'] ?? true) ? ($p['top'] ?? '') : ($p[$side] ?? $p['top'] ?? '');
+            };
+
+            foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                $w = $get_side('width', $side);
+                $s = $get_side('style', $side) ?: 'solid';
+                $c = $get_side('color', $side);
+                if ((float) $w > 0) {
+                    $styles["border-{$side}"] = "{$w} {$s}" . ($c ? " {$c}" : ' #000000');
+                }
+            }
+
+            $radius = $border['radius'] ?? [];
+            $r_linked = $radius['linked'] ?? true;
+            $tl = $r_linked ? ($radius['topLeft'] ?? '0px') : ($radius['topLeft'] ?? '0px');
+            $tr = $r_linked ? $tl : ($radius['topRight']    ?? '0px');
+            $br = $r_linked ? $tl : ($radius['bottomRight'] ?? '0px');
+            $bl = $r_linked ? $tl : ($radius['bottomLeft']  ?? '0px');
+
+            if ((float) $tl > 0) $styles['border-top-left-radius']     = $tl;
+            if ((float) $tr > 0) $styles['border-top-right-radius']    = $tr;
+            if ((float) $br > 0) $styles['border-bottom-right-radius'] = $br;
+            if ((float) $bl > 0) $styles['border-bottom-left-radius']  = $bl;
         }
         
         // Flexbox

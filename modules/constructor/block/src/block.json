@@ -9,753 +9,145 @@
             "type": "string",
             "default": ""
         },
-        "widthType": {
-            "type": "string",
-            "default": ""
-        },
-        "widthTypeTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "widthTypeMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "position": {
-            "type": "string",
-            "default": "relative"
-        },
-        "positionTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "positionMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "keepRelativeInEditor": {
-            "type": "boolean",
-            "default": false
-        },
-        "keepRelativeInEditorTablet": {
-            "type": "boolean",
-            "default": false
-        },
-        "keepRelativeInEditorMobile": {
-            "type": "boolean",
-            "default": false
-        },
-        "display": {
-            "type": "string",
-            "default": "block"
-        },
-        "displayTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "displayMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "flexDirection": {
-            "type": "string",
-            "default": "row"
-        },
-        "flexDirectionTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "flexDirectionMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "flexWrap": {
-            "type": "string",
-            "default": "wrap"
-        },
-        "flexWrapTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "flexWrapMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "gap": {
-            "type": "string",
-            "default": ""
-        },
-        "gapTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "gapMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "gapFixed": { 
-            "type": "boolean", 
-            "default": true 
-        },
-        "gapFixedTablet": { 
-            "type": "boolean" 
-        },
-        "gapFixedMobile": { 
-            "type": "boolean" 
-        },
-        "contentVerticalAlign": {
-            "type": "string",
-            "default": "flex-start"
-        },
-        "contentVerticalAlignTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "contentVerticalAlignMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "contentHorizontalAlign": {
-            "type": "string",
-            "default": "flex-start"
-        },
-        "contentHorizontalAlignTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "contentHorizontalAlignMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "overflow": {
-            "type": "string",
-            "default": "visible"
-        },
-        "overflowTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "overflowMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "leftValue": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "leftValueTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "leftValueMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "topValue": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "topValueTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "topValueMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "rightValue": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "rightValueTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "rightValueMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "bottomValue": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "bottomValueTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "bottomValueMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "zIndex": {
-            "type": ["boolean", "number"],
-            "default": false
-        },
-        "zIndexTablet": {
-            "type": ["boolean", "number"],
-            "default": false
-        },
-        "zIndexMobile": {
-            "type": ["boolean", "number"],
-            "default": false
-        },
-        "widthBase": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "widthBaseTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "widthBaseMobile": {
-            "type": ["string", "null"], 
-            "default": null
-        },
-        "widthAdjustment": {
-            "type": "string",
-            "default": ""
-        },
-        "widthAdjustmentTablet": {
-            "type": "string",
-            "default": ""  
-        },
-        "widthAdjustmentMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "width": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "widthTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "widthMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "height": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "heightTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "heightMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "maxWidth": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "maxWidthTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "maxWidthMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "maxHeight": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "maxHeightTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "maxHeightMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "minWidth": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "minWidthTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "minWidthMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "minHeight": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "minHeightTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "minHeightMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginTop": {
-            "type": "string",
-            "default": null
-        },
-        "marginTopTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginTopMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginRight": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginRightTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginRightMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginBottom": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginBottomTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginBottomMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginLeft": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginLeftTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "marginLeftMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        
-        "paddingTop": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingTopTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingTopMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingRight": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingRightTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingRightMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingBottom": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingBottomTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingBottomMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingLeft": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingLeftTablet": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        "paddingLeftMobile": {
-            "type": ["string", "null"],
-            "default": null
-        },
-        
-        "backgroundColor": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundColorSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundColorTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundColorTabletSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundColorMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundColorMobileSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "gradient": {
-            "type": "string",
-            "default": ""
-        },
-        "gradientTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "gradientMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "customGradient": {
-            "type": "string",
-            "default": ""
-        },
-        "customGradientTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "customGradientMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundImage": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundImageTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundImageMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundSize": {
-            "type": "string",
-            "default": "cover"
-        },
-        "backgroundSizeTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundSizeMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundPosition": {
-            "type": "string",
-            "default": "center center"
-        },
-        "backgroundPositionTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundPositionMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundRepeat": {
-            "type": "string",
-            "default": "no-repeat"
-        },
-        "backgroundRepeatTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "backgroundRepeatMobile": {
-            "type": "string",
-            "default": ""
-        },
-        
-        "textColor": {
-            "type": "string",
-            "default": ""
-        },
-        "textColorSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "textColorTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "textColorTabletSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "textColorMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "textColorMobileSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "fontSize": {
-            "type": "string",
-            "default": ""
-        },
-        "fontSizeTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "fontSizeMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "fontWeight": {
-            "type": "string",
-            "default": ""
-        },
-        "fontWeightTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "fontWeightMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "textAlign": {
-            "type": "string",
-            "default": ""
-        },
-        "textAlignTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "textAlignMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "lineHeight": {
-            "type": "string",
-            "default": ""
-        },
-        "lineHeightTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "lineHeightMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "letterSpacing": {
-            "type": "string",
-            "default": ""
-        },
-        "letterSpacingTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "letterSpacingMobile": {
-            "type": "string",
-            "default": ""
-        },
-        
-        "borderStyle": {
-            "type": "string",
-            "default": "none"
-        },
-        "borderStyleTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "borderStyleMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "borderColor": {
-            "type": "string",
-            "default": ""
-        },
-        "borderColorSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "borderColorTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "borderColorTabletSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "borderColorMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "borderColorMobileSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "borderWidthTop": {
-            "type": "string",
-            "default": "1px"
-        },
-        "borderWidthTopTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "borderWidthTopMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "borderWidthRight": {
-            "type": "string",
-            "default": "1px"
-        },
-        "borderWidthRightTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "borderWidthRightMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "borderWidthBottom": {
-            "type": "string",
-            "default": "1px"
-        },
-        "borderWidthBottomTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "borderWidthBottomMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "borderWidthLeft": {
-            "type": "string",
-            "default": "1px"
-        },
-        "borderWidthLeftTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "borderWidthLeftMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "borderRadius": {
-            "type": "string",
-            "default": ""
-        },
-        "borderRadiusTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "borderRadiusMobile": {
-            "type": "string",
-            "default": ""
-        },
-        
-        "enableShadow": {
-            "type": "boolean",
-            "default": false
-        },
-        "enableShadowTablet": {
-            "type": "boolean",
-            "default": false
-        },
-        "enableShadowMobile": {
-            "type": "boolean",
-            "default": false
-        },
-        "shadowColor": {
-            "type": "string",
-            "default": "rgba(0,0,0,0.5)"
-        },
-        "shadowColorSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "shadowColorTablet": {
-            "type": "string",
-            "default": ""
-        },
-        "shadowColorTabletSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "shadowColorMobile": {
-            "type": "string",
-            "default": ""
-        },
-        "shadowColorMobileSlug": {
-            "type": "string",
-            "default": ""
-        },
-        "shadowHorizontal": {
-            "type": "number",
-            "default": 0
-        },
-        "shadowHorizontalTablet": {
-            "type": "number",
-            "default": 0
-        },
-        "shadowHorizontalMobile": {
-            "type": "number",
-            "default": 0
-        },
-        "shadowVertical": {
-            "type": "number",
-            "default": 0
-        },
-        "shadowVerticalTablet": {
-            "type": "number",
-            "default": 0
-        },
-        "shadowVerticalMobile": {
-            "type": "number",
-            "default": 0
-        },
-        "shadowBlur": {
-            "type": "number",
-            "default": 5
-        },
-        "shadowBlurTablet": {
-            "type": "number",
-            "default": 5
-        },
-        "shadowBlurMobile": {
-            "type": "number",
-            "default": 5
-        },
-        "shadowSpread": {
-            "type": "number",
-            "default": 0
-        },
-        "shadowSpreadTablet": {
-            "type": "number",
-            "default": 0
-        },
-        "shadowSpreadMobile": {
-            "type": "number",
-            "default": 0
-        }
+
+        "position":                     { "type": "string",           "default": "relative" },
+        "positionTablet":               { "type": "string",           "default": "" },
+        "positionMobile":               { "type": "string",           "default": "" },
+        "keepRelativeInEditor":         { "type": "boolean",          "default": false },
+        "keepRelativeInEditorTablet":   { "type": "boolean",          "default": false },
+        "keepRelativeInEditorMobile":   { "type": "boolean",          "default": false },
+
+        "display":                      { "type": "string",           "default": "block" },
+        "displayTablet":                { "type": "string",           "default": "" },
+        "displayMobile":                { "type": "string",           "default": "" },
+
+        "flexDirection":                { "type": "string",           "default": "row" },
+        "flexDirectionTablet":          { "type": "string",           "default": "" },
+        "flexDirectionMobile":          { "type": "string",           "default": "" },
+
+        "flexWrap":                     { "type": "string",           "default": "wrap" },
+        "flexWrapTablet":               { "type": "string",           "default": "" },
+        "flexWrapMobile":               { "type": "string",           "default": "" },
+
+        "gap":                          { "type": "string",           "default": "" },
+        "gapTablet":                    { "type": "string",           "default": "" },
+        "gapMobile":                    { "type": "string",           "default": "" },
+        "gapFixed":                     { "type": "boolean",          "default": true },
+        "gapFixedTablet":               { "type": "boolean" },
+        "gapFixedMobile":               { "type": "boolean" },
+
+        "contentVerticalAlign":         { "type": "string",           "default": "flex-start" },
+        "contentVerticalAlignTablet":   { "type": "string",           "default": "" },
+        "contentVerticalAlignMobile":   { "type": "string",           "default": "" },
+
+        "contentHorizontalAlign":       { "type": "string",           "default": "flex-start" },
+        "contentHorizontalAlignTablet": { "type": "string",           "default": "" },
+        "contentHorizontalAlignMobile": { "type": "string",           "default": "" },
+
+        "overflow":                     { "type": "string",           "default": "visible" },
+        "overflowTablet":               { "type": "string",           "default": "" },
+        "overflowMobile":               { "type": "string",           "default": "" },
+
+        "leftValue":                    { "type": ["string","null"],   "default": null },
+        "leftValueTablet":              { "type": ["string","null"],   "default": null },
+        "leftValueMobile":              { "type": ["string","null"],   "default": null },
+        "topValue":                     { "type": ["string","null"],   "default": null },
+        "topValueTablet":               { "type": ["string","null"],   "default": null },
+        "topValueMobile":               { "type": ["string","null"],   "default": null },
+        "rightValue":                   { "type": ["string","null"],   "default": null },
+        "rightValueTablet":             { "type": ["string","null"],   "default": null },
+        "rightValueMobile":             { "type": ["string","null"],   "default": null },
+        "bottomValue":                  { "type": ["string","null"],   "default": null },
+        "bottomValueTablet":            { "type": ["string","null"],   "default": null },
+        "bottomValueMobile":            { "type": ["string","null"],   "default": null },
+
+        "zIndex":                       { "type": ["boolean","number"],"default": false },
+        "zIndexTablet":                 { "type": ["boolean","number"],"default": false },
+        "zIndexMobile":                 { "type": ["boolean","number"],"default": false },
+
+        "size":                         { "type": "string",           "default": "" },
+        "sizeTablet":                   { "type": "string",           "default": "" },
+        "sizeMobile":                   { "type": "string",           "default": "" },
+
+        "spacing":                      { "type": "string",           "default": "" },
+        "spacingTablet":                { "type": "string",           "default": "" },
+        "spacingMobile":                { "type": "string",           "default": "" },
+
+        "border":                       { "type": "string",           "default": "" },
+        "borderTablet":                 { "type": "string",           "default": "" },
+        "borderMobile":                 { "type": "string",           "default": "" },
+
+        "backgroundColor":              { "type": "string",           "default": "" },
+        "backgroundColorSlug":          { "type": "string",           "default": "" },
+        "backgroundColorTablet":        { "type": "string",           "default": "" },
+        "backgroundColorTabletSlug":    { "type": "string",           "default": "" },
+        "backgroundColorMobile":        { "type": "string",           "default": "" },
+        "backgroundColorMobileSlug":    { "type": "string",           "default": "" },
+
+        "gradient":                     { "type": "string",           "default": "" },
+        "gradientTablet":               { "type": "string",           "default": "" },
+        "gradientMobile":               { "type": "string",           "default": "" },
+        "customGradient":               { "type": "string",           "default": "" },
+        "customGradientTablet":         { "type": "string",           "default": "" },
+        "customGradientMobile":         { "type": "string",           "default": "" },
+
+        "backgroundImage":              { "type": "string",           "default": "" },
+        "backgroundImageTablet":        { "type": "string",           "default": "" },
+        "backgroundImageMobile":        { "type": "string",           "default": "" },
+        "backgroundSize":               { "type": "string",           "default": "cover" },
+        "backgroundSizeTablet":         { "type": "string",           "default": "" },
+        "backgroundSizeMobile":         { "type": "string",           "default": "" },
+        "backgroundPosition":           { "type": "string",           "default": "center center" },
+        "backgroundPositionTablet":     { "type": "string",           "default": "" },
+        "backgroundPositionMobile":     { "type": "string",           "default": "" },
+        "backgroundRepeat":             { "type": "string",           "default": "no-repeat" },
+        "backgroundRepeatTablet":       { "type": "string",           "default": "" },
+        "backgroundRepeatMobile":       { "type": "string",           "default": "" },
+
+        "textColor":                    { "type": "string",           "default": "" },
+        "textColorSlug":                { "type": "string",           "default": "" },
+        "textColorTablet":              { "type": "string",           "default": "" },
+        "textColorTabletSlug":          { "type": "string",           "default": "" },
+        "textColorMobile":              { "type": "string",           "default": "" },
+        "textColorMobileSlug":          { "type": "string",           "default": "" },
+
+        "fontSize":                     { "type": "string",           "default": "" },
+        "fontSizeTablet":               { "type": "string",           "default": "" },
+        "fontSizeMobile":               { "type": "string",           "default": "" },
+        "fontWeight":                   { "type": "string",           "default": "" },
+        "fontWeightTablet":             { "type": "string",           "default": "" },
+        "fontWeightMobile":             { "type": "string",           "default": "" },
+        "textAlign":                    { "type": "string",           "default": "" },
+        "textAlignTablet":              { "type": "string",           "default": "" },
+        "textAlignMobile":              { "type": "string",           "default": "" },
+        "lineHeight":                   { "type": "string",           "default": "" },
+        "lineHeightTablet":             { "type": "string",           "default": "" },
+        "lineHeightMobile":             { "type": "string",           "default": "" },
+        "letterSpacing":                { "type": "string",           "default": "" },
+        "letterSpacingTablet":          { "type": "string",           "default": "" },
+        "letterSpacingMobile":          { "type": "string",           "default": "" },
+
+        "enableShadow":                 { "type": "boolean",          "default": false },
+        "enableShadowTablet":           { "type": "boolean",          "default": false },
+        "enableShadowMobile":           { "type": "boolean",          "default": false },
+        "shadowColor":                  { "type": "string",           "default": "rgba(0,0,0,0.5)" },
+        "shadowColorSlug":              { "type": "string",           "default": "" },
+        "shadowColorTablet":            { "type": "string",           "default": "" },
+        "shadowColorTabletSlug":        { "type": "string",           "default": "" },
+        "shadowColorMobile":            { "type": "string",           "default": "" },
+        "shadowColorMobileSlug":        { "type": "string",           "default": "" },
+        "shadowHorizontal":             { "type": "number",           "default": 0 },
+        "shadowHorizontalTablet":       { "type": "number",           "default": 0 },
+        "shadowHorizontalMobile":       { "type": "number",           "default": 0 },
+        "shadowVertical":               { "type": "number",           "default": 0 },
+        "shadowVerticalTablet":         { "type": "number",           "default": 0 },
+        "shadowVerticalMobile":         { "type": "number",           "default": 0 },
+        "shadowBlur":                   { "type": "number",           "default": 5 },
+        "shadowBlurTablet":             { "type": "number",           "default": 5 },
+        "shadowBlurMobile":             { "type": "number",           "default": 5 },
+        "shadowSpread":                 { "type": "number",           "default": 0 },
+        "shadowSpreadTablet":           { "type": "number",           "default": 0 },
+        "shadowSpreadMobile":           { "type": "number",           "default": 0 }
     },
     "supports": {
         "html": false,
@@ -764,6 +156,6 @@
         "color": false
     },
     "editorScript": "file:./index.js",
-    "editorStyle": "file:./index.css",
-    "viewStyle": "file:./style-index.css"
+    "editorStyle":  "file:./index.css",
+    "viewStyle":    "file:./style-index.css"
 }

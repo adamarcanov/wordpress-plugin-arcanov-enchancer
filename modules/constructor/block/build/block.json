@@ -9,18 +9,6 @@
       "type": "string",
       "default": ""
     },
-    "widthType": {
-      "type": "string",
-      "default": ""
-    },
-    "widthTypeTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "widthTypeMobile": {
-      "type": "string",
-      "default": ""
-    },
     "position": {
       "type": "string",
       "default": "relative"
@@ -244,329 +232,41 @@
       ],
       "default": false
     },
-    "widthBase": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "widthBaseTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "widthBaseMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "widthAdjustment": {
+    "size": {
       "type": "string",
       "default": ""
     },
-    "widthAdjustmentTablet": {
+    "sizeTablet": {
       "type": "string",
       "default": ""
     },
-    "widthAdjustmentMobile": {
+    "sizeMobile": {
       "type": "string",
       "default": ""
     },
-    "width": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "widthTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "widthMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "height": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "heightTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "heightMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "maxWidth": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "maxWidthTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "maxWidthMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "maxHeight": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "maxHeightTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "maxHeightMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "minWidth": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "minWidthTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "minWidthMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "minHeight": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "minHeightTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "minHeightMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "marginTop": {
+    "spacing": {
       "type": "string",
-      "default": null
+      "default": ""
     },
-    "marginTopTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
+    "spacingTablet": {
+      "type": "string",
+      "default": ""
     },
-    "marginTopMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
+    "spacingMobile": {
+      "type": "string",
+      "default": ""
     },
-    "marginRight": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
+    "border": {
+      "type": "string",
+      "default": ""
     },
-    "marginRightTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
+    "borderTablet": {
+      "type": "string",
+      "default": ""
     },
-    "marginRightMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "marginBottom": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "marginBottomTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "marginBottomMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "marginLeft": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "marginLeftTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "marginLeftMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingTop": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingTopTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingTopMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingRight": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingRightTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingRightMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingBottom": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingBottomTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingBottomMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingLeft": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingLeftTablet": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
-    },
-    "paddingLeftMobile": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
+    "borderMobile": {
+      "type": "string",
+      "default": ""
     },
     "backgroundColor": {
       "type": "string",
@@ -745,102 +445,6 @@
       "default": ""
     },
     "letterSpacingMobile": {
-      "type": "string",
-      "default": ""
-    },
-    "borderStyle": {
-      "type": "string",
-      "default": "none"
-    },
-    "borderStyleTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "borderStyleMobile": {
-      "type": "string",
-      "default": ""
-    },
-    "borderColor": {
-      "type": "string",
-      "default": ""
-    },
-    "borderColorSlug": {
-      "type": "string",
-      "default": ""
-    },
-    "borderColorTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "borderColorTabletSlug": {
-      "type": "string",
-      "default": ""
-    },
-    "borderColorMobile": {
-      "type": "string",
-      "default": ""
-    },
-    "borderColorMobileSlug": {
-      "type": "string",
-      "default": ""
-    },
-    "borderWidthTop": {
-      "type": "string",
-      "default": "1px"
-    },
-    "borderWidthTopTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "borderWidthTopMobile": {
-      "type": "string",
-      "default": ""
-    },
-    "borderWidthRight": {
-      "type": "string",
-      "default": "1px"
-    },
-    "borderWidthRightTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "borderWidthRightMobile": {
-      "type": "string",
-      "default": ""
-    },
-    "borderWidthBottom": {
-      "type": "string",
-      "default": "1px"
-    },
-    "borderWidthBottomTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "borderWidthBottomMobile": {
-      "type": "string",
-      "default": ""
-    },
-    "borderWidthLeft": {
-      "type": "string",
-      "default": "1px"
-    },
-    "borderWidthLeftTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "borderWidthLeftMobile": {
-      "type": "string",
-      "default": ""
-    },
-    "borderRadius": {
-      "type": "string",
-      "default": ""
-    },
-    "borderRadiusTablet": {
-      "type": "string",
-      "default": ""
-    },
-    "borderRadiusMobile": {
       "type": "string",
       "default": ""
     },

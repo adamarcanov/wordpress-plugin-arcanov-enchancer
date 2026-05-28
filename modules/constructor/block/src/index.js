@@ -1,33 +1,26 @@
 /**
- * Positioning Block with Group Block Features
- * 
- * This is a combined implementation that takes the positioning functionality
- * from the Position Block and adds styling features from the Group Block
- * with full responsive support across all options.
+ * Constructor Block
  */
 
-/**
- * WordPress dependencies
- */
-import { cloneBlock, registerBlockType, createBlock, switchToBlockType } from '@wordpress/blocks';
-import { 
+import { registerBlockType } from '@wordpress/blocks';
+import {
     BlockControls,
-    InnerBlocks, 
-    useBlockProps, 
+    InnerBlocks,
+    useBlockProps,
     useInnerBlocksProps,
-    InspectorControls, 
+    InspectorControls,
     __experimentalPanelColorGradientSettings as PanelColorGradientSettings,
     __experimentalUseGradient as useGradient
 } from '@wordpress/block-editor';
-import { 
-    PanelBody, 
-    Button, 
+import {
+    PanelBody,
+    Button,
     ToggleControl,
-    ToolbarGroup, 
-    ToolbarButton, 
-    ToolbarDropdownMenu, 
-    MenuGroup, 
-    MenuItem 
+    ToolbarGroup,
+    ToolbarButton,
+    ToolbarDropdownMenu,
+    MenuGroup,
+    MenuItem
 } from '@wordpress/components';
 import { createElement, Fragment, useState, useEffect, useRef, useMemo, useCallback } from '@wordpress/element';
 import { createHigherOrderComponent } from '@wordpress/compose';
@@ -35,9 +28,6 @@ import { addFilter } from '@wordpress/hooks';
 import { select, dispatch, useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 
-/**
- * Internal dependencies
- */
 import {
     useDebouncedAttribute,
     OptimizedRangeControl,
@@ -51,24 +41,15 @@ import {
     DeviceTypePanel,
     BackgroundPanel,
     TypographyPanel,
-    PaddingPanel,
-    BorderPanel,
     ShadowPanel,
     ContentAlignmentPanel,
-    ExtendedWidthPanel,
 } from './panels';
-
-import { WidthTypePanel } from './width-controls'
 
 import icons from './icons';
 
 import {
     useDeviceType,
-    quickControlIcons,
-    getMarginStatus,
-    getPaddingStatus,
     matchProtocol,
-    computeWidthAttributes,
     computeAllAttributes,
     triggerGapAnalysis,
     applyDOMGapAdjustments
@@ -80,1154 +61,489 @@ import {
     initializeWrapUnwrap
 } from './wrap-unwrap';
 
-import metadata from './block.json';
+import SpacingControl, { DEFAULT_BORDER, parseBorder } from './components/SpacingControl';
+import SizeControl from './components/SizeControl';
 
+import metadata from './block.json';
 import './style.scss';
 import './admin.scss';
 
-function getBreakpoints() {
-    // Check if breakpoint settings were passed from PHP
-    if (typeof window.acvBreakpoints !== 'undefined' && window.acvBreakpoints.breakpoints) {
-        return window.acvBreakpoints.breakpoints;
-    }
-    
-    // Fallback to default values if no settings from server
-    return {
-        'Tablet': 1024,
-        'Mobile': 700
-    };
+// ---------------------------------------------------------------------------
+// Breakpoints
+// ---------------------------------------------------------------------------
+
+import { BREAKPOINT_MAX_WIDTH } from './breakpoints';
+
+// ---------------------------------------------------------------------------
+// JSON helpers for size / spacing / border
+// ---------------------------------------------------------------------------
+
+const SIZE_DEFAULT = {
+    width: 'auto', height: 'auto',
+    minWidth: '0px', minHeight: '0px',
+    maxWidth: 'none', maxHeight: 'none',
+    widthAdjustment: '',
+};
+
+const SPACING_DEFAULT = {
+    margin:  { top: '', right: 'auto', bottom: '', left: 'auto' },
+    padding: { top: '', right: '',     bottom: '', left: ''     },
+};
+
+function parseSize( str ) {
+    try { return str ? { ...SIZE_DEFAULT, ...JSON.parse( str ) } : { ...SIZE_DEFAULT }; }
+    catch { return { ...SIZE_DEFAULT }; }
 }
 
-export const BREAKPOINT_MAX_WIDTH = getBreakpoints();
-
-const UNITS = [
-    { value: '%', label: '%' },
-    { value: 'px', label: 'px' },
-    { value: 'vh', label: 'vh' },
-    { value: 'vw', label: 'vw' },
-    { value: 'rem', label: 'rem' },
-    { value: 'em', label: 'em' }
-];
-
-export const UNITS_MARGIN_PADDING = [
-    { value: '%', label: '%' },
-    { value: 'px', label: 'px' },
-    { value: 'em', label: 'em' },
-    { value: 'rem', label: 'rem' }
-];
-
-/**
- * Enhanced Position Block Edit function
- */
-function Edit({ attributes, setAttributes, clientId }) {   
-    // Get current device type and setter function
-    const [deviceType, setDeviceType] = useDeviceType();
-    
-    // Proste generowanie unikalnego ID z prostym logiem
-    useEffect(() => {
-        // Generate ID if missing
-        if (!attributes.blockId || attributes.blockId === '') {
-            const newId = generateUniquePostId();
-            setAttributes({ blockId: newId });
-            return;
-        }
-        
-        // Auto-fix duplicates (from copy/paste or undo/redo)
-        if (isDuplicateId(attributes.blockId, clientId)) {
-            const newId = generateUniquePostId();
-            setAttributes({ blockId: newId });
-            
-            // Optional: Log warning in console
-            if (typeof console !== 'undefined' && console.warn) {
-                console.warn(`Constructor: Auto-fixed duplicate ID "${attributes.blockId}" â†’ "${newId}"`);
-            }
-        }
-    }, [attributes.blockId, clientId, setAttributes]);
-    
-    // Reference to block element and dragging state
-    const blockRef = useRef(null);
-    const [isDragging, setIsDragging] = useState(false);
-    
-    // Function to get property value based on current device type
-    const getValue = useCallback((attr) => {
-        // Helper function to get raw attribute value without special processing
-        const getRawValue = (attrName) => {
-            const responsiveAttr = `${attrName}${deviceType}`;
-            
-            // Helper function to check if value is actually set (has meaningful content)
-            const hasActualValue = (value) => {
-                // undefined, null, false = not set
-                if (value === undefined || value === null || value === false) {
-                    return false;
-                }
-                
-                // Empty string = not set
-                if (value === '') {
-                    return false;
-                }
-                
-                // Everything else (including 0, true, and any string) = is set
-                return true;
-            };
-            
-            // For non-Desktop devices, check if responsive attribute has actual value
-            if (deviceType !== 'Desktop') {
-                const value = attributes[responsiveAttr];
-                
-                if (hasActualValue(value)) {
-                    return value;
-                }
-                
-                // For Mobile, try Tablet fallback
-                if (deviceType === 'Mobile') {
-                    const tabletAttr = `${attrName}Tablet`;
-                    const tabletValue = attributes[tabletAttr];
-                    
-                    if (hasActualValue(tabletValue)) {
-                        return tabletValue;
-                    }
-                }
-            }
-            
-            // Return Desktop value (whatever it is - including defaults)
-            return attributes[attrName];
+function parseSpacing( str ) {
+    try {
+        const parsed = str ? JSON.parse( str ) : {};
+        return {
+            margin:  { ...SPACING_DEFAULT.margin,  ...( parsed.margin  || {} ) },
+            padding: { ...SPACING_DEFAULT.padding, ...( parsed.padding || {} ) },
         };
-        
-        // Special handling for width when widthType is set
-        if (attr === 'width') {
-            const widthType = getRawValue('widthType');
-            if (widthType && widthType !== 'custom') {
-                switch (widthType) {
-                    case 'content':
-                        return 'var(--wp--style--global--content-size)';
-                    case 'wide':
-                        return 'var(--wp--style--global--wide-size)';
-                    case 'full':
-                        return '100%';
-                    default:
-                        break;
-                }
-            }
-        }
-        
-        // Special handling for max-width when widthType is content or wide
-        if (attr === 'maxWidth') {
-            const widthType = getRawValue('widthType');
-            if (widthType === 'content' || widthType === 'wide') {
-                return '100%';
-            }
-            // Don't return hidden _previous attributes
-            const rawMaxWidth = getRawValue('maxWidth');
-            if (rawMaxWidth && !rawMaxWidth.toString().startsWith('_previous')) {
-                return rawMaxWidth;
-            }
-            return rawMaxWidth;
-        }
+    } catch { return { ...SPACING_DEFAULT }; }
+}
 
-        if (attr === 'gap') {
-            return getRawValue('gap');
-        }
-        
-        // Default processing for all other attributes
-        return getRawValue(attr);
-    }, [attributes, deviceType]);
-    
-    // For toggle values (boolean)
-    const getToggleValue = useCallback((attr) => {
-        // For non-Desktop, check if device-specific value exists
-        if (deviceType !== 'Desktop') {
-            const responsiveAttr = `${attr}${deviceType}`;
-            
-            // If device-specific value is defined, use it
-            if (attributes[responsiveAttr] !== undefined) {
-                return attributes[responsiveAttr];
-            }
-            
-            // For Mobile, try to get value from Tablet
-            if (deviceType === 'Mobile') {
-                const tabletAttr = `${attr}Tablet`;
-                if (attributes[tabletAttr] !== undefined) {
-                    return attributes[tabletAttr];
-                }
-            }
-        }
-        
-        // Default to Desktop value
-        return attributes[attr];
-    }, [attributes, deviceType]);
-    
-    // Handler for attribute changes with debounce
-    const handleAttributeChange = useCallback((attr, value) => {  
-        // ✅ UNIFIED HANDLING dla zmian które wpływają na children
-        const attributesAffectingChildren = ['gap', 'display', 'gapFixed', 'widthBase'];
-        const marginAttributes = ['marginLeft', 'marginRight'];
-        
-        if (attributesAffectingChildren.includes(attr)) {           
-            try {
-                // Użyj centralized logic from helpers.js
-                const result = computeAllAttributes(clientId, attr, value, deviceType);
-                
-                // console.log('📊 computeAllAttributes result:', result);
-                
-                // Update self attributes
-                if (result.self && Object.keys(result.self).length > 0) {
-                    // Handle responsive attributes
-                    const selfAttrs = {};
-                    Object.entries(result.self).forEach(([attrName, attrValue]) => {
-                        if (deviceType === 'Desktop') {
-                            selfAttrs[attrName] = attrValue;
-                        } else {
-                            const responsiveAttrName = `${attrName}${deviceType}`;
-                            selfAttrs[responsiveAttrName] = attrValue;
-                        }
-                    });
-                    
-                    // console.log('🔧 Updating self attributes:', selfAttrs);
-                    setAttributes(selfAttrs);
-                }
-                
-                // Update children attributes
-                if (result.children && result.children.length > 0) {
-                    const { updateBlockAttributes } = wp.data.dispatch('core/block-editor');
-                    
-                    result.children.forEach(({ clientId: childClientId, attributes: childAttrs }) => {
-                        // console.log(`🔧 Updating child ${childClientId}:`, childAttrs);
-                        
-                        // Handle responsive attributes for children
-                        const processedChildAttrs = {};
-                        Object.entries(childAttrs).forEach(([attrName, attrValue]) => {
-                            if (deviceType === 'Desktop') {
-                                processedChildAttrs[attrName] = attrValue;
-                            } else {
-                                const responsiveAttrName = `${attrName}${deviceType}`;
-                                processedChildAttrs[responsiveAttrName] = attrValue;
-                            }
-                        });
-                        
-                        updateBlockAttributes(childClientId, processedChildAttrs);
-                    });
-                }
-                
-            } catch (error) {
-                console.error(`Error in computeAllAttributes for ${attr}:`, error);
-                
-                // Fallback to simple attribute setting
-                if (deviceType === 'Desktop') {
-                    setAttributes({ [attr]: value });
-                } else {
-                    const responsiveAttr = `${attr}${deviceType}`;
-                    setAttributes({ [responsiveAttr]: value });
-                }
-            }
-            
+function stringify( obj ) {
+    return JSON.stringify( obj );
+}
+
+// ---------------------------------------------------------------------------
+// Edit
+// ---------------------------------------------------------------------------
+
+function Edit({ attributes, setAttributes, clientId }) {
+    const [ deviceType, setDeviceType ] = useDeviceType();
+    const blockRef  = useRef( null );
+    const [ isDragging, setIsDragging ] = useState( false );
+
+    // Block ID init
+    useEffect( () => {
+        if ( ! attributes.blockId || attributes.blockId === '' ) {
+            setAttributes( { blockId: generateUniquePostId() } );
             return;
-        } else if (marginAttributes.includes(attr)) {
-            // Quick gap analysis trigger only
-            const { getBlockParents } = wp.data.select('core/block-editor');
-            const parents = getBlockParents(clientId);
-            if (parents.length > 0) {
-                triggerGapAnalysis(parents[parents.length - 1], deviceType, 150);
-            }
         }
-        
-        // Default handling for all other attributes
-        if (deviceType === 'Desktop') {
-            setAttributes({ [attr]: value });
-        } else {
-            const responsiveAttr = `${attr}${deviceType}`;
-            setAttributes({ [responsiveAttr]: value });
+        if ( isDuplicateId( attributes.blockId, clientId ) ) {
+            const newId = generateUniquePostId();
+            setAttributes( { blockId: newId } );
+            if ( console?.warn ) console.warn( `Constructor: duplicate ID "${ attributes.blockId }" → "${ newId }"` );
         }
-    }, [deviceType, setAttributes, clientId]);
+    }, [ attributes.blockId, clientId, setAttributes ] );
 
-    const handleWidthCalculationChange = useCallback((attr, value) => {
-        if (attr === 'widthBase') {
-            const attrs = computeWidthAttributes(value, clientId, deviceType, attributes);
+    // ── Responsive attribute helpers ────────────────────────────────────────
 
-            handleAttributeChange('widthBase', attrs.widthBase);
-            handleAttributeChange('width', attrs.width);
-            handleAttributeChange('widthType', '');
-            
-        } else if (attr === 'widthAdjustment') {
-            const currentBase = getValue('widthBase');
-            const attrs = computeWidthAttributes(currentBase, clientId, deviceType, {
-                ...attributes,
-                widthAdjustment: value
-            });
-
-            handleAttributeChange('widthAdjustment', value);
-            handleAttributeChange('width', attrs.width);
-        }
-    }, [clientId, deviceType, attributes, getValue, setAttributes]);
-    
     /**
-     * Handle width type change with gap logic - FOR TOOLBAR
+     * Returns raw attribute value respecting deviceType cascade:
+     *   Mobile → Tablet → Desktop
      */
-    const handleWidthTypeChange = useCallback((widthType) => {
-        let newWidth = '';
-        
-        switch (widthType) {
-            case 'content':
-                newWidth = 'var(--wp--style--global--content-size)';
-                break;
-            case 'wide':
-                newWidth = 'var(--wp--style--global--wide-size)';
-                break;
-            case 'full':
-                newWidth = '100%';
-                break;
-            case 'custom':
-                // Keep current width value, just switch to custom type
-                newWidth = getValue('widthBase') || getValue('width') || '';
-                break;
-            default:
-                newWidth = '';
-                break;
-        }
-        
-        // Use centralized logic with gap calculations
-        const attrs = computeWidthAttributes(newWidth, clientId, deviceType, attributes);
-        
-        // Update width type + all computed attributes
-        handleAttributeChange('widthType', widthType);
-        handleAttributeChange('widthBase', attrs.widthBase);
-        handleAttributeChange('width', attrs.width);
-        
-        if (widthType === 'content' || widthType === 'wide') {
-            handleAttributeChange('maxWidth', '100%');
-        }
-        
-    }, [clientId, deviceType, handleAttributeChange, getValue, attributes]);
+    const getRawValue = useCallback( ( attrName ) => {
+        const hasVal = ( v ) => v !== undefined && v !== null && v !== false && v !== '';
 
-    const triggerParentGapAnalysis = () => {
-        const { getBlockParents } = wp.data.select('core/block-editor');
-        const parents = getBlockParents(clientId);
-        if (parents.length > 0) {
-            setTimeout(() => {
-                applyDOMGapAdjustments(parents[parents.length - 1], deviceType);
-            }, 150);
-        }
-    };
+        if ( deviceType !== 'Desktop' ) {
+            const respVal = attributes[ `${ attrName }${ deviceType }` ];
+            if ( hasVal( respVal ) ) return respVal;
 
-    const handleMarginLeftChange = useCallback((newMargin) => {
-        handleAttributeChange('marginLeft', newMargin);
-        triggerParentGapAnalysis();
-    }, [clientId, deviceType, handleAttributeChange]);
-    
-    const handleMarginRightChange = useCallback((newMargin) => {
-        handleAttributeChange('marginRight', newMargin);
-        triggerParentGapAnalysis();
-    }, [clientId, deviceType, handleAttributeChange, getValue, attributes]);
-    
-    // Generate shadow style if enabled
-    const generateShadowStyle = useCallback(() => {
-        if (!getToggleValue('enableShadow')) return '';
-        
-        const color = getValue('shadowColor') || 'rgba(0,0,0,0.5)';
-        const h = getValue('shadowHorizontal') || 0;
-        const v = getValue('shadowVertical') || 0;
-        const blur = getValue('shadowBlur') || 5;
-        const spread = getValue('shadowSpread') || 0;
-        
-        return `${h}px ${v}px ${blur}px ${spread}px ${color}`;
-    }, [getValue, getToggleValue]);
-    
-    // Generate editor styles with memoization
-    const editorStyles = useMemo(() => {
-        // Use direct data-block selector for editor
-        const blockSelector = `.wp-block[data-block="${clientId}"]`;
-        
-        let styles = '';
-        
-        // Base styles
-        const baseStyles = [
-            `position: ${getValue('keepRelativeInEditor') ? 'relative' : getValue('position')};`
-        ];
-        
-        // Display style - dodane!
-        const displayValue = getValue('display');
-        if (displayValue) {
-            baseStyles.push(`display: ${displayValue};`);
+            if ( deviceType === 'Mobile' ) {
+                const tabletVal = attributes[ `${ attrName }Tablet` ];
+                if ( hasVal( tabletVal ) ) return tabletVal;
+            }
         }
-        
-        if (getValue('leftValue')) {
-            baseStyles.push(`left: ${getValue('leftValue')};`);
+        return attributes[ attrName ];
+    }, [ deviceType, attributes ] );
+
+    /**
+     * Set attribute — respects deviceType.
+     */
+    const setAttr = useCallback( ( attr, value ) => {
+        if ( deviceType === 'Desktop' ) {
+            setAttributes( { [ attr ]: value } );
+        } else {
+            setAttributes( { [ `${ attr }${ deviceType }` ]: value } );
         }
-        if (getValue('topValue')) {
-            baseStyles.push(`top: ${getValue('topValue')};`);
-        }
-        if (getValue('rightValue')) {
-            baseStyles.push(`right: ${getValue('rightValue')};`);
-        }
-        if (getValue('bottomValue')) {
-            baseStyles.push(`bottom: ${getValue('bottomValue')};`);
-        }
-        
-        if (typeof getValue('zIndex') === 'number') {
-            baseStyles.push(`z-index: ${getValue('zIndex')};`);
+    }, [ deviceType, setAttributes ] );
+
+    /**
+     * handleAttributeChange — preserves gap/margin child-propagation logic.
+     */
+    const handleAttributeChange = useCallback( ( attr, value ) => {
+        const affectsChildren  = [ 'gap', 'display', 'gapFixed', 'widthBase' ];
+        const marginAttributes = [ 'marginLeft', 'marginRight' ];
+
+        if ( affectsChildren.includes( attr ) ) {
+            try {
+                const result = computeAllAttributes( clientId, attr, value, deviceType );
+
+                if ( result.self && Object.keys( result.self ).length > 0 ) {
+                    const selfAttrs = {};
+                    Object.entries( result.self ).forEach( ( [ k, v ] ) => {
+                        selfAttrs[ deviceType === 'Desktop' ? k : `${ k }${ deviceType }` ] = v;
+                    } );
+                    setAttributes( selfAttrs );
+                }
+
+                if ( result.children?.length > 0 ) {
+                    const { updateBlockAttributes } = wp.data.dispatch( 'core/block-editor' );
+                    result.children.forEach( ( { clientId: cid, attributes: cAttrs } ) => {
+                        const processed = {};
+                        Object.entries( cAttrs ).forEach( ( [ k, v ] ) => {
+                            processed[ deviceType === 'Desktop' ? k : `${ k }${ deviceType }` ] = v;
+                        } );
+                        updateBlockAttributes( cid, processed );
+                    } );
+                }
+            } catch ( err ) {
+                console.error( `Constructor handleAttributeChange error for ${ attr }:`, err );
+                setAttr( attr, value );
+            }
+            return;
         }
 
-        const overflowValue = getValue('overflow');
-        if (overflowValue) {
-            baseStyles.push(`overflow: ${overflowValue};`);
-        }
-        
-        // width
-        const computedWidth = getValue('width');
-        if (computedWidth && computedWidth !== 'auto' && computedWidth !== '') {
-            baseStyles.push(`width: ${computedWidth};`);
+        if ( marginAttributes.includes( attr ) ) {
+            const parents = wp.data.select( 'core/block-editor' ).getBlockParents( clientId );
+            if ( parents.length > 0 ) triggerGapAnalysis( parents[ parents.length - 1 ], deviceType, 150 );
         }
 
-        // width and height
-        if (getValue('minWidth')) baseStyles.push(`min-width: ${getValue('minWidth')};`);
-        if (getValue('maxWidth')) baseStyles.push(`max-width: ${getValue('maxWidth')};`);
-        if (getValue('height')) baseStyles.push(`height: ${getValue('height')};`);
-        if (getValue('minHeight')) baseStyles.push(`min-height: ${getValue('minHeight')};`);
-        if (getValue('maxHeight')) baseStyles.push(`max-height: ${getValue('maxHeight')};`);
-        
-        // Get final margin values from centralized logic  
-        const computedMarginLeft = getValue('marginLeft');
-        const computedMarginRight = getValue('marginRight');
+        setAttr( attr, value );
+    }, [ deviceType, setAttributes, setAttr, clientId ] );
 
-        if (computedMarginLeft) baseStyles.push(`margin-left: ${computedMarginLeft} !important;`);
-        if (computedMarginRight) baseStyles.push(`margin-right: ${computedMarginRight} !important;`);
+    // ── getValue (simple — no widthType special logic) ─────────────────────
 
-        // Top/Bottom margins - always normal
-        if (getValue('marginTop')) baseStyles.push(`margin-top: ${getValue('marginTop')} !important;`);
-        if (getValue('marginBottom')) baseStyles.push(`margin-bottom: ${getValue('marginBottom')} !important;`);
-        
+    const getValue = useCallback( ( attr ) => getRawValue( attr ), [ getRawValue ] );
 
-        // Padding
-        if (getValue('paddingTop')) baseStyles.push(`padding-top: ${getValue('paddingTop')};`);
-        if (getValue('paddingRight')) baseStyles.push(`padding-right: ${getValue('paddingRight')};`);
-        if (getValue('paddingBottom')) baseStyles.push(`padding-bottom: ${getValue('paddingBottom')};`);
-        if (getValue('paddingLeft')) baseStyles.push(`padding-left: ${getValue('paddingLeft')};`);
-        
-        // ENHANCED BACKGROUND HANDLING WITH GRADIENT SUPPORT
-        const backgroundColor = getValue('backgroundColor');
-        const gradient = getValue('gradient');
-        const customGradient = getValue('customGradient');
-        const backgroundImage = getValue('backgroundImage');
-        
-        // Handle background layers
-        const backgroundLayers = [];
-        
-        // Background image (top layer)
-        if (backgroundImage) {
-            backgroundLayers.push(`url(${matchProtocol(backgroundImage)})`);
-            baseStyles.push(`background-size: ${getValue('backgroundSize') || 'cover'};`);
-            baseStyles.push(`background-position: ${getValue('backgroundPosition') || 'center center'};`);
-            baseStyles.push(`background-repeat: ${getValue('backgroundRepeat') || 'no-repeat'};`);
+    const getToggleValue = useCallback( ( attr ) => {
+        const v = getRawValue( attr );
+        return v === true || v === 1;
+    }, [ getRawValue ] );
+
+    // ── Size (parsed from JSON) ─────────────────────────────────────────────
+
+    const sizeKey     = deviceType === 'Desktop' ? 'size' : `size${ deviceType }`;
+    const sizeData    = parseSize( attributes[ sizeKey ] || attributes.size );
+
+    const handleSizeChange = useCallback( ( vals ) => {
+        setAttributes( { [ sizeKey ]: stringify( vals ) } );
+
+        // Propagate margin changes to gap analysis
+        const parents = wp.data.select( 'core/block-editor' ).getBlockParents( clientId );
+        if ( parents.length > 0 ) triggerGapAnalysis( parents[ parents.length - 1 ], deviceType, 150 );
+    }, [ sizeKey, clientId, deviceType, setAttributes ] );
+
+    // ── Spacing (parsed from JSON) ──────────────────────────────────────────
+
+    const spacingKey  = deviceType === 'Desktop' ? 'spacing' : `spacing${ deviceType }`;
+    const spacingData = parseSpacing( attributes[ spacingKey ] || attributes.spacing );
+
+    const handleSpacingChange = useCallback( ( { margin, padding } ) => {
+        setAttributes( { [ spacingKey ]: stringify( { margin, padding } ) } );
+
+        const parents = wp.data.select( 'core/block-editor' ).getBlockParents( clientId );
+        if ( parents.length > 0 ) triggerGapAnalysis( parents[ parents.length - 1 ], deviceType, 150 );
+    }, [ spacingKey, clientId, deviceType, setAttributes ] );
+
+    // ── Border (parsed from JSON) ───────────────────────────────────────────
+
+    const borderKey   = deviceType === 'Desktop' ? 'border' : `border${ deviceType }`;
+    const borderData  = parseBorder( attributes[ borderKey ] || attributes.border ) || DEFAULT_BORDER;
+
+    const handleBorderChange = useCallback( ( newBorder ) => {
+        setAttributes( { [ borderKey ]: stringify( newBorder ) } );
+    }, [ borderKey, setAttributes ] );
+
+    // ── Shadow ──────────────────────────────────────────────────────────────
+
+    const generateShadowStyle = useCallback( () => {
+        if ( ! getToggleValue( 'enableShadow' ) ) return '';
+        const color  = getValue( 'shadowColor' ) || 'rgba(0,0,0,0.5)';
+        const h      = getValue( 'shadowHorizontal' ) || 0;
+        const v      = getValue( 'shadowVertical' )   || 0;
+        const blur   = getValue( 'shadowBlur' )       || 5;
+        const spread = getValue( 'shadowSpread' )     || 0;
+        return `${ h }px ${ v }px ${ blur }px ${ spread }px ${ color }`;
+    }, [ getValue, getToggleValue ] );
+
+    // ── Editor styles ───────────────────────────────────────────────────────
+
+    const editorStyles = useMemo( () => {
+        const sel   = `.wp-block[data-block="${ clientId }"]`;
+        const css   = [];
+
+        // Position
+        css.push( `position: ${ getValue( 'keepRelativeInEditor' ) ? 'relative' : getValue( 'position' ) };` );
+
+        const display = getValue( 'display' );
+        if ( display ) css.push( `display: ${ display };` );
+
+        if ( getValue( 'leftValue' )   ) css.push( `left: ${ getValue( 'leftValue' ) };` );
+        if ( getValue( 'topValue' )    ) css.push( `top: ${ getValue( 'topValue' ) };` );
+        if ( getValue( 'rightValue' )  ) css.push( `right: ${ getValue( 'rightValue' ) };` );
+        if ( getValue( 'bottomValue' ) ) css.push( `bottom: ${ getValue( 'bottomValue' ) };` );
+
+        if ( typeof getValue( 'zIndex' ) === 'number' ) css.push( `z-index: ${ getValue( 'zIndex' ) };` );
+
+        const overflow = getValue( 'overflow' );
+        if ( overflow ) css.push( `overflow: ${ overflow };` );
+
+        // Size
+        const sz = sizeData;
+        if ( sz.width     && sz.width     !== 'auto' ) css.push( `width: ${ sz.width };` );
+        if ( sz.minWidth  && sz.minWidth  !== '0px'  ) css.push( `min-width: ${ sz.minWidth };` );
+        if ( sz.maxWidth  && sz.maxWidth  !== 'none' ) css.push( `max-width: ${ sz.maxWidth } !important;` );
+        if ( sz.height    && sz.height    !== 'auto' ) css.push( `height: ${ sz.height };` );
+        if ( sz.minHeight && sz.minHeight !== '0px'  ) css.push( `min-height: ${ sz.minHeight };` );
+        if ( sz.maxHeight && sz.maxHeight !== 'none' ) css.push( `max-height: ${ sz.maxHeight };` );
+
+        // Spacing
+        const sp = spacingData;
+        if ( sp.margin.left   ) css.push( `margin-left: ${ sp.margin.left } !important;` );
+        if ( sp.margin.right  ) css.push( `margin-right: ${ sp.margin.right } !important;` );
+        if ( sp.margin.top    ) css.push( `margin-top: ${ sp.margin.top } !important;` );
+        if ( sp.margin.bottom ) css.push( `margin-bottom: ${ sp.margin.bottom } !important;` );
+        if ( sp.padding.top    ) css.push( `padding-top: ${ sp.padding.top };` );
+        if ( sp.padding.right  ) css.push( `padding-right: ${ sp.padding.right };` );
+        if ( sp.padding.bottom ) css.push( `padding-bottom: ${ sp.padding.bottom };` );
+        if ( sp.padding.left   ) css.push( `padding-left: ${ sp.padding.left };` );
+
+        // Background
+        const bg         = getValue( 'backgroundColor' );
+        const gradient   = getValue( 'gradient' );
+        const customGrad = getValue( 'customGradient' );
+        const bgImage    = getValue( 'backgroundImage' );
+        const bgLayers   = [];
+
+        if ( bgImage ) {
+            bgLayers.push( `url(${ matchProtocol( bgImage ) })` );
+            css.push( `background-size: ${ getValue( 'backgroundSize' ) || 'cover' };` );
+            css.push( `background-position: ${ getValue( 'backgroundPosition' ) || 'center center' };` );
+            css.push( `background-repeat: ${ getValue( 'backgroundRepeat' ) || 'no-repeat' };` );
         }
-        
-        // Gradient handling (custom takes priority over theme)
-        let activeGradient = null;
-        if (customGradient && customGradient.trim()) {
-            activeGradient = customGradient;
-        } else if (gradient && gradient.trim()) {
-            activeGradient = gradient;
+
+        const activeGrad = ( customGrad && customGrad.trim() ) ? customGrad : ( gradient && gradient.trim() ) ? gradient : null;
+        if ( activeGrad ) {
+            bgLayers.push( activeGrad );
+        } else if ( bg ) {
+            css.push( `background-color: ${ bg };` );
         }
-        
-        if (activeGradient) {
-            backgroundLayers.push(activeGradient);
-        } else if (backgroundColor) {
-            baseStyles.push(`background-color: ${backgroundColor};`);
-        }
-        
-        // Combine background layers
-        if (backgroundLayers.length > 0) {
-            baseStyles.push(`background-image: ${backgroundLayers.join(', ')};`);
-        }
-        
+        if ( bgLayers.length > 0 ) css.push( `background-image: ${ bgLayers.join( ', ' ) };` );
+
         // Typography
-        const textColor = getValue('textColor');
-        if (textColor) baseStyles.push(`color: ${textColor};`);
-        
-        const fontSize = getValue('fontSize');
-        if (fontSize) {
-            baseStyles.push(`font-size: ${fontSize};`);
-        }
-        
-        const fontWeight = getValue('fontWeight');
-        if (fontWeight) baseStyles.push(`font-weight: ${fontWeight};`);
-        
-        const textAlign = getValue('textAlign');
-        if (textAlign) baseStyles.push(`text-align: ${textAlign};`);
-        
-        const lineHeight = getValue('lineHeight');
-        if (lineHeight) baseStyles.push(`line-height: ${lineHeight};`);
-        
-        const letterSpacing = getValue('letterSpacing');
-        if (letterSpacing) baseStyles.push(`letter-spacing: ${letterSpacing};`);
-        
-        // Border
-        const borderStyle = getValue('borderStyle');
-        if (borderStyle && borderStyle !== 'none') {
-            baseStyles.push(`border-style: ${borderStyle};`);
-            
-            const borderColor = getValue('borderColor');
-            if (borderColor) baseStyles.push(`border-color: ${borderColor};`);
-            
-            if (getValue('borderWidthTop')) baseStyles.push(`border-top-width: ${getValue('borderWidthTop')};`);
-            if (getValue('borderWidthRight')) baseStyles.push(`border-right-width: ${getValue('borderWidthRight')};`);
-            if (getValue('borderWidthBottom')) baseStyles.push(`border-bottom-width: ${getValue('borderWidthBottom')};`);
-            if (getValue('borderWidthLeft')) baseStyles.push(`border-left-width: ${getValue('borderWidthLeft')};`);
-            
-            const borderRadius = getValue('borderRadius');
-            if (borderRadius) baseStyles.push(`border-radius: ${borderRadius};`);
-        }
-        
+        const textColor = getValue( 'textColor' );
+        if ( textColor ) css.push( `color: ${ textColor };` );
+        const fontSize  = getValue( 'fontSize' );
+        if ( fontSize   ) css.push( `font-size: ${ fontSize };` );
+        const fontWeight = getValue( 'fontWeight' );
+        if ( fontWeight ) css.push( `font-weight: ${ fontWeight };` );
+        const textAlign  = getValue( 'textAlign' );
+        if ( textAlign  ) css.push( `text-align: ${ textAlign };` );
+        const lineHeight = getValue( 'lineHeight' );
+        if ( lineHeight ) css.push( `line-height: ${ lineHeight };` );
+        const letterSpacing = getValue( 'letterSpacing' );
+        if ( letterSpacing ) css.push( `letter-spacing: ${ letterSpacing };` );
+
+        // Border from JSON
+        const bd = borderData;
+        const getBorderSide = ( prop, side ) => prop.linked ? prop.top : ( prop[ side ] ?? prop.top );
+
+        [ 'top', 'right', 'bottom', 'left' ].forEach( ( side ) => {
+            const w  = getBorderSide( bd.width, side );
+            const st = getBorderSide( bd.style, side );
+            const c  = getBorderSide( bd.color, side );
+            if ( parseFloat( w ) > 0 ) {
+                css.push( `border-${ side }: ${ w } ${ st } ${ c || '#000000' };` );
+            }
+        } );
+
+        const r = bd.radius;
+        if ( parseFloat( r.topLeft )     > 0 ) css.push( `border-top-left-radius: ${ r.topLeft };` );
+        if ( parseFloat( r.topRight )    > 0 ) css.push( `border-top-right-radius: ${ r.topRight };` );
+        if ( parseFloat( r.bottomRight ) > 0 ) css.push( `border-bottom-right-radius: ${ r.bottomRight };` );
+        if ( parseFloat( r.bottomLeft )  > 0 ) css.push( `border-bottom-left-radius: ${ r.bottomLeft };` );
+
         // Shadow
-        if (getToggleValue('enableShadow')) {
-            const shadowStyle = generateShadowStyle();
-            if (shadowStyle) baseStyles.push(`box-shadow: ${shadowStyle};`);
+        if ( getToggleValue( 'enableShadow' ) ) {
+            const shadow = generateShadowStyle();
+            if ( shadow ) css.push( `box-shadow: ${ shadow };` );
         }
-        
-        // Content alignment
-        const displayVal = getValue('display');
-        const verticalAlign = getValue('contentVerticalAlign');
-        const horizontalAlign = getValue('contentHorizontalAlign');
-        const flexWrapVal = getValue('flexWrap') || 'wrap';
-        const flexDirectionVal = getValue('flexDirection') || 'row';
-        const gapVal = getValue('gap');
 
-        if (displayVal === 'flex') {            
-            baseStyles.push(`flex-direction: ${flexDirectionVal};`);
-            baseStyles.push(`flex-wrap: ${flexWrapVal};`);
+        // Flex
+        const flexDir  = getValue( 'flexDirection' ) || 'row';
+        const flexWrap = getValue( 'flexWrap' )       || 'wrap';
+        const vAlign   = getValue( 'contentVerticalAlign' );
+        const hAlign   = getValue( 'contentHorizontalAlign' );
+        const gapVal   = getValue( 'gap' );
 
-            if (gapVal) {
-                baseStyles.push(`gap: ${gapVal};`);
-            }
-            
-            // Helper function to sanitize align-items values (no space-* allowed)
-            const sanitizeAlignItems = (value) => {
-                if (['space-between', 'space-around', 'space-evenly'].includes(value)) {
-                    return 'flex-start'; // Fallback for invalid align-items values
-                }
-                return value;
-            };
-            
-            // Dynamic axis mapping based on flex-direction
-            if (flexDirectionVal === 'column' || flexDirectionVal === 'column-reverse') {
-                // Column: Main axis = vertical, Cross axis = horizontal
-                if (verticalAlign) {
-                    baseStyles.push(`justify-content: ${verticalAlign};`); // Main axis (vertical) - all values OK
-                }
-                if (horizontalAlign) {
-                    baseStyles.push(`align-items: ${sanitizeAlignItems(horizontalAlign)};`); // Cross axis (horizontal) - sanitize space-*
-                }
+        if ( display === 'flex' ) {
+            css.push( `flex-direction: ${ flexDir };` );
+            css.push( `flex-wrap: ${ flexWrap };` );
+            if ( gapVal ) css.push( `gap: ${ gapVal };` );
+
+            const sanitize = ( v ) =>
+                [ 'space-between', 'space-around', 'space-evenly' ].includes( v ) ? 'flex-start' : v;
+
+            if ( flexDir === 'column' || flexDir === 'column-reverse' ) {
+                if ( vAlign ) css.push( `justify-content: ${ vAlign };` );
+                if ( hAlign ) css.push( `align-items: ${ sanitize( hAlign ) };` );
             } else {
-                // Row: Main axis = horizontal, Cross axis = vertical
-                if (horizontalAlign) {
-                    baseStyles.push(`justify-content: ${horizontalAlign};`); // Main axis (horizontal) - all values OK
-                }
-                if (verticalAlign) {
-                    baseStyles.push(`align-items: ${sanitizeAlignItems(verticalAlign)};`); // Cross axis (vertical) - sanitize space-*
-                }
+                if ( hAlign ) css.push( `justify-content: ${ hAlign };` );
+                if ( vAlign ) css.push( `align-items: ${ sanitize( vAlign ) };` );
             }
         }
-        
-        styles += `
-            ${blockSelector} {
-                ${baseStyles.join('\n')}
-            }
-        `;
-        
-        return styles;
-    }, [getValue, getToggleValue, clientId, isDragging, generateShadowStyle, deviceType]);
 
-    const quickControlsSettings = useMemo(() => (
-        <PanelBody title={__('Quick Controls')} initialOpen={false}>
-            <div className="block-quick-controls">
-                {/* Width Type Panel */}
-                <WidthTypePanel
-                    currentWidthType={getValue('widthType')}
-                    currentWidth={getValue('width')}
-                    onWidthTypeChange={handleWidthTypeChange}
-                    onWidthChange={(value) => handleAttributeChange('width', value)}
-                    deviceType={deviceType}
-                />
-                
-                {/* Quick Margin Controls */}
-                <div className="quick-margin-controls" style={{ marginTop: '24px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                        <p className="components-base-control__label" style={{ margin: 0 }}>
-                            {__('Quick Margin')}
-                        </p>
-                        {getMarginStatus(getValue) !== 'default' && (
-                            <span className={`margin-status-indicator status-${getMarginStatus(getValue)}`}>
-                                {getMarginStatus(getValue) === 'auto' && 'ðŸŽ¯ Auto'}
-                                {getMarginStatus(getValue) === 'custom' && 'âš™ï¸ Custom'}
-                            </span>
-                        )}
-                    </div>
-                    <div className="quick-controls-buttons">
-                        <Button
-                            isSmall
-                            isPrimary={getMarginStatus(getValue) === 'auto'}
-                            isSecondary={getMarginStatus(getValue) !== 'auto'}
-                            onClick={() => {
-                                handleAttributeChange('marginLeft', 'auto');
-                                handleAttributeChange('marginRight', 'auto');
-                            }}
-                            title={__('Auto margins: Centers the content horizontally within its container')}
-                        >
-                            {quickControlIcons.marginAuto}
-                            <span style={{ marginLeft: '4px' }}>{__('Auto')}</span>
-                        </Button>
-                        <Button
-                            isSmall
-                            isSecondary
-                            onClick={() => {
-                                handleAttributeChange('marginLeft', null);
-                                handleAttributeChange('marginRight', null);
-                                handleAttributeChange('marginTop', null);
-                                handleAttributeChange('marginBottom', null);
-                            }}
-                            title={__('Reset all margins to browser defaults')}
-                        >
-                            {quickControlIcons.reset}
-                            <span style={{ marginLeft: '4px' }}>{__('Reset')}</span>
-                        </Button>
-                    </div>
-                    <div className="quick-controls-description">
-                        <span style={{ fontSize: '11px', color: '#666', fontStyle: 'italic' }}>
-                            {__('Auto centers content | Reset clears all')}
-                        </span>
-                    </div>
-                </div>
-                
-                {/* Quick Padding Controls */}
-                <div className="quick-padding-controls" style={{ marginTop: '20px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                        <p className="components-base-control__label" style={{ margin: 0 }}>
-                            {__('Quick Padding')}
-                        </p>
-                        {getPaddingStatus(getValue) !== 'default' && (
-                            <span className={`padding-status-indicator status-${getPaddingStatus(getValue)}`}>
-                                {getPaddingStatus(getValue) === 'content' && 'ðŸ“„ Content'}
-                                {getPaddingStatus(getValue) === 'full' && 'ðŸ“ Full'}
-                                {getPaddingStatus(getValue) === 'box' && 'ðŸ“¦ Box'}
-                                {getPaddingStatus(getValue) === 'custom' && 'âš™ï¸ Custom'}
-                            </span>
-                        )}
-                    </div>
-                    <div className="quick-controls-buttons">
-                        <Button
-                            isSmall
-                            isPrimary={getPaddingStatus(getValue) === 'content'}
-                            isSecondary={getPaddingStatus(getValue) !== 'content'}
-                            onClick={() => {
-                                handleAttributeChange('paddingLeft', '1rem');
-                                handleAttributeChange('paddingRight', '1rem');
-                            }}
-                            title={__('Content padding: 1rem left and right for comfortable reading')}
-                        >
-                            {quickControlIcons.paddingContent}
-                            <span style={{ marginLeft: '4px' }}>{__('Content')}</span>
-                        </Button>
-                        <Button
-                            isSmall
-                            isPrimary={getPaddingStatus(getValue) === 'full'}
-                            isSecondary={getPaddingStatus(getValue) !== 'full'}
-                            onClick={() => {
-                                handleAttributeChange('paddingLeft', '0');
-                                handleAttributeChange('paddingRight', '0');
-                            }}
-                            title={__('Full width: Remove left and right padding for edge-to-edge content')}
-                        >
-                            {quickControlIcons.paddingFull}
-                            <span style={{ marginLeft: '4px' }}>{__('Full')}</span>
-                        </Button>
-                        <Button
-                            isSmall
-                            isPrimary={getPaddingStatus(getValue) === 'box'}
-                            isSecondary={getPaddingStatus(getValue) !== 'box'}
-                            onClick={() => {
-                                handleAttributeChange('paddingTop', '2rem');
-                                handleAttributeChange('paddingRight', '2rem');
-                                handleAttributeChange('paddingBottom', '2rem');
-                                handleAttributeChange('paddingLeft', '2rem');
-                            }}
-                            title={__('Box padding: 2rem on all sides for contained content')}
-                        >
-                            {quickControlIcons.paddingBox}
-                            <span style={{ marginLeft: '4px' }}>{__('Box')}</span>
-                        </Button>
-                        <Button
-                            isSmall
-                            isSecondary
-                            onClick={() => {
-                                handleAttributeChange('paddingTop', null);
-                                handleAttributeChange('paddingRight', null);
-                                handleAttributeChange('paddingBottom', null);
-                                handleAttributeChange('paddingLeft', null);
-                            }}
-                            title={__('Reset all padding to browser defaults')}
-                        >
-                            {quickControlIcons.reset}
-                            <span style={{ marginLeft: '4px' }}>{__('Reset')}</span>
-                        </Button>
-                    </div>
-                    <div className="quick-controls-description">
-                        <span style={{ fontSize: '11px', color: '#666', fontStyle: 'italic' }}>
-                            {__('Content for text | Full for media | Box for cards | Reset clears all')}
-                        </span>
-                    </div>
-                </div>
-                
-                {/* Responsive Reset for Quick Controls */}
-                {deviceType !== 'Desktop' && (
-                    <div className="responsive-reset-control" style={{ marginTop: '20px' }}>
-                        <Button 
-                            isSecondary
-                            isSmall
-                            onClick={() => {
-                                // Reset all margin and padding attributes for current device
-                                const suffix = deviceType;
-                                setAttributes({
-                                    [`marginTop${suffix}`]: null,
-                                    [`marginRight${suffix}`]: null,
-                                    [`marginBottom${suffix}`]: null,
-                                    [`marginLeft${suffix}`]: null,
-                                    [`paddingTop${suffix}`]: null,
-                                    [`paddingRight${suffix}`]: null,
-                                    [`paddingBottom${suffix}`]: null,
-                                    [`paddingLeft${suffix}`]: null,
-                                });
-                            }}
-                        >
-                            {quickControlIcons.reset}
-                            <span style={{ marginLeft: '4px' }}>{__('Reset Margin & Padding')}</span>
-                        </Button>
-                        <span className="responsive-reset-help">
-                            {deviceType === 'Tablet' ? 
-                                __('Use desktop values') : 
-                                __('Use tablet/desktop values')}
-                        </span>
-                    </div>
-                )}
-            </div>
-        </PanelBody>
-    ), [deviceType, getValue, handleAttributeChange, handleWidthTypeChange, setAttributes]);
-    
-    // Render position settings panel with memoization
-    const positionSettings = useMemo(() => (
-        <PanelBody title={__('Position Settings')} initialOpen={false}>
-            <div className="block-position">
-                <OptimizedSelectControl
-                    label={__('Position Type')}
-                    value={getValue('position')}
-                    options={[
-                        { label: 'Relative', value: 'relative' },
-                        { label: 'Absolute', value: 'absolute' },
-                        { label: 'Fixed', value: 'fixed' },
-                        { label: 'Sticky', value: 'sticky' },
-                    ]}
-                    onChange={(value) => handleAttributeChange('position', value)}
-                />
+        return `${ sel } { ${ css.join( '\n' ) } }`;
+    }, [
+        getValue, getToggleValue, clientId, sizeData, spacingData, borderData,
+        generateShadowStyle, deviceType
+    ] );
 
-                <ToggleControl
-                    label={__('Keep relative in editor')}
-                    checked={getValue('keepRelativeInEditor')}
-                    onChange={value => handleAttributeChange('keepRelativeInEditor', value)}
-                />
-                
-                {deviceType !== 'Desktop' && (
-                    <div className="responsive-reset-control">
-                        <Button 
-                            isSecondary
-                            isSmall
-                            onClick={() => {
-                                const attr = `position${deviceType}`;
-                                setAttributes({ [attr]: '' });
-                            }}
-                        >
-                            {__('Reset Position Type')}
-                        </Button>
-                        <span className="responsive-reset-help">
-                            {deviceType === 'Tablet' ? 
-                                __('Use desktop value') : 
-                                __('Use tablet/desktop value')}
-                        </span>
-                    </div>
-                )}
-    
-                <OptimizedRangeControl
-                    label={__('Z-Index')}
-                    value={typeof getValue('zIndex') === 'number' ? getValue('zIndex') : ''}
-                    onChange={(value) => handleAttributeChange('zIndex', value === '' ? false : parseInt(value, 10))}
-                    min={-10}
-                    max={1000}
-                    allowReset={true}
-                    resetFallbackValue={false}
-                    withInputField={true}
-                />
-    
-                {deviceType !== 'Desktop' && (
-                    <div className="responsive-reset-control">
-                        <Button 
-                            isSecondary
-                            isSmall
-                            onClick={() => {
-                                const attr = `zIndex${deviceType}`;
-                                setAttributes({ [attr]: false });
-                            }}
-                        >
-                            {__('Reset Z-Index')}
-                        </Button>
-                        <span className="responsive-reset-help">
-                            {deviceType === 'Tablet' ? 
-                                __('Use desktop value') : 
-                                __('Use tablet/desktop value')}
-                        </span>
-                    </div>
-                )}
-    
-                <OptimizedDimensionControl
-                    label={__('Left Position')}
-                    value={getValue('leftValue')}
-                    onChange={(value) => handleAttributeChange('leftValue', value)}
-                    min={getValue('leftUnit') === '%' ? -300 : -1000}
-                    max={getValue('leftUnit') === '%' ? 300 : 2000}
-                    units={UNITS}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-                <OptimizedDimensionControl
-                    label={__('Right Position')}
-                    value={getValue('rightValue')}
-                    onChange={(value) => handleAttributeChange('rightValue', value)}
-                    min={getValue('rightUnit') === '%' ? -300 : -1000}
-                    max={getValue('rightUnit') === '%' ? 300 : 2000}
-                    units={UNITS}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-                <OptimizedDimensionControl
-                    label={__('Top Position')}
-                    value={getValue('topValue')}
-                    onChange={(value) => handleAttributeChange('topValue', value)}
-                    min={getValue('topUnit') === '%' ? -300 : -1000}
-                    max={getValue('topUnit') === '%' ? 300 : 2000}
-                    units={UNITS}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-                <OptimizedDimensionControl
-                    label={__('Bottom Position')}
-                    value={getValue('bottomValue')}
-                    onChange={(value) => handleAttributeChange('bottomValue', value)}
-                    min={getValue('bottomUnit') === '%' ? -300 : -1000}
-                    max={getValue('bottomUnit') === '%' ? 300 : 2000}
-                    units={UNITS}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-            </div>
-        </PanelBody>
-    ), [deviceType, getValue, handleAttributeChange, setAttributes]);
-    
-    const dimensionsSettings = useMemo(() => (
-        <PanelBody title={__('Dimensions')} initialOpen={false}>
-            <div className="block-dimensions">
-                
-                <ExtendedWidthPanel 
-                    getValue={getValue}
-                    handleWidthCalculationChange={handleWidthCalculationChange}
-                    deviceType={deviceType}
-                    setAttributes={setAttributes}
-                />
-                
-                <OptimizedDimensionControl
-                    label={'Min ' + __('Width')}
-                    value={getValue('minWidth')}
-                    onChange={(value) => handleAttributeChange('minWidth', value)}
-                    units={UNITS}
-                    fullWidthUnitSelector={true}
-                    allowAuto={false}
-                    min={0}
-                    placeholder={__('0 for no minimum')}
-                    help={__('Enter 0 for no minimum width')}
-                />
-                
-                {/* Max Width Control - hide when using content or wide size */}
-                {(!getValue('widthType') || (getValue('widthType') !== 'content' && getValue('widthType') !== 'wide')) && (
-                    <OptimizedDimensionControl
-                        label={'Max ' + __('Width')}
-                        value={getValue('maxWidth')}
-                        onChange={(value) => handleAttributeChange('maxWidth', value)}
-                        units={UNITS}
-                        fullWidthUnitSelector={true}
-                        allowAuto={false}
-                        allowNone={true}
-                    />
-                )}
-                
-                {/* Show info when max-width is auto-set */}
-                {(getValue('widthType') === 'content' || getValue('widthType') === 'wide') && (
-                    <div className="max-width-auto-info">
-                        <strong>Max Width:</strong> Automatically set to 100% for {getValue('widthType')} size
-                        {(() => {
-                            const previousMaxWidthAttr = deviceType === 'Desktop' ? '_previousMaxWidth' : `_previousMaxWidth${deviceType}`;
-                            const previousValue = attributes[previousMaxWidthAttr];
-                            return previousValue && (
-                                <div style={{ fontSize: '10px', marginTop: '4px', opacity: 0.8 }}>
-                                    Previous value: {previousValue}
-                                </div>
-                            );
-                        })()}
-                    </div>
-                )}
-                
-                <OptimizedDimensionControl
-                    label={__('Height')}
-                    value={getValue('height')}
-                    onChange={(value) => handleAttributeChange('height', value)}
-                    units={UNITS}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-                <OptimizedDimensionControl
-                    label={'Min ' + __('Height')}
-                    value={getValue('minHeight')}
-                    onChange={(value) => handleAttributeChange('minHeight', value)}
-                    units={UNITS}
-                    min={0}
-                    fullWidthUnitSelector={true}
-                    allowAuto={false}
-                />
-                <OptimizedDimensionControl
-                    label={'Max ' + __('Height')}
-                    value={getValue('maxHeight')}
-                    onChange={(value) => handleAttributeChange('maxHeight', value)}
-                    units={UNITS}
-                    fullWidthUnitSelector={true}
-                    allowAuto={false}
-                    allowNone={true}
-                />
-                
-                {/* Responsive Reset Button */}
-                {deviceType !== 'Desktop' && (
-                    <div className="responsive-reset-control" style={{ marginTop: '16px' }}>
-                        <Button 
-                            isSecondary
-                            isSmall
-                            onClick={() => {
-                                if (deviceType === 'Desktop') {
-                                    setAttributes({
-                                        widthType: '',
-                                        width: null,
-                                        minWidth: null,
-                                        maxWidth: null,
-                                        _previousMaxWidth: null, // Clear hidden attribute
-                                        height: null,
-                                        minHeight: null,
-                                        maxHeight: null
-                                    });
-                                } else {
-                                    const suffix = deviceType;
-                                    setAttributes({
-                                        [`widthType${suffix}`]: '',
-                                        [`width${suffix}`]: null,
-                                        [`minWidth${suffix}`]: null,
-                                        [`maxWidth${suffix}`]: null,
-                                        [`_previousMaxWidth${suffix}`]: null, // Clear hidden attribute
-                                        [`height${suffix}`]: null,
-                                        [`minHeight${suffix}`]: null,
-                                        [`maxHeight${suffix}`]: null
-                                    });
-                                }
-                            }}
-                        >
-                            {__('Reset All Dimensions')}
-                        </Button>
-                        <span className="responsive-reset-help">
-                            {deviceType === 'Tablet' ? 
-                                __('Use desktop values') : 
-                                __('Use tablet/desktop values')}
-                        </span>
-                    </div>
-                )}
-            </div>
-        </PanelBody>
-    ), [deviceType, getValue, handleAttributeChange, handleWidthTypeChange, setAttributes]);
-    
-    // Modify margins settings panel
-    const marginsSettings = useMemo(() => (
-        <PanelBody title={__('Margin')} initialOpen={false}>
-            <div className="block-margin">
-                <OptimizedDimensionControl
-                    label={__('Margin Top')}
-                    value={getValue('marginTop')}
-                    onChange={(value) => handleAttributeChange('marginTop', value)}
-                    units={UNITS_MARGIN_PADDING}
-                    min={-2000}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-                <OptimizedDimensionControl
-                    label={__('Margin Right')}
-                    value={getValue('marginRight')}
-                    onChange={(value) => handleMarginRightChange(value)}  
-                    units={UNITS_MARGIN_PADDING}
-                    min={-2000}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-                <OptimizedDimensionControl
-                    label={__('Margin Bottom')}
-                    value={getValue('marginBottom')}
-                    onChange={(value) => handleAttributeChange('marginBottom', value)}
-                    units={UNITS_MARGIN_PADDING}
-                    min={-2000}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-                <OptimizedDimensionControl
-                    label={__('Margin Left')}
-                    value={getValue('marginLeftBase') || getValue('marginLeft')}
-                    onChange={(value) => handleMarginLeftChange(value)}  
-                    units={UNITS_MARGIN_PADDING}
-                    min={-2000}
-                    fullWidthUnitSelector={true}
-                    allowAuto={true}
-                />
-            </div>
-        </PanelBody>
-    ), [deviceType, getValue, handleAttributeChange]);
+    // ── Class names ─────────────────────────────────────────────────────────
 
-    let classNames = []
-    if ( getValue('fontSize') !== '' ) classNames.push( `has-font-size` );
-    if ( getValue('fontWeight') !== '' ) classNames.push( `has-font-weight` );
-    
-    // Block properties
-    // useInnerBlocksProps - nie ma top bara oraz atrybutu data-block
-    const blockProps = useBlockProps({
+    const classNames = [];
+    if ( getValue( 'fontSize' )   !== '' ) classNames.push( 'has-font-size' );
+    if ( getValue( 'fontWeight' ) !== '' ) classNames.push( 'has-font-weight' );
+
+    const blockProps = useBlockProps( {
         ref: blockRef,
-        // id: attributes.blockId || `constructor-${clientId.slice(0, 8)}`,
-        // className: `device-${deviceType.toLowerCase()}`
-        className: `device-${deviceType.toLowerCase()} ${attributes.blockId || 'temp'} ${classNames.join(' ')}`
-    });
+        className: `device-${ deviceType.toLowerCase() } ${ attributes.blockId || 'temp' } ${ classNames.join( ' ' ) }`,
+    } );
 
     return (
-        <>           
+        <>
             <InspectorControls>
-                {/* Device type panel */}
-                <DeviceTypePanel 
-                    deviceType={deviceType} 
-                    onDeviceTypeChange={setDeviceType} 
+                <DeviceTypePanel
+                    deviceType={ deviceType }
+                    onDeviceTypeChange={ setDeviceType }
                 />
 
-                { quickControlsSettings }
-                
-                {/* Content alignment panel */}
                 <ContentAlignmentPanel
-                    attributes={attributes}
-                    setAttributes={setAttributes}
-                    deviceType={deviceType}
-                    getValue={getValue}
-                    handleAttributeChange={handleAttributeChange}
-                    initialOpen={true}
-                    clientId={clientId}
+                    attributes={ attributes }
+                    setAttributes={ setAttributes }
+                    deviceType={ deviceType }
+                    getValue={ getValue }
+                    handleAttributeChange={ handleAttributeChange }
+                    initialOpen={ true }
+                    clientId={ clientId }
                 />
 
-                { positionSettings }
-                { dimensionsSettings }
-                { marginsSettings }
+                {/* Position */}
+                <PanelBody title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) } initialOpen={ false }>
+                    <OptimizedSelectControl
+                        label={ __( 'Position Type', 'arcanov-wp-enhancer' ) }
+                        value={ getValue( 'position' ) }
+                        options={ [
+                            { label: 'Relative', value: 'relative' },
+                            { label: 'Absolute', value: 'absolute' },
+                            { label: 'Fixed',    value: 'fixed'    },
+                            { label: 'Sticky',   value: 'sticky'   },
+                        ] }
+                        onChange={ ( v ) => handleAttributeChange( 'position', v ) }
+                    />
+                    <ToggleControl
+                        label={ __( 'Keep relative in editor', 'arcanov-wp-enhancer' ) }
+                        checked={ getValue( 'keepRelativeInEditor' ) }
+                        onChange={ ( v ) => handleAttributeChange( 'keepRelativeInEditor', v ) }
+                    />
+                    <OptimizedRangeControl
+                        label={ __( 'Z-Index', 'arcanov-wp-enhancer' ) }
+                        value={ typeof getValue( 'zIndex' ) === 'number' ? getValue( 'zIndex' ) : '' }
+                        onChange={ ( v ) => handleAttributeChange( 'zIndex', v === '' ? false : parseInt( v, 10 ) ) }
+                        min={ -10 } max={ 1000 } allowReset withInputField
+                    />
+                    { [ 'leftValue', 'topValue', 'rightValue', 'bottomValue' ].map( ( key ) => (
+                        <OptimizedDimensionControl
+                            key={ key }
+                            label={ __( key.replace( 'Value', '' ).charAt( 0 ).toUpperCase() + key.replace( 'Value', '' ).slice( 1 ) + ' Position', 'arcanov-wp-enhancer' ) }
+                            value={ getValue( key ) }
+                            onChange={ ( v ) => handleAttributeChange( key, v ) }
+                            min={ -1000 } max={ 2000 }
+                            units={ [ '%', 'px', 'vh', 'vw', 'rem', 'em' ].map( u => ( { value: u, label: u } ) ) }
+                            fullWidthUnitSelector allowAuto
+                        />
+                    ) ) }
+                </PanelBody>
 
-                {/* Add new panels for Group Block style features */}
-                <PaddingPanel
-                    attributes={attributes}
-                    setAttributes={setAttributes}
-                    deviceType={deviceType}
-                    getValue={getValue}
-                    handleAttributeChange={handleAttributeChange}
-                />
-                
+                {/* Wymiary */}
+                <PanelBody title={ __( 'Sizing', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
+                    <SizeControl
+                        width={ sizeData.width }
+                        height={ sizeData.height }
+                        minWidth={ sizeData.minWidth }
+                        minHeight={ sizeData.minHeight }
+                        maxWidth={ sizeData.maxWidth }
+                        maxHeight={ sizeData.maxHeight }
+                        widthAdjustment={ sizeData.widthAdjustment }
+                        onChange={ handleSizeChange }
+                    />
+                </PanelBody>
+
+                {/* Marginesy + Padding + Border */}
+                <PanelBody title={ __( 'Spacing & Border', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
+                    <SpacingControl
+                        margin={ spacingData.margin }
+                        padding={ spacingData.padding }
+                        border={ borderData }
+                        onChange={ handleSpacingChange }
+                        onBorderChange={ handleBorderChange }
+                    />
+                </PanelBody>
+
                 <BackgroundPanel
-                    attributes={attributes}
-                    setAttributes={setAttributes}
-                    deviceType={deviceType}
-                    getValue={getValue}
-                    handleAttributeChange={handleAttributeChange}
+                    attributes={ attributes }
+                    setAttributes={ setAttributes }
+                    deviceType={ deviceType }
+                    getValue={ getValue }
+                    handleAttributeChange={ handleAttributeChange }
                 />
-                
+
                 <TypographyPanel
-                    attributes={attributes}
-                    setAttributes={setAttributes}
-                    deviceType={deviceType}
-                    getValue={getValue}
-                    handleAttributeChange={handleAttributeChange}
+                    attributes={ attributes }
+                    setAttributes={ setAttributes }
+                    deviceType={ deviceType }
+                    getValue={ getValue }
+                    handleAttributeChange={ handleAttributeChange }
                 />
-                
-                <BorderPanel
-                    attributes={attributes}
-                    setAttributes={setAttributes}
-                    deviceType={deviceType}
-                    getValue={getValue}
-                    handleAttributeChange={handleAttributeChange}
-                />
-                
+
                 <ShadowPanel
-                    attributes={attributes}
-                    setAttributes={setAttributes}
-                    deviceType={deviceType}
-                    getValue={getValue}
-                    handleAttributeChange={handleAttributeChange}
+                    attributes={ attributes }
+                    setAttributes={ setAttributes }
+                    deviceType={ deviceType }
+                    getValue={ getValue }
+                    handleAttributeChange={ handleAttributeChange }
                 />
             </InspectorControls>
-            
-            <style>
-                {editorStyles}
-            </style>
-            
-            <div {...useInnerBlocksProps({})} {...blockProps}></div>
+
+            <style>{ editorStyles }</style>
+
+            <div { ...useInnerBlocksProps( {} ) } { ...blockProps } />
         </>
     );
 }
 
-/**
- * Enhanced Position Block Save function
- */
+// ---------------------------------------------------------------------------
+// Save
+// ---------------------------------------------------------------------------
+
 function Save({ attributes }) {
-    const { blockId } = attributes;
-    
-    // Fallback for edge cases
-    const finalId = blockId || `cnstr-${Date.now()}`;
-    
-    // Get standard blockProps (includes wp-block-arcanov-constructor)
+    const finalId   = attributes.blockId || `cnstr-${ Date.now() }`;
     const blockProps = useBlockProps.save();
 
-    let classNames = []
-    const devices = ['Desktop', 'Tablet', 'Mobile'];
-    devices.map( device => {
+    const classNames = [];
+    [ 'Desktop', 'Tablet', 'Mobile' ].forEach( ( device ) => {
         const suffix = device === 'Desktop' ? '' : device;
-        if ( attributes[`fontSize${suffix}`] !== '' ) classNames.push( `has-font-size${suffix === '' ? '' : '-' + suffix.toLocaleLowerCase()}` );
-        if ( attributes[`fontWeight${suffix}`] !== '' ) classNames.push( `has-font-weight${suffix === '' ? '' : '-' + suffix.toLocaleLowerCase()}` );
-    })
-    
-    // Add unique block identifier to className
-    const optimizedProps = {
-        ...blockProps,
-        className: `${blockProps.className || ''} ${finalId} ${classNames.join(' ')}`.trim()
-    };
-    
+        if ( attributes[ `fontSize${ suffix }` ]   !== '' ) classNames.push( `has-font-size${ suffix ? '-' + suffix.toLowerCase() : '' }` );
+        if ( attributes[ `fontWeight${ suffix }` ] !== '' ) classNames.push( `has-font-weight${ suffix ? '-' + suffix.toLowerCase() : '' }` );
+    } );
+
     return (
-        <div {...optimizedProps}>
+        <div { ...{ ...blockProps, className: `${ blockProps.className || '' } ${ finalId } ${ classNames.join( ' ' ) }`.trim() } }>
             <InnerBlocks.Content />
         </div>
     );
 }
 
-/**
- * Registration of Enhanced Position Block
- */
-registerBlockType(metadata.name, {
-    // Attributes are defined in block.json
-    edit: Edit,
-    save: Save,
-    icon: icons.main,
-});
+// ---------------------------------------------------------------------------
+// Register
+// ---------------------------------------------------------------------------
 
-// Initialize wrap/unwrap functionality
+registerBlockType( metadata.name, { edit: Edit, save: Save, icon: icons.main } );
+
 initializeWrapUnwrap();
