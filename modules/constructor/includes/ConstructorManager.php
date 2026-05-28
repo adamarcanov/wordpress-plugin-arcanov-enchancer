@@ -52,8 +52,9 @@ class ConstructorManager {
         // Cleanup
         add_action('before_delete_post', [$this, 'cleanup_post_files']);
         
-        // Block render for synced patterns
+        // Block render filters
         add_filter('render_block', [$this, 'handle_synced_pattern_render'], 10, 2);
+        add_filter('render_block', [$this, 'add_shared_classes_to_block'], 20, 2);
     }
     
     /**
@@ -251,17 +252,19 @@ class ConstructorManager {
             return false;
         }
         
-        // Generate CSS
-        $css = $this->css_generator->generate_css($constructor_blocks);
-        
+        // Generate CSS (v4.0 returns array with css and block_classes)
+        $result = $this->css_generator->generate_css($constructor_blocks);
+        $css = $result['css'] ?? $result; // Backwards compatibility if string returned
+        $block_classes = $result['block_classes'] ?? [];
+
         if (empty($css)) {
-            Logger::debug("Constructor v3.0: Empty CSS generated for post {$post_id}", 'constructor');
+            Logger::debug("Constructor v4.0: Empty CSS generated for post {$post_id}", 'constructor');
             return false;
         }
-        
+
         // One timestamp for entire process
         $version = time();
-        
+
         // Save CSS file
         $file_info = $this->file_manager->save_css_file($post_id, $css, $version);
         
@@ -276,9 +279,14 @@ class ConstructorManager {
             'version' => $file_info['version'],
             'size' => $file_info['size']
         ]);
-        
-        Logger::debug("Constructor v3.0: Generated CSS for post {$post_id}: {$file_info['filename']} (v{$file_info['version']})", 'constructor');
-        
+
+        // Save block classes map (for future HTML class optimization)
+        if (!empty($block_classes)) {
+            update_post_meta($post_id, '_constructor_block_classes', $block_classes);
+        }
+
+        Logger::debug("Constructor v4.0: Generated CSS for post {$post_id}: {$file_info['filename']} (v{$file_info['version']})", 'constructor');
+
         return true;
     }
 
@@ -513,5 +521,66 @@ class ConstructorManager {
     private function find_template_by_slug($slug) {
         $all_templates = get_block_templates(['slug__in' => [$slug]], 'wp_template');
         return !empty($all_templates) ? $all_templates[0] : null;
+    }
+
+    /**
+     * Add shared classes to constructor blocks
+     * Called via render_block filter
+     */
+    public function add_shared_classes_to_block($block_content, $block) {
+        // Only process constructor blocks
+        if ($block['blockName'] !== 'arcanov/constructor') {
+            return $block_content;
+        }
+
+        // Get blockId from attributes
+        $block_id = $block['attrs']['blockId'] ?? null;
+        if (!$block_id) {
+            return $block_content;
+        }
+
+        // Try to get post ID from multiple sources
+        $post_id = get_the_ID();
+
+        // If no post ID (e.g., in FSE template), try to extract from blockId
+        // Format: cnstr-{postId}-{index}
+        if (!$post_id && preg_match('/^cnstr-(\d+)-/', $block_id, $matches)) {
+            $post_id = (int) $matches[1];
+        }
+
+        if (!$post_id) {
+            return $block_content;
+        }
+
+        // Get block classes mapping from post meta
+        $block_classes_map = get_post_meta($post_id, '_constructor_block_classes', true);
+        if (empty($block_classes_map) || !isset($block_classes_map[$block_id])) {
+            return $block_content;
+        }
+
+        $classes_data = $block_classes_map[$block_id];
+        $shared_classes = $classes_data['shared'] ?? [];
+
+        if (empty($shared_classes)) {
+            return $block_content;
+        }
+
+        // Add shared classes to the HTML
+        // Find the first occurrence of class=" and add our classes
+        $additional_classes = ' ' . implode(' ', $shared_classes);
+
+        // Pattern to match class attribute
+        if (preg_match('/class="([^"]*)"/', $block_content, $matches)) {
+            $existing_classes = $matches[1];
+            $new_classes = $existing_classes . $additional_classes;
+            $block_content = preg_replace(
+                '/class="' . preg_quote($existing_classes, '/') . '"/',
+                'class="' . $new_classes . '"',
+                $block_content,
+                1
+            );
+        }
+
+        return $block_content;
     }
 }
