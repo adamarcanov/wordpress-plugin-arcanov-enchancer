@@ -12,8 +12,8 @@
  */
 
 import { __ } from '@wordpress/i18n';
-import { useState, useCallback } from '@wordpress/element';
-import { Button } from '@wordpress/components';
+import { useState, useCallback, useRef } from '@wordpress/element';
+import { Button, Popover } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 
 const PRESETS = [
@@ -39,6 +39,13 @@ function parseGapValue( gap ) {
     const m = String( gap ).match( /^([\d.]+)(px|rem|em|%)$/ );
     if ( ! m ) return { num: 0, unit: 'rem' };
     return { num: parseFloat( m[1] ), unit: m[2] };
+}
+
+function parsePercentValue( str ) {
+    if ( ! str ) return 0;
+    const cleaned = String( str ).replace( '%', '' );
+    const num = parseFloat( cleaned );
+    return isNaN( num ) ? 0 : num;
 }
 
 /**
@@ -84,8 +91,168 @@ function buildSizeUpdate( attributes, deviceType, updates ) {
     return { [ key ]: JSON.stringify( { ...current, ...updates } ) };
 }
 
+// ---------------------------------------------------------------------------
+// DragField for percentage value
+// ---------------------------------------------------------------------------
+
+function PercentDragField({ value, onChange, onOpenPopover, isActive, fieldRef }) {
+    const drag = useRef( null );
+    const num = parsePercentValue( value );
+    const empty = ! value || num === 0;
+
+    const handleMouseDown = ( e ) => {
+        if ( e.button !== 0 ) return;
+        drag.current = { startY: e.clientY, startNum: num, moved: false };
+
+        const onMove = ( me ) => {
+            if ( ! drag.current ) return;
+            const dy = drag.current.startY - me.clientY;
+            if ( ! drag.current.moved && Math.abs( dy ) < 3 ) return;
+            drag.current.moved = true;
+            const next = Math.max( 0, Math.min( 100, drag.current.startNum + dy * DRAG_SENS * 0.5 ) );
+            const rounded = Math.round( next * 10 ) / 10; // Round to 1 decimal
+            onChange( `${ rounded }%` );
+        };
+
+        const onUp = () => {
+            document.removeEventListener( 'mousemove', onMove );
+            document.removeEventListener( 'mouseup', onUp );
+            if ( ! drag.current?.moved ) {
+                onOpenPopover( ! isActive );
+            }
+            drag.current = null;
+        };
+
+        document.addEventListener( 'mousemove', onMove );
+        document.addEventListener( 'mouseup', onUp );
+        e.preventDefault();
+    };
+
+    return (
+        <div
+            ref={ fieldRef }
+            onMouseDown={ handleMouseDown }
+            style={{
+                display:        'inline-flex',
+                flexDirection:  'column',
+                alignItems:     'center',
+                justifyContent: 'center',
+                padding:        '4px 12px',
+                background:     C.bg,
+                borderRadius:   2,
+                border:         `1px solid ${ isActive ? C.accent : C.accent + '22' }`,
+                cursor:         'ns-resize',
+                userSelect:     'none',
+                flex:           1,
+            }}
+        >
+            <span style={{ fontSize: 9, color: C.labelMuted, lineHeight: 1, marginBottom: 2 }}>
+                Width
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
+                { empty ? '—' : num }
+            </span>
+            { ! empty && (
+                <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1, marginTop: 2 }}>
+                    %
+                </span>
+            ) }
+        </div>
+    );
+}
+
+// ---------------------------------------------------------------------------
+// PercentPopover
+// ---------------------------------------------------------------------------
+
+function PercentPopover({ value, onCommit, onClose, anchor, presets }) {
+    const num = parsePercentValue( value );
+    const [ inputValue, setInputValue ] = useState( num || '' );
+
+    const handleCommit = ( val ) => {
+        const parsed = parseFloat( val );
+        if ( ! isNaN( parsed ) && parsed > 0 && parsed <= 100 ) {
+            const rounded = Math.round( parsed * 10 ) / 10;
+            onCommit( `${ rounded }%` );
+        }
+    };
+
+    return (
+        <Popover anchor={ anchor } placement="bottom-start" onClose={ onClose } focusOnMount={ false }>
+            <div style={{ padding: '10px 12px', minWidth: 180 }}>
+                <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: C.inputColor }}>
+                    { __( 'Children Width', 'arcanov-wp-enhancer' ) }
+                </p>
+
+                {/* Presets */}
+                <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+                    { presets.map( ( preset ) => (
+                        <Button
+                            key={ preset.value }
+                            isSmall
+                            variant={ parseFloat( preset.value ) === num ? 'primary' : 'secondary' }
+                            onClick={ () => {
+                                handleCommit( preset.value );
+                                setInputValue( preset.value );
+                            } }
+                            style={{ flex: 1, justifyContent: 'center', fontSize: 10, minWidth: 'unset' }}
+                        >
+                            { preset.label }
+                        </Button>
+                    ) ) }
+                </div>
+
+                {/* Input */}
+                <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                    <input
+                        type="number"
+                        min={ 1 }
+                        max={ 100 }
+                        step={ 0.1 }
+                        value={ inputValue }
+                        placeholder="%"
+                        autoFocus
+                        onChange={ ( e ) => setInputValue( e.target.value ) }
+                        onKeyDown={ ( e ) => {
+                            if ( e.key === 'Escape' ) {
+                                onClose();
+                            } else if ( e.key === 'Enter' ) {
+                                handleCommit( inputValue );
+                            }
+                        } }
+                        style={{
+                            flex: 1, height: 30, padding: '0 6px', fontSize: 13,
+                            border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
+                            background: C.inputBg, color: C.inputColor,
+                            boxSizing: 'border-box',
+                        }}
+                    />
+                    <span style={{ fontSize: 12, color: C.labelMuted, minWidth: 12 }}>%</span>
+                </div>
+
+                <Button
+                    isSmall
+                    variant="primary"
+                    onClick={ () => {
+                        handleCommit( inputValue );
+                        onClose();
+                    } }
+                    style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}
+                >
+                    { __( 'Apply', 'arcanov-wp-enhancer' ) }
+                </Button>
+            </div>
+        </Popover>
+    );
+}
+
+// ---------------------------------------------------------------------------
+// ChildrenWidthControl
+// ---------------------------------------------------------------------------
+
 export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceType }) {
-    const [ inputVal, setInputVal ] = useState( '' );
+    const [ showPopover, setShowPopover ] = useState( false );
+    const fieldRef = useRef( null );
 
     // Get direct Constructor children
     const constructorChildren = useSelect( ( select ) => {
@@ -100,31 +267,20 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
     const count = constructorChildren.length;
 
     const applyWidth = useCallback( ( pct ) => {
-        if ( ! pct || isNaN( parseFloat( pct ) ) || count === 0 ) return;
+        const num = parsePercentValue( pct );
+        if ( ! num || isNaN( num ) || count === 0 ) return;
 
-        const finalWidth = computeWidth( parseFloat( pct ), count, gap, gapFixed );
+        const finalWidth = computeWidth( num, count, gap, gapFixed );
         const { updateBlockAttributes } = wp.data.dispatch( 'core/block-editor' );
 
         constructorChildren.forEach( child => {
             const updates = buildSizeUpdate( child.attributes, deviceType, {
-                widthBase: `${ pct }%`,
+                widthBase: `${ num }%`,
                 width:     finalWidth,
             } );
             updateBlockAttributes( child.clientId, updates );
         } );
     }, [ constructorChildren, count, gap, gapFixed, deviceType ] );
-
-    const handlePreset = useCallback( ( preset ) => {
-        setInputVal( preset );
-        applyWidth( preset );
-    }, [ applyWidth ] );
-
-    const handleInputCommit = useCallback( () => {
-        const v = parseFloat( inputVal );
-        if ( ! isNaN( v ) && v > 0 && v <= 100 ) {
-            applyWidth( String( v ) );
-        }
-    }, [ inputVal, applyWidth ] );
 
     if ( count === 0 ) return null;
 
@@ -138,63 +294,39 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
         <div style={{ marginBottom: 16 }}>
             <div style={{ fontSize: 11, color: C.labelMuted, marginBottom: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 { __( 'Children Width', 'arcanov-wp-enhancer' ) }
-                { currentBase && (
-                    <span style={{ fontWeight: 400, marginLeft: 6 }}>— { currentBase }</span>
-                ) }
             </div>
 
-            {/* Presets */}
-            <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-                { PRESETS.map( ( preset ) => (
-                    <Button
-                        key={ preset.value }
-                        isSmall
-                        variant={ currentBase === `${ preset.value }%` ? 'primary' : 'secondary' }
-                        onClick={ () => handlePreset( preset.value ) }
-                        style={{ flex: 1, justifyContent: 'center', fontSize: 11, minWidth: 'unset' }}
-                    >
-                        { preset.label }
-                    </Button>
-                ) ) }
-            </div>
-
-            {/* Custom % input */}
-            <div style={{ display: 'flex', gap: 4 }}>
-                <input
-                    type="number"
-                    min={ 1 }
-                    max={ 100 }
-                    step={ 0.1 }
-                    value={ inputVal }
-                    placeholder="%"
-                    onChange={ ( e ) => setInputVal( e.target.value ) }
-                    onBlur={ handleInputCommit }
-                    onKeyDown={ ( e ) => { if ( e.key === 'Enter' ) handleInputCommit(); } }
-                    style={{
-                        flex: 1, height: 28, padding: '0 8px', fontSize: 12,
-                        border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
-                        background: C.inputBg, color: C.inputColor,
-                        boxSizing: 'border-box',
-                    }}
+            {/* DragField */}
+            <div style={{ marginBottom: 8 }}>
+                <PercentDragField
+                    value={ currentBase || '' }
+                    onChange={ applyWidth }
+                    onOpenPopover={ setShowPopover }
+                    isActive={ showPopover }
+                    fieldRef={ fieldRef }
                 />
-                <span style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: C.labelMuted }}>%</span>
-                <Button
-                    isSmall
-                    variant="secondary"
-                    onClick={ handleInputCommit }
-                    style={{ padding: '0 8px' }}
-                >
-                    { __( 'Apply', 'arcanov-wp-enhancer' ) }
-                </Button>
             </div>
 
-            <div style={{ fontSize: 10, color: C.labelMuted, marginTop: 4 }}>
+            <div style={{ fontSize: 10, color: C.labelMuted }}>
                 { count } { count === 1
                     ? __( 'constructor child', 'arcanov-wp-enhancer' )
                     : __( 'constructor children', 'arcanov-wp-enhancer' )
                 }
                 { gap && ` · gap: ${ gap }` }
             </div>
+
+            {/* Popover */}
+            { showPopover && fieldRef.current && (
+                <PercentPopover
+                    value={ currentBase || '' }
+                    onCommit={ ( val ) => {
+                        applyWidth( val );
+                    } }
+                    onClose={ () => setShowPopover( false ) }
+                    anchor={ fieldRef.current }
+                    presets={ PRESETS }
+                />
+            ) }
         </div>
     );
 }

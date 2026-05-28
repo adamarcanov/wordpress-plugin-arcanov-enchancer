@@ -421,13 +421,13 @@ export default function PositionControl({
                     {/* Row 1: Translate X / Y */}
                     <div style={{ display: 'flex', gap: 4 }}>
                         <DragField
-                            label="TX" fieldKey="translateX" value={ translateX }
+                            label="translateX" fieldKey="translateX" value={ translateX }
                             onChange={ ( v ) => commit( 'translateX', v ) }
                             activePopover={ activePopover } onOpenPopover={ setActivePopover }
                             fieldRef={ ( el ) => { if ( el ) fieldRefs.current.translateX = el; } }
                         />
                         <DragField
-                            label="TY" fieldKey="translateY" value={ translateY }
+                            label="translateY" fieldKey="translateY" value={ translateY }
                             onChange={ ( v ) => commit( 'translateY', v ) }
                             activePopover={ activePopover } onOpenPopover={ setActivePopover }
                             fieldRef={ ( el ) => { if ( el ) fieldRefs.current.translateY = el; } }
