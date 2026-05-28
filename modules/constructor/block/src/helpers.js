@@ -243,24 +243,32 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         );
         
         const childData = children.map(child => {
-            const style = window.getComputedStyle(child);
-            const rect = child.getBoundingClientRect();
             const clientId = child.getAttribute('data-block');
-            
             if (!clientId) return null;
             
             const blockData = wp.data.select('core/block-editor').getBlock(clientId);
             if (!blockData) return null;
             
-            // width from size JSON
+            // width from size JSON — use attributes not DOM (DOM may be stale)
             const widthBase = getSizeField('widthBase', blockData.attributes, deviceType);
             const hasPercentageWidth = widthBase && (widthBase.includes('%') ||
                                       (widthBase.includes('calc') && widthBase.includes('%')));
-            
-            const marginLeft = parseFloat(style.marginLeft) || 0;
-            const marginRight = parseFloat(style.marginRight) || 0;
-            const effectiveWidth = rect.width + marginLeft + marginRight;
-            
+
+            // Calculate effective width from widthBase + current gap
+            // This avoids stale DOM values when gap just changed
+            let effectiveWidth = 0;
+            if ( widthBase ) {
+                const pct = parseFloat( widthBase );
+                if ( widthBase.includes('%') && ! isNaN( pct ) ) {
+                    effectiveWidth = ( pct / 100 ) * containerWidth;
+                } else {
+                    // px or other unit — read from DOM as fallback
+                    effectiveWidth = child.getBoundingClientRect().width || 0;
+                }
+            } else {
+                effectiveWidth = child.getBoundingClientRect().width || 0;
+            }
+
             return {
                 clientId,
                 effectiveWidth,
