@@ -21,6 +21,7 @@ import {
 } from './optimized-components';
 
 import { GapControl } from './components/GapControl';
+import ChildrenWidthControl from './components/ChildrenWidthControl';
 
 import { CustomGradientBuilder, GradientQuickPresets } from './custom-gradient-builder';
 
@@ -994,6 +995,13 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
                         clientId={clientId}
                         getValue={getValue}
                         handleAttributeChange={handleAttributeChange}
+                    />
+
+                    <ChildrenWidthControl
+                        clientId={clientId}
+                        gap={getValue('gap')}
+                        gapFixed={getValue('gapFixed') !== false}
+                        deviceType={deviceType}
                     />
                 </>
             )}
