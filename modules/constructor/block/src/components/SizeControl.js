@@ -3,7 +3,7 @@
  *
  * Props:
  *   width / height / minWidth / minHeight / maxWidth / maxHeight — CSS strings
- *   widthAdjustment — '' | 'content' | 'wide' | 'full'
+ *   widthAdjustment — CSS offset string e.g. '+20px', '-1rem'
  *   onChange  — ({ width, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment }) => void
  */
 
@@ -228,7 +228,7 @@ function SizePopover({ fieldKey, value, hasAuto, hasNone, onCommit, onClose, anc
                         const v = parseFloat( e.target.value );
                         if ( ! isNaN( v ) && v >= 0 ) onCommit( buildVal( roundToStep( v, currentUnit ), currentUnit ) );
                     } }
-                    onKeyDown={ ( e ) => { if ( e.key === 'Escape' ) onClose(); } }
+                    onKeyDown={ ( e ) => { if ( e.key === 'Escape' || e.key === 'Enter' ) onClose(); } }
                     style={{
                         width: '100%', height: 30, padding: '0 6px', fontSize: 13,
                         border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
@@ -285,23 +285,30 @@ function SizeRow({ label, fieldKey, value, hasAuto, hasNone, activePopover, onOp
 // ---------------------------------------------------------------------------
 
 export default function SizeControl({
-    width        = AUTO_STR,
-    height       = AUTO_STR,
+    widthBase    = '',
+    width        = 'auto',
+    height       = 'auto',
     minWidth     = '0px',
     minHeight    = '0px',
-    maxWidth     = NONE_STR,
-    maxHeight    = NONE_STR,
+    maxWidth     = 'none',
+    maxHeight    = 'none',
     widthAdjustment = '',
     onChange,
 }) {
     const [ activePopover, setActivePopover ] = useState( null );
     const fieldRefs = useRef( {} );
 
-    const values = { width, height, minWidth, minHeight, maxWidth, maxHeight };
+    // Display widthBase in the Width field — that's what user controls
+    const values = { width: widthBase || width, height, minWidth, minHeight, maxWidth, maxHeight };
 
     const handleCommit = useCallback( ( fieldKey, newVal ) => {
-        onChange( { ...values, widthAdjustment, [fieldKey]: newVal } );
-    }, [ values, widthAdjustment, onChange ] );
+        if ( fieldKey === 'width' ) {
+            // Width field controls widthBase
+            onChange( { widthBase: newVal, width: newVal, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment } );
+        } else {
+            onChange( { widthBase, width, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment, [fieldKey]: newVal } );
+        }
+    }, [ widthBase, width, height, minWidth, minHeight, maxWidth, maxHeight, widthAdjustment, onChange ] );
 
 
     const anchor   = activePopover ? ( fieldRefs.current[ activePopover ] || null ) : null;

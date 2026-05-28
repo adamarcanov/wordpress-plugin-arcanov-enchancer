@@ -431,7 +431,7 @@ function SpacingPopover({ side, boxType, value, onCommit, onCommitAll, onClose, 
                         const minVal = boxType === 'padding' ? 0 : -Infinity;
                         if (!isNaN(v) && v >= minVal) commitVal(buildVal(roundToStep(v, currentUnit), currentUnit));
                     } }
-                    onKeyDown={ (e) => { if (e.key === 'Escape') onClose(); } }
+                    onKeyDown={ (e) => { if (e.key === 'Escape' || e.key === 'Enter') onClose(); } }
                     style={{ width: '100%', height: 30, padding: '0 6px', fontSize: 13,
                         border: `1px solid ${C.inputBorder}`, borderRadius: 2,
                         background: C.inputBg, color: C.inputColor,
@@ -553,7 +553,7 @@ function BorderPopover({ side, border, onCommit, onClose, anchor }) {
                                 }
                             }
                         } }
-                        onKeyDown={ (e) => { if (e.key === 'Escape') onClose(); } }
+                        onKeyDown={ (e) => { if (e.key === 'Escape' || e.key === 'Enter') onClose(); } }
                         style={{ width: 52, height: 26, padding: '0 4px', fontSize: 12,
                             border: `1px solid ${C.inputBorder}`, borderRadius: 2,
                             background: C.inputBg, color: C.inputColor }}
@@ -679,7 +679,7 @@ function RadiusPopover({ corner, radius, onCommit, onClose, anchor }) {
                         setInputValue(e.target.value);
                         if (!isNaN(v) && v >= 0) commit(buildVal(roundToStep(v, currentUnit), currentUnit));
                     } }
-                    onKeyDown={ (e) => { if (e.key === 'Escape') onClose(); } }
+                    onKeyDown={ (e) => { if (e.key === 'Escape' || e.key === 'Enter') onClose(); } }
                     style={{ width: '100%', height: 30, padding: '0 6px', fontSize: 13,
                         border: `1px solid ${C.inputBorder}`, borderRadius: 2,
                         background: C.inputBg, color: C.inputColor,

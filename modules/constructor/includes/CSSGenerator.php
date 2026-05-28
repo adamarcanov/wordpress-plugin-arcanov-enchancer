@@ -238,6 +238,9 @@ class CSSGenerator {
         $size = $size_json ? json_decode($size_json, true) : [];
         if (!is_array($size)) $size = [];
 
+        // Check if this breakpoint has its own size JSON (for reset values like auto/none)
+        $has_own_size = $device !== 'desktop' && !empty($attrs['size' . $suffix]);
+
         $width           = $size['width']           ?? 'auto';
         $height          = $size['height']          ?? 'auto';
         $min_width       = $size['minWidth']        ?? '0px';
@@ -246,22 +249,36 @@ class CSSGenerator {
         $max_height      = $size['maxHeight']       ?? 'none';
         $width_adj       = $size['widthAdjustment'] ?? '';
 
-        if ($width_adj === 'content') {
-            $styles['width']     = '100%';
-            $styles['max-width'] = 'var(--wp--style--global--content-size)';
-        } elseif ($width_adj === 'wide') {
-            $styles['width']     = '100%';
-            $styles['max-width'] = 'var(--wp--style--global--wide-size)';
-        } elseif ($width_adj === 'full') {
-            $styles['width']     = '100%';
-        } else {
-            if ($width && $width !== 'auto')   $styles['width']     = $width;
-            if ($max_width && $max_width !== 'none') $styles['max-width'] = $max_width;
+        if ($width === 'auto' && $has_own_size) {
+            $styles['width'] = 'auto';
+        } elseif ($width && $width !== 'auto') {
+            $adj = trim($width_adj ?? '');
+            if ($adj !== '') {
+                if (str_starts_with($adj, '+')) {
+                    $styles['width'] = "calc({$width} + " . ltrim(substr($adj, 1)) . ')';
+                } elseif (str_starts_with($adj, '-')) {
+                    $styles['width'] = "calc({$width} - " . ltrim(substr($adj, 1)) . ')';
+                } else {
+                    $styles['width'] = "calc({$width} + {$adj})";
+                }
+            } else {
+                $styles['width'] = $width;
+            }
+        }
+        if ($max_width === 'none' && $has_own_size) {
+            $styles['max-width'] = 'none';
+        } elseif ($max_width && $max_width !== 'none') {
+            $styles['max-width'] = $max_width;
         }
 
-        if ($height    && $height    !== 'auto') $styles['height']     = $height;
-        if ($min_width && $min_width !== '0px')  $styles['min-width']  = $min_width;
-        if ($min_height && $min_height !== '0px') $styles['min-height'] = $min_height;
+        if ($min_width  && $min_width  !== '0px')  $styles['min-width']  = $min_width;
+        if ($max_width  && $max_width  !== 'none' && !isset($styles['max-width'])) $styles['max-width'] = $max_width;
+        if ($height === 'auto' && $has_own_size) {
+            $styles['height'] = 'auto';
+        } elseif ($height && $height !== 'auto') {
+            $styles['height'] = $height;
+        }
+        if ($min_height && $min_height !== '0px')  $styles['min-height'] = $min_height;
         if ($max_height && $max_height !== 'none') $styles['max-height'] = $max_height;
 
         // ── Spacing (from JSON) ────────────────────────────────────────────
@@ -269,18 +286,33 @@ class CSSGenerator {
         $spacing = $spacing_json ? json_decode($spacing_json, true) : [];
         if (!is_array($spacing)) $spacing = [];
 
+        $has_own_spacing = $device !== 'desktop' && !empty($attrs['spacing' . $suffix]);
+
         $margin  = $spacing['margin']  ?? [];
         $padding = $spacing['padding'] ?? [];
 
-        if (!empty($margin['top']))    $styles['margin-top']    = $margin['top']    . ' !important';
-        if (!empty($margin['right']))  $styles['margin-right']  = $margin['right']  . ' !important';
-        if (!empty($margin['bottom'])) $styles['margin-bottom'] = $margin['bottom'] . ' !important';
-        if (!empty($margin['left']))   $styles['margin-left']   = $margin['left']   . ' !important';
+        // For own breakpoint: output value even if empty (to reset desktop)
+        // For inherited: only output non-empty values
+        $margin_sides  = ['top', 'right', 'bottom', 'left'];
+        $padding_sides = ['top', 'right', 'bottom', 'left'];
 
-        if (!empty($padding['top']))    $styles['padding-top']    = $padding['top'];
-        if (!empty($padding['right']))  $styles['padding-right']  = $padding['right'];
-        if (!empty($padding['bottom'])) $styles['padding-bottom'] = $padding['bottom'];
-        if (!empty($padding['left']))   $styles['padding-left']   = $padding['left'];
+        foreach ($margin_sides as $side) {
+            $val = $margin[$side] ?? '';
+            if ($val !== '') {
+                $styles["margin-{$side}"] = $val . ' !important';
+            } elseif ($has_own_spacing) {
+                $styles["margin-{$side}"] = 'unset';
+            }
+        }
+
+        foreach ($padding_sides as $side) {
+            $val = $padding[$side] ?? '';
+            if ($val !== '') {
+                $styles["padding-{$side}"] = $val;
+            } elseif ($has_own_spacing) {
+                $styles["padding-{$side}"] = '0';
+            }
+        }
         
         // Background
         $this->build_background_styles($styles, $getValue);

@@ -79,6 +79,7 @@ import { BREAKPOINT_MAX_WIDTH } from './breakpoints';
 // ---------------------------------------------------------------------------
 
 const SIZE_DEFAULT = {
+    widthBase: '',
     width: 'auto', height: 'auto',
     minWidth: '0px', minHeight: '0px',
     maxWidth: 'none', maxHeight: 'none',
@@ -224,10 +225,17 @@ function Edit({ attributes, setAttributes, clientId }) {
     const handleSizeChange = useCallback( ( vals ) => {
         setAttributes( { [ sizeKey ]: stringify( vals ) } );
 
-        // Propagate margin changes to gap analysis
+        // If widthBase changed, trigger gap analysis on parent
+        const prevBase = sizeData.widthBase;
+        if ( vals.widthBase !== prevBase ) {
+            handleAttributeChange( 'widthBase', vals.widthBase );
+            return;
+        }
+
+        // For margin-related changes propagate gap
         const parents = wp.data.select( 'core/block-editor' ).getBlockParents( clientId );
         if ( parents.length > 0 ) triggerGapAnalysis( parents[ parents.length - 1 ], deviceType, 150 );
-    }, [ sizeKey, clientId, deviceType, setAttributes ] );
+    }, [ sizeKey, sizeData, clientId, deviceType, setAttributes, handleAttributeChange ] );
 
     // ── Spacing (parsed from JSON) ──────────────────────────────────────────
 
@@ -286,7 +294,9 @@ function Edit({ attributes, setAttributes, clientId }) {
 
         // Size
         const sz = sizeData;
-        if ( sz.width     && sz.width     !== 'auto' ) css.push( `width: ${ sz.width };` );
+        if ( sz.width && sz.width !== 'auto' ) {
+            css.push( `width: ${ sz.width };` );
+        }
         if ( sz.minWidth  && sz.minWidth  !== '0px'  ) css.push( `min-width: ${ sz.minWidth };` );
         if ( sz.maxWidth  && sz.maxWidth  !== 'none' ) css.push( `max-width: ${ sz.maxWidth } !important;` );
         if ( sz.height    && sz.height    !== 'auto' ) css.push( `height: ${ sz.height };` );
@@ -464,6 +474,7 @@ function Edit({ attributes, setAttributes, clientId }) {
                 {/* Wymiary */}
                 <PanelBody title={ __( 'Sizing', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
                     <SizeControl
+                        widthBase={ sizeData.widthBase }
                         width={ sizeData.width }
                         height={ sizeData.height }
                         minWidth={ sizeData.minWidth }
