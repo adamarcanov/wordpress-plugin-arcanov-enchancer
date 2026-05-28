@@ -327,8 +327,9 @@ export default function PositionControl({
                             fieldRef={ ( el ) => { if ( el ) fieldRefs.current.zIndex = el; } }
                             options={{
                                 type: 'integer',
-                                showNone: true,
+                                showNone: false,
                                 showAuto: false,
+                                showReset: true,
                                 flex: true,
                             }}
                         />
@@ -348,9 +349,9 @@ export default function PositionControl({
                     onCommit={ ( val ) => {
                         if ( activePopover === 'zIndex' ) {
                             const parsed = parseInt( val, 10 );
-                            commit( 'zIndex', isNaN( parsed ) ? false : parsed );
+                            handleCommit( 'zIndex', isNaN( parsed ) ? false : parsed );
                         } else {
-                            commit( activePopover, val );
+                            handleCommit( activePopover, val );
                         }
                     } }
                     onClose={ () => setActivePopover( null ) }
@@ -358,8 +359,9 @@ export default function PositionControl({
                     options={{
                         type: activePopover === 'zIndex' ? 'integer' : 'css',
                         units: POSITION_UNITS,
-                        showNone: true,
+                        showNone: activePopover === 'zIndex' ? false : true,
                         showAuto: activePopover !== 'zIndex' && activePopover !== 'translateX' && activePopover !== 'translateY',
+                        showReset: activePopover === 'zIndex' ? true : false,
                         popoverTitle: FIELD_LABELS[ activePopover ] || activePopover,
                     }}
                 />
