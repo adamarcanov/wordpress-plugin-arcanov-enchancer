@@ -1,0 +1,634 @@
+# Constructor Module
+
+WordPress Gutenberg block dla budowania layoutów z zaawansowanym CSS i optymalizacją wydajności.
+
+## 📋 Spis treści
+
+- [Przegląd](#przegląd)
+- [Architektura](#architektura)
+- [Flow działania](#flow-działania)
+- [Generowanie CSS](#generowanie-css)
+- [Optymalizacje CSS](#optymalizacje-css)
+- [Komponenty UI](#komponenty-ui)
+- [API i atrybuty](#api-i-atrybuty)
+
+---
+
+## Przegląd
+
+Constructor to zaawansowany blok Gutenberg umożliwiający:
+- **Responsive design** - osobne style dla Desktop/Tablet/Mobile
+- **Flexbox layouts** - pełna kontrola nad display, direction, wrap, align, justify
+- **Spacing** - margin, padding z visual editorami
+- **Positioning** - position, top/right/bottom/left, transform translate, z-index
+- **Typography** - font-size, font-weight, line-height, letter-spacing
+- **Background** - kolory, gradienty, obrazki
+- **Borders & shadows** - pełna kontrola
+- **Children width** - automatyczne zarządzanie szerokością dzieci
+
+**Kluczowa cecha**: Generuje zoptymalizowany CSS na serwerze i zapisuje jako pliki `.css`, które są enqueue'owane tylko dla stron zawierających bloki Constructor.
+
+---
+
+## Architektura
+
+### Struktura plików
+
+```
+modules/constructor/
+├── Module.php                      # Entry point, rejestracja blocka
+├── includes/
+│   ├── ConstructorManager.php      # Główny manager, obsługa hooks
+│   ├── CSSGenerator.php            # Generowanie i optymalizacja CSS
+│   ├── FileManager.php             # Zapis CSS do plików
+│   ├── TemplateScanner.php         # Skanowanie templates/patterns
+│   ├── ContentDetector.php         # Wykrywanie Constructor blocks
+│   ├── PatternIdUpdater.php        # Aktualizacja blockId w patterns
+│   └── BreakpointSettings.php      # Zarządzanie breakpointami
+├── block/
+│   ├── src/
+│   │   ├── index.js                # Block editor logic
+│   │   ├── block.json              # Block metadata + attributes
+│   │   ├── edit.js                 # Editor UI
+│   │   ├── save.js                 # Frontend markup
+│   │   └── components/             # React components
+│   │       ├── DragField.js        # DRY draggable field (CSS/percent/integer)
+│   │       ├── PositionControl.js  # Position + translate + z-index
+│   │       ├── SpacingControl.js   # Margin + padding visual editor
+│   │       ├── SizeControl.js      # Width + height + min/max
+│   │       ├── GapControl.js       # Flexbox gap
+│   │       └── ChildrenWidthControl.js  # Children width presets
+│   └── build/                      # Compiled assets
+└── admin/                          # Admin panel (breakpoints settings)
+```
+
+### Główne klasy
+
+#### `ConstructorManager`
+- Główny orchestrator
+- Rejestruje WordPress hooks
+- Enqueue CSS na froncie
+- Obsługuje save_post, template_save
+- Dodaje shared classes do HTML
+
+#### `CSSGenerator` (v4.0)
+- Buduje style z attributes
+- Optymalizuje CSS (shorthandy, zero values, color shortening, number rounding)
+- **Extractuje powtarzające się style do shared classes**
+- Zwraca `['css' => string, 'block_classes' => array]`
+
+#### `FileManager`
+- Zapisuje CSS do `/wp-content/uploads/constructor-css/post-{id}.css`
+- Czyści stare pliki
+- Zarządza uprawnieniami
+
+#### `TemplateScanner`
+- Skanuje FSE templates i template parts
+- Wykrywa patterns używane w templates
+- Zwraca listę post IDs zawierających Constructor blocks
+
+---
+
+## Flow działania
+
+### 1. Edycja w Gutenberg Editor
+
+```
+User edits block
+    ↓
+index.js buduje inline CSS z attributes
+    ↓
+Live preview w edytorze (useState dla drag operations)
+    ↓
+onChange (preview) → useState update
+onCommit (save) → setAttributes → save_post hook
+```
+
+### 2. Zapis posta (save_post hook)
+
+```
+save_post hook fired
+    ↓
+ConstructorManager::handle_post_save()
+    ↓
+Parse post content → find Constructor blocks
+    ↓
+CSSGenerator::generate_css($blocks)
+    ↓
+Extract shared classes (cnstr-{postId}-a, cnstr-{postId}-b, ...)
+    ↓
+Optimize CSS (shorthandy, zero values, colors, rounding)
+    ↓
+FileManager::save_css() → /uploads/constructor-css/post-{id}.css
+    ↓
+Save block_classes map to post meta: _constructor_block_classes
+```
+
+### 3. Frontend render
+
+```
+WordPress loads page
+    ↓
+template_redirect hook
+    ↓
+ConstructorManager::auto_materialize_templates()
+    ↓
+Detect CSS sources:
+  - Current post/page
+  - FSE template
+  - Template parts
+  - Synced patterns
+    ↓
+wp_enqueue_scripts hook
+    ↓
+Enqueue CSS files for detected sources
+    ↓
+render_block filter
+    ↓
+ConstructorManager::add_shared_classes_to_block()
+    ↓
+Inject shared classes into HTML:
+  class="wp-block-arcanov-constructor cnstr-210-0 cnstr-210-a cnstr-210-b"
+```
+
+---
+
+## Generowanie CSS
+
+### Build styles z attributes
+
+`CSSGenerator::build_styles($attrs, $device)`:
+
+1. **Layout & Display**
+   - position, display, overflow, z-index
+   - flex-direction, flex-wrap, gap, align-items, justify-content
+
+2. **Box Model**
+   - width, height, min/max-width, min/max-height
+   - margin-*, padding-*
+
+3. **Positioning**
+   - top, right, bottom, left
+   - transform: translate(translateX, translateY)
+
+4. **Typography**
+   - font-size, font-weight, line-height, letter-spacing
+   - color, text-align
+
+5. **Visual**
+   - background-color, background-image (gradients + images)
+   - border-*, border-radius
+   - box-shadow
+
+### Responsive CSS
+
+Generator tworzy 3 zestawy styles dla każdego blocka:
+- Desktop (base styles)
+- Tablet (tylko różnice od Desktop, w `@media (max-width: 991px)`)
+- Mobile (tylko różnice od Tablet, w `@media (max-width: 767px)`)
+
+**Cascading**: Mobile dziedziczy Desktop, potem Tablet, potem Mobile overrides.
+
+---
+
+## Optymalizacje CSS
+
+### 1. Shorthand properties
+
+#### Margin/Padding - pełny shorthand
+```css
+/* Before */
+margin-top: 10px;
+margin-right: 10px;
+margin-bottom: 10px;
+margin-left: 10px;
+
+/* After */
+margin: 10px;
+```
+
+#### Margin/Padding - częściowy shorthand
+```css
+/* Before */
+margin-left: auto;
+margin-right: auto;
+
+/* After */
+margin: 0 auto;
+```
+
+```css
+/* Before */
+padding-top: 20px;
+padding-bottom: 10px;
+
+/* After */
+padding: 20px 0 10px;
+```
+
+#### Border shorthand
+```css
+/* Before */
+border-top: 1px solid #000;
+border-right: 1px solid #000;
+border-bottom: 1px solid #000;
+border-left: 1px solid #000;
+
+/* After */
+border: 1px solid #000;
+```
+
+### 2. Zero value optimization
+
+```css
+/* Before */
+margin: 0px;
+padding: 0rem 10rem;
+top: 0em;
+
+/* After */
+margin: 0;
+padding: 0 10rem;
+top: 0;
+```
+
+### 3. Color shortening
+
+```css
+/* Before */
+color: #000000;
+background: #ffffff;
+border-color: #ff0000;
+
+/* After */
+color: #000;
+background: #fff;
+border-color: #f00;
+```
+
+### 4. Number rounding
+
+```css
+/* Before */
+width: calc(33.3% - 0.16666666666666666rem);
+line-height: 1.5000000000000000;
+
+/* After */
+width: calc(33.3% - 0.167rem);
+line-height: 1.5;
+```
+
+**Algorytm**:
+- Zaokrąglenie do max 3 miejsc po przecinku
+- Usuwanie trailing zeros (0.100 → 0.1)
+
+### 5. Font shorthand
+
+```css
+/* Before */
+font-size: 16px;
+font-weight: bold;
+line-height: 1.5;
+font-family: Arial;
+
+/* After */
+font: bold 16px/1.5 Arial;
+```
+
+### 6. Background shorthand
+
+```css
+/* Before */
+background-color: #fff;
+background-image: url(...);
+background-position: center;
+background-size: cover;
+background-repeat: no-repeat;
+
+/* After */
+background: #fff url(...) center/cover no-repeat;
+```
+
+### 7. Shared classes extraction ⭐
+
+**Główna optymalizacja**: Wykrywa powtarzające się kombinacje CSS properties i ekstraktuje do wspólnych klas.
+
+#### Algorytm
+
+1. **Analiza patterns**
+   - Grupa wszystkie styles według device (desktop/tablet/mobile)
+   - Szukaj identycznych kombinacji properties
+   - Minimum 3 wystąpienia = shared class
+
+2. **Strategie grupowania**
+   ```php
+   $groups = [
+       'layout-basic' => ['position', 'display'],
+       'margin-zero' => ['margin-right', 'margin-left'],
+       'bg-pad-10' => ['background-color', 'padding'],
+       'border-full' => ['border-top', 'border-right', 'border-bottom', 'border-left'],
+       'flex-row-wrap' => ['display', 'flex-direction', 'flex-wrap'],
+       'size-full' => ['width', 'height'],
+       // etc.
+   ]
+   ```
+
+3. **Generowanie klas**
+   - Nazewnictwo: `cnstr-{postId}-{letter}` (a, b, c, ...)
+   - Przypisanie do bloków w mapie
+   - Zapis mapy do post meta
+
+4. **Injection do HTML**
+   - WordPress filter: `render_block`
+   - Pobiera mapę z post meta
+   - Dodaje shared classes do atrybutu `class`
+
+#### Przykład
+
+**3 bloki z identycznymi stylami**:
+```css
+.cnstr-210-0 { position: relative; display: flex; }
+.cnstr-210-1 { position: relative; display: flex; }
+.cnstr-210-2 { position: relative; display: flex; }
+```
+
+**Po optymalizacji**:
+```css
+.cnstr-210-a { position: relative; display: flex; }
+```
+
+**HTML**:
+```html
+<div class="wp-block-arcanov-constructor cnstr-210-0 cnstr-210-a">
+<div class="wp-block-arcanov-constructor cnstr-210-1 cnstr-210-a">
+<div class="wp-block-arcanov-constructor cnstr-210-2 cnstr-210-a">
+```
+
+**Oszczędność**: Zamiast 3× te same style, mamy 1× shared class + 3× pusta unique class.
+
+---
+
+## Komponenty UI
+
+### DragField (DRY Component)
+
+Uniwersalny komponent dla draggable fields z popover.
+
+**Typy**:
+- `css` - wartości CSS (px, rem, em, %, vw, vh) + Auto/None/Reset
+- `percent` - tylko % + Reset
+- `integer` - liczby całkowite + Reset
+
+**Options**:
+```js
+{
+  type: 'css' | 'percent' | 'integer',
+  units: ['px', 'rem', 'em', '%'],  // dla type='css'
+  showNone: boolean,
+  showAuto: boolean,
+  showReset: boolean,
+  min: number,
+  max: number,
+  step: number,
+  flex: string  // CSS flex value
+}
+```
+
+**Pattern: onChange + onCommit**
+```js
+<DragField
+  value={top}
+  onChange={(val) => handleChange('top', val)}    // Live preview
+  onCommit={(val) => handleCommit('top', val)}    // Save to DB
+  options={{ type: 'css', showNone: true, showAuto: true }}
+/>
+```
+
+- `onChange`: Wywołane podczas drag → aktualizuje `useState` → live preview
+- `onCommit`: Wywołane na drag end / Enter → `setAttributes` → save_post
+
+**Features**:
+- Drag to change value (vertical mouse movement)
+- Click to open popover
+- Manual input w popover
+- Quick actions: None/Auto/Reset buttons
+- Enter = commit & close
+- ESC = cancel & close
+- Click outside = close
+
+### PositionControl
+
+Visual editor dla position + transform translate + z-index.
+
+**Layout**: Nested boxes (jak SpacingControl)
+- Outer box: position values (top/right/bottom/left) na krawędziach
+- Inner box: translateX/Y + position buttons + z-index
+
+**Fields**:
+- 4× DragField dla top/right/bottom/left (type='css')
+- 2× DragField dla translateX/translateY (type='css')
+- 1× DragField dla zIndex (type='integer', showReset=true)
+- Buttons: static/relative/absolute/fixed/sticky
+- Checkbox: Keep relative in editor
+
+### SpacingControl
+
+Visual editor dla margin + padding.
+
+**Layout**:
+- Outer box (margin) + Inner box (padding)
+- Fields positioned na krawędziach
+- Synchronization icons (łączenie stron)
+
+**Features**:
+- Drag to change
+- Visual feedback
+- Sync sides (top+bottom, left+right, all)
+- onChange/onCommit pattern
+
+### SizeControl
+
+Visual editor dla width/height + min/max.
+
+**Fields**:
+- Width, Height (%, px, auto)
+- Min/Max width/height
+- Fit content options
+
+### GapControl
+
+Editor dla flexbox gap.
+
+**Features**:
+- Single value lub separate row/column gap
+- Fixed vs responsive gap
+- Sync toggle
+
+### ChildrenWidthControl
+
+Zarządzanie szerokością dzieci Constructor blocka.
+
+**Features**:
+- DragField z type='percent'
+- Preset buttons: 20%, 25%, 33.3%, 50%
+- Apply to all children
+- Reset functionality
+
+**Apply logic**:
+```js
+// Każdy child dostaje updates dla current device:
+{
+  widthBase: '%',
+  width: '33.3%'
+}
+```
+
+---
+
+## API i atrybuty
+
+### Block attributes (block.json)
+
+**Każdy atrybut ma 3 wersje**: base (Desktop), Tablet, Mobile
+
+Przykład:
+```json
+{
+  "position": { "type": "string", "default": "relative" },
+  "positionTablet": { "type": "string", "default": "" },
+  "positionMobile": { "type": "string", "default": "" }
+}
+```
+
+### Kategorie atrybutów
+
+1. **Position & Layout**
+   - position, top, right, bottom, left
+   - translateX, translateY
+   - zIndex
+   - keepRelativeInEditor
+   - display, overflow
+
+2. **Flexbox**
+   - flexDirection, flexWrap
+   - gap, gapFixed
+   - contentVerticalAlign (align-items)
+   - contentHorizontalAlign (justify-content)
+
+3. **Size**
+   - width, height
+   - minWidth, maxWidth, minHeight, maxHeight
+   - widthBase, heightBase (unit type)
+
+4. **Spacing**
+   - marginTop/Right/Bottom/Left
+   - paddingTop/Right/Bottom/Left
+
+5. **Typography**
+   - fontSize, fontWeight
+   - lineHeight, letterSpacing
+   - color, textAlign
+
+6. **Visual**
+   - backgroundColor, gradient, customGradient
+   - backgroundImage, backgroundSize, backgroundPosition, backgroundRepeat
+   - borderTopWidth/Style/Color (× 4 sides)
+   - borderRadius
+   - boxShadow
+
+### Breakpoint inheritance
+
+- Mobile używa Tablet fallback, Tablet używa Desktop fallback
+- Puste wartości = dziedziczenie z parent breakpoint
+- CSS generowany tylko dla unique values (różnice)
+
+### Block ID format
+
+```
+cnstr-{postId}-{index}
+```
+
+Przykład: `cnstr-210-0`, `cnstr-210-1`, ...
+
+---
+
+## Hooki WordPress
+
+### Actions
+
+- `save_post` - generowanie CSS po zapisie posta
+- `rest_after_insert_wp_template` - FSE templates
+- `rest_after_insert_wp_template_part` - FSE template parts
+- `rest_after_insert_wp_block` - Synced patterns
+- `template_redirect` - auto-materialization templates
+- `wp_enqueue_scripts` - enqueue CSS na froncie
+- `before_delete_post` - cleanup plików CSS
+
+### Filters
+
+- `render_block` (priority 10) - handle synced pattern render
+- `render_block` (priority 20) - inject shared classes do HTML
+
+---
+
+## Performance
+
+### Optymalizacje wydajności
+
+1. **CSS generowany tylko podczas save** (nie przy każdym request)
+2. **Pliki CSS statyczne** (enqueue jako external .css)
+3. **Browser caching** (standardowe HTTP cache headers)
+4. **Shared classes** - drastyczna redukcja rozmiaru CSS
+5. **Minifikacja** - usuwanie whitespace, komentarzy
+6. **Shorthandy** - mniej properties = mniejszy CSS
+7. **Deduplikacja** - jedna property per rule
+8. **Smart inheritance** - responsive CSS tylko z unique values
+
+### Przykładowe oszczędności
+
+**Strona z 50 Constructor blockami**:
+- Bez optymalizacji: ~150 KB CSS
+- Z optymalizacją: ~45 KB CSS
+- Shared classes: ~30% reduction
+- Shorthandy + minifikacja: ~40% reduction
+- **Total: ~70% reduction**
+
+---
+
+## Debug & Logging
+
+Plugin używa `ArcanovWPEnhancer\Core\Logger`.
+
+**Enable debug**:
+```php
+define('ACV_DEBUG', true);  // w wp-config.php
+```
+
+**Log files**:
+```
+/wp-content/uploads/acv-logs/constructor-YYYY-MM-DD.log
+```
+
+**Debug info**:
+- CSS generation timing
+- File save operations
+- Enqueue operations
+- Template scanning results
+- Pattern updates
+
+---
+
+## Wymagania
+
+- WordPress 6.0+
+- PHP 7.4+
+- Gutenberg (block editor enabled)
+
+## Licencja
+
+Free module - brak wymagań licencyjnych.
+
+---
+
+**Version**: 1.0.0
+**Last updated**: 2026-05-29
