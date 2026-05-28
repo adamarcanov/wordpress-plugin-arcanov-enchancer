@@ -9,12 +9,11 @@
         "build:core": "webpack --env entry=./src/js/admin.js --env output=core-admin",
         "build:constructor:admin": "webpack --env entry=./modules/constructor/assets/js/admin.js --env output=constructor-admin",
         "build:constructor:block": "npm run build --workspace=modules/constructor/block",
-        
+        "start": "npm run watch:core & npm run watch:constructor:admin & npm run watch:constructor:block",
         "watch": "npm run watch:core & npm run watch:constructor:admin",
         "watch:core": "webpack --watch --env entry=./src/js/admin.js --env output=core-admin",
         "watch:constructor:admin": "webpack --watch --env entry=./modules/constructor/assets/js/admin.js --env output=constructor-admin",
         "watch:constructor:block": "npm run start --workspace=modules/constructor/block",
-        
         "make-pot": "wp i18n make-pot . languages/arcanov-wp-enhancer.pot --exclude=node_modules,build,modules/constructor/block/node_modules,modules/constructor/block/build,docs"
     },
     "devDependencies": {

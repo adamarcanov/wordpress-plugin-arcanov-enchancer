@@ -1,0 +1,62 @@
+.wp-block-arcanov-constructor {
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+
+    > * {
+        margin-top: 0; // overwrite default WP block styles
+        margin-bottom: 0; // overwrite default WP block styles
+    }
+
+    &.has-font-size {
+        *:not(.wp-block-arcanov-constructor) {
+            font-size: inherit;
+        }
+    }
+    &.has-font-weight {
+        *:not(.wp-block-arcanov-constructor) {
+            font-weight: inherit;
+        }
+    }
+
+    // NEW to implement
+    &.has-alignment {
+        *:not(.wp-block-arcanov-constructor) {
+            text-align: inherit;
+        }
+    }
+
+    // NEW to implement
+    &.has-font-family {
+        *:not(.wp-block-arcanov-constructor) {
+            font-family: inherit;
+        }
+    }
+
+    // had to return them in output_breakpoint_css_vars() in arcanov-wp-enchancer.php cuz css variables are not working in media queries
+    // @media screen and (max-width: 1024px) {
+    //     &.has-font-size-tablet {
+    //         * {
+    //             font-size: inherit;
+    //         }
+    //     }
+    //     &.has-font-weight-tablet {
+    //         * {
+    //             font-weight: inherit;
+    //         }
+    //     }
+    // }
+
+    // @media screen and (max-width: 700px) {
+    //     &.has-font-size-mobile {
+    //         * {
+    //             font-size: inherit;
+    //         }
+    //     }
+    //     &.has-font-weight-mobile {
+    //         * {
+    //             font-weight: inherit;
+    //         }
+    //     }
+    // }
+}

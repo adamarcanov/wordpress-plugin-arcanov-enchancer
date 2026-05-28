@@ -81,7 +81,9 @@ import {
 } from './wrap-unwrap';
 
 import metadata from './block.json';
+
 import './style.scss';
+import './admin.scss';
 
 function getBreakpoints() {
     // Check if breakpoint settings were passed from PHP

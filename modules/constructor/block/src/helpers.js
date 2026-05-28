@@ -55,6 +55,10 @@ export function useDeviceType() {
         const style = document.createElement('style');
         style.id = 'device-simulator-css';
         style.textContent = `
+            .editor-styles-wrapper .is-root-container {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
             .editor-styles-wrapper .is-root-container > * {
                 margin-block-start: 0;
             }
