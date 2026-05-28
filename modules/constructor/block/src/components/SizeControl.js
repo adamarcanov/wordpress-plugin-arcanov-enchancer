@@ -154,13 +154,8 @@ function SizeField({ value, fieldKey, onChange, onCommit, onClick, isActive }) {
                      : isZero ? C.valueZero
                      : C.valueActive,
             }}>
-                { numDisp }
+                { numDisp } { unitDisp && ( <span style={{ fontSize: 9, color: C.labelMuted, lineHeight: 1, marginTop: 1 }}>{ unitDisp }</span> ) }
             </span>
-            { unitDisp && (
-                <span style={{ fontSize: 8, color: C.labelMuted, lineHeight: 1, marginTop: 1 }}>
-                    { unitDisp }
-                </span>
-            ) }
         </div>
     );
 }
@@ -267,7 +262,7 @@ function SizeRow({ label, fieldKey, value, hasAuto, hasNone, activePopover, onOp
             <div
                 ref={ ( el ) => { if ( el ) fieldRefs.current[ fieldKey ] = el; } }
                 style={{
-                    flex: 1, display: 'flex', alignItems: 'center',
+                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     background: C.bg, borderRadius: 2,
                     border: `1px solid ${ C.accent }22`,
                     padding: '2px 4px', cursor: 'pointer',
