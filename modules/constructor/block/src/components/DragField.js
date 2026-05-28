@@ -29,7 +29,7 @@
  */
 
 import { __ } from '@wordpress/i18n';
-import { useState, useRef } from '@wordpress/element';
+import { useState, useRef, useEffect } from '@wordpress/element';
 import { Popover, Button } from '@wordpress/components';
 
 const DEFAULT_UNITS = ['px', 'rem', 'em', '%', 'vh', 'vw'];
@@ -248,6 +248,19 @@ export function FieldPopover({
     const opts = { ...DEFAULT_OPTIONS, ...options };
     const { num, unit: initUnit } = parseVal( value, opts.type );
     const [ currentUnit, setCurrentUnit ] = useState( initUnit || ( opts.type === 'percent' ? '%' : 'px' ) );
+    const [ inputValue, setInputValue ] = useState( opts.type === 'integer' ? ( value || '' ) : ( num || '' ) );
+
+    // Update input when external value changes (e.g., from None/Auto/Reset buttons)
+    const prevValue = useRef( value );
+    if ( prevValue.current !== value ) {
+        prevValue.current = value;
+        const parsed = parseVal( value, opts.type );
+        if ( opts.type === 'integer' ) {
+            setInputValue( value || '' );
+        } else {
+            setInputValue( parsed.num || '' );
+        }
+    }
 
     const convertToUnit = ( fromNum, fromUnit, toUnit ) => {
         if ( fromUnit === toUnit ) return fromNum;
@@ -258,8 +271,9 @@ export function FieldPopover({
     };
 
     const handleUnitChange = ( newUnit ) => {
-        const converted = convertToUnit( num, currentUnit, newUnit );
+        const converted = convertToUnit( parseFloat( inputValue ) || 0, currentUnit, newUnit );
         setCurrentUnit( newUnit );
+        setInputValue( converted );
         const newVal = buildVal( converted, newUnit, opts.type );
         onCommit( newVal );
     };
@@ -286,21 +300,21 @@ export function FieldPopover({
                     <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
                         { opts.showNone && (
                             <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
-                                onClick={ () => { handleInputChange( '' ); handleClose(); } }
+                                onClick={ () => handleInputChange( '' ) }
                                 style={{ flex: 1, justifyContent: 'center' }}>
                                 { __( 'None', 'arcanov-wp-enhancer' ) }
                             </Button>
                         ) }
                         { opts.showAuto && (
                             <Button isSmall variant={ value === 'auto' ? 'primary' : 'secondary' }
-                                onClick={ () => { handleInputChange( 'auto' ); handleClose(); } }
+                                onClick={ () => handleInputChange( 'auto' ) }
                                 style={{ flex: 1, justifyContent: 'center' }}>
                                 { __( 'Auto', 'arcanov-wp-enhancer' ) }
                             </Button>
                         ) }
                         { opts.showReset && (
                             <Button isSmall variant="secondary"
-                                onClick={ () => { handleInputChange( '' ); handleClose(); } }
+                                onClick={ () => handleInputChange( '' ) }
                                 style={{ flex: 1, justifyContent: 'center' }}>
                                 { __( 'Reset', 'arcanov-wp-enhancer' ) }
                             </Button>
@@ -314,9 +328,10 @@ export function FieldPopover({
                     min={ opts.min }
                     max={ opts.max }
                     step={ opts.type === 'integer' ? 1 : ( opts.step || unitStep( currentUnit ) ) }
-                    defaultValue={ opts.type === 'integer' ? value : num }
+                    value={ inputValue }
                     autoFocus
                     onChange={ ( e ) => {
+                        setInputValue( e.target.value );
                         if ( opts.type === 'integer' ) {
                             const v = parseInt( e.target.value, 10 );
                             if ( ! isNaN( v ) ) handleInputChange( String( v ) );

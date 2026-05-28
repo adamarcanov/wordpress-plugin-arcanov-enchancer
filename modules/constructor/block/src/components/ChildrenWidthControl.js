@@ -13,9 +13,9 @@
 
 import { __ } from '@wordpress/i18n';
 import { useState, useCallback, useRef } from '@wordpress/element';
-import { Button, Popover } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import DragField from './DragField';
+import DragField, { FieldPopover } from './DragField';
 
 const PRESETS = [
     { label: '20%',   value: '20' },
@@ -26,9 +26,6 @@ const PRESETS = [
 
 const C = {
     labelMuted:  'var(--wp-admin-gray-700, #757575)',
-    inputBg:     'var(--wp-components-color-background, #ffffff)',
-    inputBorder: 'var(--wp-admin-gray-400, #949494)',
-    inputColor:  'var(--wp-components-color-foreground, currentColor)',
 };
 
 function parseGapValue( gap ) {
@@ -89,91 +86,6 @@ function buildSizeUpdate( attributes, deviceType, updates ) {
 }
 
 // ---------------------------------------------------------------------------
-// PercentPopover - Custom popover with presets
-// ---------------------------------------------------------------------------
-
-function PercentPopover({ value, onCommit, onClose, anchor, presets }) {
-    const num = parsePercentValue( value );
-    const [ inputValue, setInputValue ] = useState( num || '' );
-
-    const handleCommit = ( val ) => {
-        const parsed = parseFloat( val );
-        if ( ! isNaN( parsed ) && parsed > 0 && parsed <= 100 ) {
-            const rounded = Math.round( parsed * 10 ) / 10;
-            onCommit( `${ rounded }%` );
-        }
-    };
-
-    return (
-        <Popover anchor={ anchor } placement="bottom-start" onClose={ onClose } focusOnMount={ false }>
-            <div style={{ padding: '10px 12px', minWidth: 180 }}>
-                <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: C.inputColor }}>
-                    { __( 'Children Width', 'arcanov-wp-enhancer' ) }
-                </p>
-
-                {/* Presets */}
-                <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-                    { presets.map( ( preset ) => (
-                        <Button
-                            key={ preset.value }
-                            isSmall
-                            variant={ parseFloat( preset.value ) === num ? 'primary' : 'secondary' }
-                            onClick={ () => {
-                                handleCommit( preset.value );
-                                setInputValue( preset.value );
-                            } }
-                            style={{ flex: 1, justifyContent: 'center', fontSize: 10, minWidth: 'unset' }}
-                        >
-                            { preset.label }
-                        </Button>
-                    ) ) }
-                </div>
-
-                {/* Input */}
-                <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                    <input
-                        type="number"
-                        min={ 1 }
-                        max={ 100 }
-                        step={ 0.1 }
-                        value={ inputValue }
-                        placeholder="%"
-                        autoFocus
-                        onChange={ ( e ) => setInputValue( e.target.value ) }
-                        onKeyDown={ ( e ) => {
-                            if ( e.key === 'Escape' ) {
-                                onClose();
-                            } else if ( e.key === 'Enter' ) {
-                                handleCommit( inputValue );
-                            }
-                        } }
-                        style={{
-                            flex: 1, height: 30, padding: '0 6px', fontSize: 13,
-                            border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
-                            background: C.inputBg, color: C.inputColor,
-                            boxSizing: 'border-box',
-                        }}
-                    />
-                    <span style={{ fontSize: 12, color: C.labelMuted, minWidth: 12 }}>%</span>
-                </div>
-
-                <Button
-                    isSmall
-                    variant="primary"
-                    onClick={ () => {
-                        handleCommit( inputValue );
-                        onClose();
-                    } }
-                    style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}
-                >
-                    { __( 'Apply', 'arcanov-wp-enhancer' ) }
-                </Button>
-            </div>
-        </Popover>
-    );
-}
-
-// ---------------------------------------------------------------------------
 // ChildrenWidthControl
 // ---------------------------------------------------------------------------
 
@@ -194,11 +106,27 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
     const count = constructorChildren.length;
 
     const applyWidth = useCallback( ( pct ) => {
+        if ( count === 0 ) return;
+
+        const { updateBlockAttributes } = wp.data.dispatch( 'core/block-editor' );
+
+        // Handle reset (empty value)
+        if ( ! pct || pct === '' ) {
+            constructorChildren.forEach( child => {
+                const updates = buildSizeUpdate( child.attributes, deviceType, {
+                    widthBase: '',
+                    width: 'auto',
+                } );
+                updateBlockAttributes( child.clientId, updates );
+            } );
+            return;
+        }
+
+        // Handle normal width value
         const num = parsePercentValue( pct );
-        if ( ! num || isNaN( num ) || count === 0 ) return;
+        if ( ! num || isNaN( num ) ) return;
 
         const finalWidth = computeWidth( num, count, gap, gapFixed );
-        const { updateBlockAttributes } = wp.data.dispatch( 'core/block-editor' );
 
         constructorChildren.forEach( child => {
             const updates = buildSizeUpdate( child.attributes, deviceType, {
@@ -230,6 +158,7 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
                     value={ currentBase || '' }
                     fieldKey="childrenWidth"
                     onChange={ applyWidth }
+                    onCommit={ applyWidth }
                     activePopover={ activePopover }
                     onOpenPopover={ ( key ) => setActivePopover( key ) }
                     fieldRef={ ( el ) => { if ( el ) fieldRef.current = el; } }
@@ -237,12 +166,33 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
                         type: 'percent',
                         showNone: false,
                         showAuto: false,
+                        showReset: true,
                         min: 1,
                         max: 100,
                         step: 0.5,
                         flex: true,
+                        popoverTitle: __( 'Children Width', 'arcanov-wp-enhancer' ),
                     }}
                 />
+            </div>
+
+            {/* Preset buttons */}
+            <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+                { PRESETS.map( ( preset ) => {
+                    const currentNum = parsePercentValue( currentBase );
+                    const presetNum = parseFloat( preset.value );
+                    return (
+                        <Button
+                            key={ preset.value }
+                            isSmall
+                            variant={ Math.abs( currentNum - presetNum ) < 0.01 ? 'primary' : 'secondary' }
+                            onClick={ () => applyWidth( `${ preset.value }%` ) }
+                            style={{ flex: 1, justifyContent: 'center', fontSize: 11, minWidth: 'unset' }}
+                        >
+                            { preset.label }
+                        </Button>
+                    );
+                } ) }
             </div>
 
             <div style={{ fontSize: 10, color: C.labelMuted }}>
@@ -253,16 +203,24 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
                 { gap && ` · gap: ${ gap }` }
             </div>
 
-            {/* Popover with presets */}
+            {/* Popover - standard FieldPopover */}
             { activePopover === 'childrenWidth' && fieldRef.current && (
-                <PercentPopover
+                <FieldPopover
+                    fieldKey="childrenWidth"
                     value={ currentBase || '' }
-                    onCommit={ ( val ) => {
-                        applyWidth( val );
-                    } }
+                    onCommit={ applyWidth }
                     onClose={ () => setActivePopover( null ) }
                     anchor={ fieldRef.current }
-                    presets={ PRESETS }
+                    options={{
+                        type: 'percent',
+                        showNone: false,
+                        showAuto: false,
+                        showReset: true,
+                        min: 1,
+                        max: 100,
+                        step: 0.1,
+                        popoverTitle: __( 'Children Width', 'arcanov-wp-enhancer' ),
+                    }}
                 />
             ) }
         </div>
