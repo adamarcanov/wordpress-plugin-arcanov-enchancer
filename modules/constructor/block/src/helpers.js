@@ -63,21 +63,21 @@ export function useDeviceType() {
                 margin-block-start: 0;
             }
             .interface-interface-skeleton__body {
-                background-color: var(--arcanov-motion-editor-dark) !important;
+                background-color: #202020 !important;
             }
             .interface-interface-skeleton__content {
                 max-width: ${width} !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
-                border-left: 1px solid var(--arcanov-motion-editor-dark) !important;
-                border-right: 1px solid var(--arcanov-motion-editor-dark) !important;
+                border-left: 1px solid #202020 !important;
+                border-right: 1px solid #202020 !important;
                 overflow-x: clip !important;
             }
             .interface-interface-skeleton__content::before {
                 content: "${device} (${width})" !important;
                 position: sticky !important;
                 top: 0 !important;
-                background-color: var(--arcanov-motion-editor-dark) !important;
+                background-color: #202020 !important;
                 color: white !important;
                 padding: 8px 16px !important;
                 font-size: 12px !important;
@@ -134,49 +134,6 @@ export function useDeviceType() {
 }
 
 // Ikony dla Quick Controls
-const quickControlIcons = {
-    marginAuto: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <rect x="8" y="8" width="8" height="8" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-            <path d="M4 12H8M16 12H20" stroke="currentColor" strokeWidth="1.5"/>
-            <circle cx="6" cy="12" r="1" fill="currentColor"/>
-            <circle cx="18" cy="12" r="1" fill="currentColor"/>
-        </svg>
-    ),
-    paddingContent: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <rect x="4" y="4" width="16" height="16" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-            <rect x="6" y="6" width="12" height="12" stroke="currentColor" strokeWidth="1" strokeDasharray="2,2" fill="none"/>
-        </svg>
-    ),
-    paddingFull: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <rect x="2" y="6" width="20" height="12" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-            <path d="M2 6V18M22 6V18" stroke="currentColor" strokeWidth="2"/>
-        </svg>
-    ),
-    paddingBox: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <rect x="3" y="3" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-            <rect x="7" y="7" width="10" height="10" stroke="currentColor" strokeWidth="1" fill="rgba(76, 175, 80, 0.2)"/>
-        </svg>
-    ),
-    reset: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path d="M3 12a9 9 0 019-9 9.75 9.75 0 016.74 2.74L21 8" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-            <path d="M21 3v5h-5" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-        </svg>
-    ),
-    livePreview: (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="3" fill="#4caf50"/>
-            <circle cx="12" cy="12" r="3" fill="#4caf50" opacity="0.3">
-                <animate attributeName="r" values="3;6;3" dur="2s" repeatCount="indefinite"/>
-                <animate attributeName="opacity" values="0.3;0;0.3" dur="2s" repeatCount="indefinite"/>
-            </circle>
-        </svg>
-    )
-};
 
 // Helper do sprawdzania status marginesów
 const getMarginStatus = (getValue) => {
@@ -625,83 +582,6 @@ export function getParentGapInfoFromClientId(clientId, deviceType = 'Desktop') {
     }
 }
 
-export function computeWidthAttributes(inputWidth, clientIdOrParentGapInfo, deviceTypeOrCurrentAttrs, attributesOrNull = null) {
-    // Sprawdzamy czy to wywołanie z index.js (string clientId) czy z helpers.js (object parentGapInfo)
-    let parentGapInfo;
-    let currentAttrs;
-    let deviceType;
-    
-    if (typeof clientIdOrParentGapInfo === 'string') {
-        // Wywołanie z index.js: (inputWidth, clientId, deviceType, attributes)
-        const clientId = clientIdOrParentGapInfo;
-        deviceType = deviceTypeOrCurrentAttrs;
-        const attributes = attributesOrNull;
-        
-        parentGapInfo = getParentGapInfoFromClientId(clientId, deviceType);
-        currentAttrs = attributes;
-    } else {
-        // Wywołanie z helpers.js: (inputWidth, parentGapInfo, currentAttrs)
-        parentGapInfo = clientIdOrParentGapInfo;
-        currentAttrs = deviceTypeOrCurrentAttrs;
-        deviceType = 'Desktop'; // Default for helpers.js calls
-    }
-    
-    // Get widthAdjustment if available
-    const widthAdjustment = deviceType && currentAttrs ? 
-        getResponsiveValue('widthAdjustment', currentAttrs, deviceType) : 
-        currentAttrs?.widthAdjustment;
-    
-    // Handle empty/auto width
-    if (!inputWidth || inputWidth === 'auto' || inputWidth === '') {      
-        return {
-            widthBase: inputWidth || null,
-            widthAdjustment: widthAdjustment || null,
-            width: inputWidth || null,
-        };
-    }
-    
-    // ✅ CALCULATE WIDTH - build calc() parts
-    const calcParts = [];
-    
-    // 1. Base width (always first if present)
-    calcParts.push(inputWidth);
-    
-    // 2. Gap logic - ✅ DLA WSZYSTKICH UNITS (nie tylko %)
-    if (parentGapInfo.hasGap) {
-        calcParts.push(`- ${parentGapInfo.gap}`);
-    }
-    
-    // 3. Width adjustment
-    if (widthAdjustment && widthAdjustment.trim() !== '') {
-        const cleanAdjustment = widthAdjustment.trim();
-        
-        if (cleanAdjustment.startsWith('+')) {
-            calcParts.push(`+ ${cleanAdjustment.substring(1)}`);
-        } else if (cleanAdjustment.startsWith('-')) {
-            calcParts.push(`- ${cleanAdjustment.substring(1)}`);
-        } else {
-            // Assume positive if no sign
-            calcParts.push(`+ ${cleanAdjustment}`);
-        }
-    }
-    
-    // Build final width value
-    let finalWidth;
-    
-    if (calcParts.length === 1) {
-        // Single value - no calc needed
-        finalWidth = calcParts[0];
-    } else {
-        // Multiple parts - use calc()
-        finalWidth = `calc(${calcParts.join(' ')})`;
-    }
-    
-    return {
-        widthBase: inputWidth,
-        widthAdjustment: widthAdjustment || null,
-        width: finalWidth,
-    };
-}
 
 /**
  * Helper: Compute Margin Attributes
@@ -818,12 +698,13 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
             }
             break;
             
-        case 'gap':
+        case 'gap': {
             result.self = computeGapAttributes(newValue, currentAttrs);
             if (newValue && newValue !== '0') {
                 triggerGapAnalysis(blockId, deviceType);
             }
             break;
+        }
 
         case 'gapFixed':
             result.self = { gapFixed: newValue };
@@ -868,10 +749,4 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
     return result;
 }
 
-export {
-    quickControlIcons,
-    getMarginStatus,
-    getPaddingStatus,
-    hasValue,
-    matchProtocol
-};
+export { hasValue, matchProtocol };

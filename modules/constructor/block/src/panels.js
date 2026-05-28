@@ -26,12 +26,6 @@ import { CustomGradientBuilder, GradientQuickPresets } from './custom-gradient-b
 
 import { BREAKPOINT_MAX_WIDTH } from './breakpoints';
 
-const UNITS_MARGIN_PADDING = [
-    { value: '%',   label: '%'   },
-    { value: 'px',  label: 'px'  },
-    { value: 'em',  label: 'em'  },
-    { value: 'rem', label: 'rem' },
-];
 import icons from './icons';
 
 const flexDirectionOptions = [
@@ -41,13 +35,6 @@ const flexDirectionOptions = [
     { value: 'column-reverse', label: __('Column Reverse'), icon: 'arrow-up-alt' }
 ];
 
-const BORDER_STYLE_OPTIONS = [
-    { value: 'none', label: __('None') },
-    { value: 'solid', label: __('Solid') },
-    { value: 'dashed', label: __('Dashed') },
-    { value: 'dotted', label: __('Dotted') },
-    { value: 'double', label: __('Double') }
-];
 
 export function DeviceTypePanel({ deviceType, onDeviceTypeChange }) {
     return (
@@ -93,105 +80,6 @@ export function DeviceTypePanel({ deviceType, onDeviceTypeChange }) {
     );
 }
 
-export function ExtendedWidthPanel({ getValue, handleWidthCalculationChange, deviceType, setAttributes }) {
-    const widthBase = getValue('widthBase');
-    const widthAdjustment = getValue('widthAdjustment');
-    const computedWidth = getValue('width');
-    
-    return (
-        <PanelBody title={__('Width Controls')} initialOpen={true}>
-            
-            {/* Base Width */}
-            <OptimizedDimensionControl
-                label={__('Base Width')}
-                value={widthBase}
-                onChange={(value) => handleWidthCalculationChange('widthBase', value)}
-                units={[
-                    { value: '%', label: '%' },
-                    { value: 'px', label: 'px' },
-                    { value: 'em', label: 'em' },
-                    { value: 'rem', label: 'rem' },
-                    { value: 'vw', label: 'vw' },
-                    { value: 'vh', label: 'vh' },
-                    { value: 'auto', label: 'auto' }
-                ]}
-                min={0}
-                allowAuto={true}
-                placeholder={__('e.g. 80%')}
-            />
-            
-            {/* Width Adjustment */}
-            <OptimizedDimensionControl
-                label={__('Width Adjustment')}
-                value={widthAdjustment}
-                onChange={(value) => handleWidthCalculationChange('widthAdjustment', value)}
-                units={[
-                    { value: 'px', label: 'px' },
-                    { value: 'rem', label: 'rem' },
-                    { value: 'em', label: 'em' },
-                    { value: '%', label: '%' },
-                    { value: 'vw', label: 'vw' }
-                ]}
-                min={-2000}
-                max={2000}
-                placeholder={__('e.g. +20px or -1rem')}
-                help={__('Additional value added to width calculation')}
-            />
-            
-            {/* CSS Preview */}
-            {computedWidth && (
-                <div className="width-preview" style={{ 
-                    marginTop: '12px',
-                    padding: '8px 12px',
-                    background: '#f6f7f7',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '11px',
-                    fontFamily: 'Menlo, Monaco, monospace'
-                }}>
-                    <div style={{ color: '#666', marginBottom: '2px' }}>
-                        {__('CSS Output:')}
-                    </div>
-                    <div style={{ color: '#0073aa', fontWeight: '500' }}>
-                        width: {computedWidth};
-                    </div>
-                </div>
-            )}
-            
-            {/* Responsive Reset */}
-            {deviceType !== 'Desktop' && (widthBase || widthAdjustment) && (
-                <div className="responsive-reset-control">
-                    <Button 
-                        isSecondary
-                        isSmall
-                        onClick={() => {
-                            if (deviceType === 'Tablet') {
-                                setAttributes({ 
-                                    widthBaseTablet: undefined,
-                                    widthAdjustmentTablet: undefined,
-                                    widthTablet: undefined
-                                });
-                            } else if (deviceType === 'Mobile') {
-                                setAttributes({ 
-                                    widthBaseMobile: undefined,
-                                    widthAdjustmentMobile: undefined,
-                                    widthMobile: undefined
-                                });
-                            }
-                        }}
-                    >
-                        {__('Reset Width')}
-                    </Button>
-                    <span className="responsive-reset-help">
-                        {deviceType === 'Tablet' ? 
-                            __('Use desktop values') : 
-                            __('Use tablet/desktop values')}
-                    </span>
-                </div>
-            )}
-        </PanelBody>
-    );
-}
 
 function BackgroundImageControl({ value, onChange, deviceType, label = __('Background Image') }) {
     return (
@@ -728,159 +616,10 @@ export function TypographyPanel({ attributes, setAttributes, deviceType, getValu
     );
 }
 
-export function PaddingPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange }) {
-    return (
-        <PanelBody title={__('Padding')} initialOpen={false}>
-            <div className="padding-controls">
-                <OptimizedDimensionControl
-                    label={__('Padding Top')}
-                    value={getValue('paddingTop')}
-                    onChange={(value) => handleAttributeChange('paddingTop', value)}
-                    units={UNITS_MARGIN_PADDING}
-                    min={0}
-                    fullWidthUnitSelector={true}
-                />
-                
-                <OptimizedDimensionControl
-                    label={__('Padding Right')}
-                    value={getValue('paddingRight')}
-                    onChange={(value) => handleAttributeChange('paddingRight', value)}
-                    units={UNITS_MARGIN_PADDING}
-                    min={0}
-                    fullWidthUnitSelector={true}
-                />
-                
-                <OptimizedDimensionControl
-                    label={__('Padding Bottom')}
-                    value={getValue('paddingBottom')}
-                    onChange={(value) => handleAttributeChange('paddingBottom', value)}
-                    units={UNITS_MARGIN_PADDING}
-                    min={0}
-                    fullWidthUnitSelector={true}
-                />
-                
-                <OptimizedDimensionControl
-                    label={__('Padding Left')}
-                    value={getValue('paddingLeft')}
-                    onChange={(value) => handleAttributeChange('paddingLeft', value)}
-                    units={UNITS_MARGIN_PADDING}
-                    min={0}
-                    fullWidthUnitSelector={true}
-                />
-            </div>
-        </PanelBody>
-    );
-}
 
 /**
  * Border Settings Panel Component
  */
-export function BorderPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange }) {
-    // Get theme colors
-    const colors = useSetting('color.palette') || [];
-    
-    // Convert hex value to color object from palette
-    const getColorObjectByValue = (colorValue) => {
-        return getColorObjectByColorValue(colors, colorValue);
-    };
-    
-    // Handle border color change
-    const handleBorderColorChange = (colorValue, colorName) => {
-        // Store both the color class name and the color value
-        if (colorName) {
-            handleAttributeChange('borderColorSlug', colorName);
-            handleAttributeChange('borderColor', colorValue);
-        } else {
-            handleAttributeChange('borderColor', colorValue);
-            handleAttributeChange('borderColorSlug', '');
-        }
-    };
-    
-    return (
-        <PanelBody title={__('Border')} initialOpen={false}>
-            <div className="border-controls">
-                <OptimizedSelectControl
-                    label={__('Border Style')}
-                    value={getValue('borderStyle')}
-                    options={BORDER_STYLE_OPTIONS}
-                    onChange={(value) => handleAttributeChange('borderStyle', value)}
-                />
-                
-                {getValue('borderStyle') !== 'none' && (
-                    <>
-                        <PanelColorSettings
-                            title={__('Border Color')}
-                            initialOpen={false}
-                            colorSettings={[
-                                {
-                                    value: getValue('borderColor'),
-                                    onChange: (colorValue) => {
-                                        const colorObject = getColorObjectByValue(colorValue);
-                                        handleBorderColorChange(colorValue, colorObject?.slug);
-                                    },
-                                    label: __('Border Color'),
-                                }
-                            ]}
-                            colors={colors}
-                        />
-                        
-                        <OptimizedDimensionControl
-                            label={__('Border Width Top')}
-                            value={getValue('borderWidthTop')}
-                            onChange={(value) => handleAttributeChange('borderWidthTop', value)}
-                            units={[{ value: 'px', label: 'px' }]}
-                            min={0}
-                            max={20}
-                            fullWidthUnitSelector={false}
-                        />
-                        
-                        <OptimizedDimensionControl
-                            label={__('Border Width Right')}
-                            value={getValue('borderWidthRight')}
-                            onChange={(value) => handleAttributeChange('borderWidthRight', value)}
-                            units={[{ value: 'px', label: 'px' }]}
-                            min={0}
-                            max={20}
-                            fullWidthUnitSelector={false}
-                        />
-                        
-                        <OptimizedDimensionControl
-                            label={__('Border Width Bottom')}
-                            value={getValue('borderWidthBottom')}
-                            onChange={(value) => handleAttributeChange('borderWidthBottom', value)}
-                            units={[{ value: 'px', label: 'px' }]}
-                            min={0}
-                            max={20}
-                            fullWidthUnitSelector={false}
-                        />
-                        
-                        <OptimizedDimensionControl
-                            label={__('Border Width Left')}
-                            value={getValue('borderWidthLeft')}
-                            onChange={(value) => handleAttributeChange('borderWidthLeft', value)}
-                            units={[{ value: 'px', label: 'px' }]}
-                            min={0}
-                            max={20}
-                            fullWidthUnitSelector={false}
-                        />
-                        
-                        <OptimizedDimensionControl
-                            label={__('Border Radius')}
-                            value={getValue('borderRadius')}
-                            onChange={(value) => handleAttributeChange('borderRadius', value)}
-                            units={[
-                                { value: 'px', label: 'px' },
-                                { value: '%', label: '%' }
-                            ]}
-                            min={0}
-                            fullWidthUnitSelector={true}
-                        />
-                    </>
-                )}
-            </div>
-        </PanelBody>
-    );
-}
 
 /**
  * Shadow Settings Panel Component
