@@ -372,8 +372,16 @@ class CSSGenerator {
 
         $optimized = $styles;
 
-        // Margin shorthand
-        if (isset($styles['margin-top'], $styles['margin-right'], $styles['margin-bottom'], $styles['margin-left'])) {
+        // Margin shorthand - check which sides are actually set
+        $has_margin_top = isset($styles['margin-top']) && $styles['margin-top'] !== '' && $styles['margin-top'] !== '0';
+        $has_margin_right = isset($styles['margin-right']) && $styles['margin-right'] !== '' && $styles['margin-right'] !== '0';
+        $has_margin_bottom = isset($styles['margin-bottom']) && $styles['margin-bottom'] !== '' && $styles['margin-bottom'] !== '0';
+        $has_margin_left = isset($styles['margin-left']) && $styles['margin-left'] !== '' && $styles['margin-left'] !== '0';
+
+        $margin_sides_count = ($has_margin_top ? 1 : 0) + ($has_margin_right ? 1 : 0) +
+                             ($has_margin_bottom ? 1 : 0) + ($has_margin_left ? 1 : 0);
+
+        if ($margin_sides_count === 4) {
             // All 4 sides present
             $top    = $styles['margin-top'];
             $right  = $styles['margin-right'];
@@ -389,9 +397,8 @@ class CSSGenerator {
             }
 
             unset($optimized['margin-top'], $optimized['margin-right'], $optimized['margin-bottom'], $optimized['margin-left']);
-        } elseif (isset($styles['margin-left'], $styles['margin-right']) &&
-                  !isset($styles['margin-top'], $styles['margin-bottom'])) {
-            // Only left and right (common for centering)
+        } elseif ($margin_sides_count === 2 && $has_margin_left && $has_margin_right && !$has_margin_top && !$has_margin_bottom) {
+            // ONLY left and right (common for centering)
             $left  = $styles['margin-left'];
             $right = $styles['margin-right'];
 
@@ -404,9 +411,8 @@ class CSSGenerator {
             }
 
             unset($optimized['margin-left'], $optimized['margin-right']);
-        } elseif (isset($styles['margin-top'], $styles['margin-bottom']) &&
-                  !isset($styles['margin-left'], $styles['margin-right'])) {
-            // Only top and bottom
+        } elseif ($margin_sides_count === 2 && $has_margin_top && $has_margin_bottom && !$has_margin_left && !$has_margin_right) {
+            // ONLY top and bottom
             $top    = $styles['margin-top'];
             $bottom = $styles['margin-bottom'];
 
@@ -420,9 +426,18 @@ class CSSGenerator {
 
             unset($optimized['margin-top'], $optimized['margin-bottom']);
         }
+        // Else: keep individual properties (3 sides, 1 side, or mixed cases)
 
-        // Padding shorthand
-        if (isset($styles['padding-top'], $styles['padding-right'], $styles['padding-bottom'], $styles['padding-left'])) {
+        // Padding shorthand - check which sides are actually set
+        $has_padding_top = isset($styles['padding-top']) && $styles['padding-top'] !== '' && $styles['padding-top'] !== '0';
+        $has_padding_right = isset($styles['padding-right']) && $styles['padding-right'] !== '' && $styles['padding-right'] !== '0';
+        $has_padding_bottom = isset($styles['padding-bottom']) && $styles['padding-bottom'] !== '' && $styles['padding-bottom'] !== '0';
+        $has_padding_left = isset($styles['padding-left']) && $styles['padding-left'] !== '' && $styles['padding-left'] !== '0';
+
+        $padding_sides_count = ($has_padding_top ? 1 : 0) + ($has_padding_right ? 1 : 0) +
+                              ($has_padding_bottom ? 1 : 0) + ($has_padding_left ? 1 : 0);
+
+        if ($padding_sides_count === 4) {
             // All 4 sides present
             $top    = $styles['padding-top'];
             $right  = $styles['padding-right'];
@@ -438,9 +453,8 @@ class CSSGenerator {
             }
 
             unset($optimized['padding-top'], $optimized['padding-right'], $optimized['padding-bottom'], $optimized['padding-left']);
-        } elseif (isset($styles['padding-left'], $styles['padding-right']) &&
-                  !isset($styles['padding-top'], $styles['padding-bottom'])) {
-            // Only left and right
+        } elseif ($padding_sides_count === 2 && $has_padding_left && $has_padding_right && !$has_padding_top && !$has_padding_bottom) {
+            // ONLY left and right
             $left  = $styles['padding-left'];
             $right = $styles['padding-right'];
 
@@ -453,9 +467,8 @@ class CSSGenerator {
             }
 
             unset($optimized['padding-left'], $optimized['padding-right']);
-        } elseif (isset($styles['padding-top'], $styles['padding-bottom']) &&
-                  !isset($styles['padding-left'], $styles['padding-right'])) {
-            // Only top and bottom
+        } elseif ($padding_sides_count === 2 && $has_padding_top && $has_padding_bottom && !$has_padding_left && !$has_padding_right) {
+            // ONLY top and bottom
             $top    = $styles['padding-top'];
             $bottom = $styles['padding-bottom'];
 
@@ -469,6 +482,7 @@ class CSSGenerator {
 
             unset($optimized['padding-top'], $optimized['padding-bottom']);
         }
+        // Else: keep individual properties (3 sides, 1 side, or mixed cases)
 
         // Border-width shorthand
         if (isset($styles['border-top-width'], $styles['border-right-width'], $styles['border-bottom-width'], $styles['border-left-width'])) {
