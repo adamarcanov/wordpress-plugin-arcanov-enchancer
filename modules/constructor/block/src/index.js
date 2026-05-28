@@ -64,6 +64,8 @@ import {
 import SpacingControl, { DEFAULT_BORDER, parseBorder } from './components/SpacingControl';
 import SizeControl from './components/SizeControl';
 
+import deprecated from './deprecated';
+
 import metadata from './block.json';
 import './style.scss';
 import './admin.scss';
@@ -590,6 +592,6 @@ function Save({ attributes }) {
 // Register
 // ---------------------------------------------------------------------------
 
-registerBlockType( metadata.name, { edit: Edit, save: Save, icon: icons.main } );
+registerBlockType( metadata.name, { edit: Edit, save: Save, icon: icons.main, deprecated } );
 
 initializeWrapUnwrap();
