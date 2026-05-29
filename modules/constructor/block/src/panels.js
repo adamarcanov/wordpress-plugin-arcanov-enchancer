@@ -153,7 +153,7 @@ function BackgroundImageControl({ value, onChange, deviceType, label = __('Backg
     );
 }
 
-export function BackgroundPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange }) {
+export function BackgroundPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange, initialOpen = false, onToggle }) {
     // Get theme colors and gradients
     const colors = useSetting('color.palette') || [];
     const gradients = useSetting('color.gradients') || [];
@@ -217,7 +217,7 @@ export function BackgroundPanel({ attributes, setAttributes, deviceType, getValu
     const hasBackgroundImage = currentBackgroundImage;
                 
     return (
-        <PanelBody title={__('Background')} initialOpen={false}>
+        <PanelBody title={__('Background')} opened={ initialOpen } onToggle={ onToggle }>
             <div className="background-controls">
                 
                 {/* Background Type Selector */}
@@ -508,7 +508,7 @@ export function BackgroundPanel({ attributes, setAttributes, deviceType, getValu
     );
 }
 
-export function TypographyPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange }) {
+export function TypographyPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange, initialOpen = false, onToggle }) {
     // Get theme colors
     const colors = useSetting('color.palette') || [];
     
@@ -530,7 +530,7 @@ export function TypographyPanel({ attributes, setAttributes, deviceType, getValu
     };
     
     return (
-        <PanelBody title={__('Typography')} initialOpen={false}>
+        <PanelBody title={__('Typography')} opened={ initialOpen } onToggle={ onToggle }>
             <div className="typography-controls">
                 <PanelColorSettings
                     title={__('Text Color')}
@@ -625,7 +625,7 @@ export function TypographyPanel({ attributes, setAttributes, deviceType, getValu
 /**
  * Shadow Settings Panel Component
  */
-export function ShadowPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange }) {
+export function ShadowPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange, initialOpen = false, onToggle }) {
     // Get theme colors
     const colors = useSetting('color.palette') || [];
     
@@ -647,7 +647,7 @@ export function ShadowPanel({ attributes, setAttributes, deviceType, getValue, h
     };
     
     return (
-        <PanelBody title={__('Shadow')} initialOpen={false}>
+        <PanelBody title={__('Shadow')} opened={ initialOpen } onToggle={ onToggle }>
             <div className="shadow-controls">
                 <ToggleControl
                     label={__('Enable Shadow')}
@@ -726,7 +726,7 @@ export function ShadowPanel({ attributes, setAttributes, deviceType, getValue, h
 /**
  * Content Alignment Panel Component
  */
-export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange, initialOpen = false, clientId }) {
+export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, getValue, handleAttributeChange, initialOpen = false, onToggle, clientId }) {
     // ===== AUTOMATIC SWAP LOGIC =====
     const [previousFlexDirection, setPreviousFlexDirection] = useState(null);
 
@@ -887,7 +887,8 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
     return (
         <PanelBody 
             title={__('Content Alignment')} 
-            initialOpen={initialOpen}
+            opened={ initialOpen }
+            onToggle={ onToggle }
         >
             {/* Display Type */}
             <div style={{ marginBottom: '16px' }}>

@@ -579,30 +579,6 @@ Zarządzanie szerokością dzieci Constructor blocka.
 
 ---
 
-## Flex & Gap — zasady dotyczące marginesów
-
-### Problem z `margin: auto` w flex container z gap
-
-Gdy parent constructor jest flex z ustawionym `gap`, dzieci **nie powinny mieć `margin-left: auto` ani `margin-right: auto`**.
-
-**Dlaczego**: `margin: auto` w flex item zachowuje się inaczej w różnych przeglądarkach gdy jednocześnie jest aktywny CSS `gap`. Może powodować:
-- Dodatkowe nieoczekiwane odstępy między elementami
-- Różne wyniki renderowania między Chrome/Firefox/Safari
-- Rozjechanie layoutu kolumnowego gdy nie wszystkie elementy wypełniają cały row
-
-**Zachowanie systemu**: Gdy użytkownik ustawia lub zmienia `gap` albo `gapFixed` na parent constructorze, system automatycznie resetuje `margin-left` i `margin-right` do `''` (pusty) na wszystkich dzieciach które mają `auto` boczne marginesy. Marginesy numeryczne (np. `20px`) są zachowane.
-
-```js
-// helpers.js — resetLateralMargins()
-// Resetuje tylko 'auto', nie dotyka numerycznych wartości
-if (margin.left === 'auto') margin.left = '';
-if (margin.right === 'auto') margin.right = '';
-```
-
-**Konsekwencja dla użytkownika**: Jeśli child ma ustawione `margin: auto` dla centrowania i parent dostaje gap — centowanie przez margin zostaje usunięte. Użyj zamiast tego `justify-content` na parent albo ustaw marginesy po ustawieniu gap.
-
----
-
 ## API i atrybuty
 
 ### Block attributes (block.json)
@@ -686,6 +662,58 @@ Przykład: `cnstr-210-0`, `cnstr-210-1`, ...
 
 - `render_block` (priority 10) - handle synced pattern render
 - `render_block` (priority 20) - inject shared classes do HTML
+
+---
+
+## Panel State Persistence
+
+### Opis
+
+Edytor Constructor zapamiętuje stan paneli w bocznym pasku (Inspector) podczas sesji przeglądarki. Użytkownik nie musi ponownie otwierać/zamykać paneli przy każdej zmianie bloku.
+
+### Co jest pamiętane
+
+- **Stan open/closed każdego PanelBody** — Position Settings, Sizing, Spacing & Border, Background, Typography, Shadow, Content Alignment
+- **Pozycja scrolla** bocznego paska — panel wraca do tego samego miejsca
+
+### Zakres pamięci
+
+Jeden globalny stan w `sessionStorage` pod kluczem `acv_constructor_panel_state` — współdzielony przez wszystkie instancje Constructor bloku na stronie. Reset przy zamknięciu przeglądarki/karty.
+
+### Domyślny stan
+
+Wszystkie panele są domyślnie otwarte. Przy pierwszym użyciu — brak danych w sessionStorage — każdy panel jest widoczny.
+
+### Implementacja
+
+```js
+// usePanelState.js
+const { isOpen, toggle, scrollRef } = usePanelState();
+
+// PanelBody — controlled
+<PanelBody
+    title="Sizing"
+    opened={ isOpen( 'sizing' ) }
+    onToggle={ toggle( 'sizing' ) }
+/>
+
+// scrollRef — na wrapper div wewnątrz InspectorControls
+<div ref={ scrollRef }>
+    { /* wszystkie panele */ }
+</div>
+```
+
+### Klucze paneli
+
+| Klucz | Panel |
+|-------|-------|
+| `alignment` | Content Alignment |
+| `position` | Position Settings |
+| `sizing` | Sizing |
+| `spacing` | Spacing & Border |
+| `background` | Background |
+| `typography` | Typography |
+| `shadow` | Shadow |
 
 ---
 

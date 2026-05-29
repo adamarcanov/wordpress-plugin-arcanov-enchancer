@@ -64,6 +64,7 @@ import {
 import SpacingControl, { DEFAULT_BORDER, parseBorder } from './components/SpacingControl';
 import SizeControl from './components/SizeControl';
 import PositionControl from './components/PositionControl';
+import { usePanelState } from './usePanelState';
 
 import deprecated from './deprecated';
 
@@ -121,6 +122,7 @@ function Edit({ attributes, setAttributes, clientId }) {
     const [ deviceType, setDeviceType ] = useDeviceType();
     const blockRef  = useRef( null );
     const [ isDragging, setIsDragging ] = useState( false );
+    const { isOpen, toggle, scrollRef } = usePanelState();
 
     // Block ID init
     useEffect( () => {
@@ -461,6 +463,7 @@ function Edit({ attributes, setAttributes, clientId }) {
     return (
         <>
             <InspectorControls>
+                <div ref={ scrollRef }>
                 <DeviceTypePanel
                     deviceType={ deviceType }
                     onDeviceTypeChange={ setDeviceType }
@@ -472,12 +475,17 @@ function Edit({ attributes, setAttributes, clientId }) {
                     deviceType={ deviceType }
                     getValue={ getValue }
                     handleAttributeChange={ handleAttributeChange }
-                    initialOpen={ true }
+                    initialOpen={ isOpen( 'alignment' ) }
+                    onToggle={ toggle( 'alignment' ) }
                     clientId={ clientId }
                 />
 
                 {/* Position */}
-                <PanelBody title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
+                <PanelBody
+                    title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) }
+                    opened={ isOpen( 'position' ) }
+                    onToggle={ toggle( 'position' ) }
+                >
                     <PositionControl
                         top={ getValue( 'topValue' ) }
                         right={ getValue( 'rightValue' ) }
@@ -489,7 +497,6 @@ function Edit({ attributes, setAttributes, clientId }) {
                         zIndex={ getValue( 'zIndex' ) }
                         keepRelativeInEditor={ getValue( 'keepRelativeInEditor' ) || false }
                         onChange={ ( vals ) => {
-                            // Live preview - update local state only
                             setAttr( 'topValue',            vals.top );
                             setAttr( 'rightValue',          vals.right );
                             setAttr( 'bottomValue',         vals.bottom );
@@ -501,7 +508,6 @@ function Edit({ attributes, setAttributes, clientId }) {
                             setAttr( 'keepRelativeInEditor',vals.keepRelativeInEditor );
                         } }
                         onCommit={ ( vals ) => {
-                            // Commit to attributes
                             handleAttributeChange( 'topValue',            vals.top );
                             handleAttributeChange( 'rightValue',          vals.right );
                             handleAttributeChange( 'bottomValue',         vals.bottom );
@@ -515,8 +521,12 @@ function Edit({ attributes, setAttributes, clientId }) {
                     />
                 </PanelBody>
 
-                {/* Wymiary */}
-                <PanelBody title={ __( 'Sizing', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
+                {/* Sizing */}
+                <PanelBody
+                    title={ __( 'Sizing', 'arcanov-wp-enhancer' ) }
+                    opened={ isOpen( 'sizing' ) }
+                    onToggle={ toggle( 'sizing' ) }
+                >
                     <SizeControl
                         widthBase={ sizeState.widthBase }
                         width={ sizeState.width }
@@ -531,8 +541,12 @@ function Edit({ attributes, setAttributes, clientId }) {
                     />
                 </PanelBody>
 
-                {/* Marginesy + Padding + Border */}
-                <PanelBody title={ __( 'Spacing & Border', 'arcanov-wp-enhancer' ) } initialOpen={ true }>
+                {/* Spacing & Border */}
+                <PanelBody
+                    title={ __( 'Spacing & Border', 'arcanov-wp-enhancer' ) }
+                    opened={ isOpen( 'spacing' ) }
+                    onToggle={ toggle( 'spacing' ) }
+                >
                     <SpacingControl
                         margin={ spacingState.margin }
                         padding={ spacingState.padding }
@@ -550,6 +564,8 @@ function Edit({ attributes, setAttributes, clientId }) {
                     deviceType={ deviceType }
                     getValue={ getValue }
                     handleAttributeChange={ handleAttributeChange }
+                    initialOpen={ isOpen( 'background' ) }
+                    onToggle={ toggle( 'background' ) }
                 />
 
                 <TypographyPanel
@@ -558,6 +574,8 @@ function Edit({ attributes, setAttributes, clientId }) {
                     deviceType={ deviceType }
                     getValue={ getValue }
                     handleAttributeChange={ handleAttributeChange }
+                    initialOpen={ isOpen( 'typography' ) }
+                    onToggle={ toggle( 'typography' ) }
                 />
 
                 <ShadowPanel
@@ -566,7 +584,10 @@ function Edit({ attributes, setAttributes, clientId }) {
                     deviceType={ deviceType }
                     getValue={ getValue }
                     handleAttributeChange={ handleAttributeChange }
+                    initialOpen={ isOpen( 'shadow' ) }
+                    onToggle={ toggle( 'shadow' ) }
                 />
+                </div>
             </InspectorControls>
 
             <style>{ editorStyles }</style>
