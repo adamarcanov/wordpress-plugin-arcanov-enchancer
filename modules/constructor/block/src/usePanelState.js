@@ -8,11 +8,17 @@
 import { useState, useRef, useCallback, useEffect } from '@wordpress/element';
 
 const STORAGE_KEY = 'acv_constructor_panel_state';
-const DEBUG = true; // Set to false to disable logs
+const DEBUG = false; // Set to false to disable logs
 
 function log(...args) {
 	if (DEBUG) console.log(`[usePanelState] ${new Date().toLocaleTimeString()}`, ...args);
 }
+
+// In-memory state — cleared on page refresh, persists during session
+// let sessionState = {
+// 	panels: {},
+// 	scrollAnchor: null,
+// };
 
 const DEFAULT_OPEN = new Set([
 	'alignment', 'position', 'sizing', 'spacing',
@@ -20,6 +26,7 @@ const DEFAULT_OPEN = new Set([
 ]);
 
 function readState() {
+	// return sessionState;
 	try {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		return raw ? JSON.parse(raw) : {};
@@ -29,6 +36,7 @@ function readState() {
 }
 
 function writeState(state) {
+	// sessionState = state;
 	try {
 		sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 	} catch {}

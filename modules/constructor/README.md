@@ -665,43 +665,60 @@ Przykład: `cnstr-210-0`, `cnstr-210-1`, ...
 
 ---
 
-## Panel State Persistence
+## Panel State Persistence (`usePanelState`)
 
-### Opis
+### Cel
 
-Edytor Constructor zapamiętuje stan paneli w bocznym pasku (Inspector) podczas sesji przeglądarki. Użytkownik nie musi ponownie otwierać/zamykać paneli przy każdej zmianie bloku.
+Gdy użytkownik przełącza się między blokami Constructor, panel boczny (Inspector) wraca do tego samego miejsca gdzie był — bez przeskakiwania na górę, niezależnie od długości panelu w różnych blokach.
 
-### Co jest pamiętane
+### Jak działa
 
-- **Stan open/closed każdego PanelBody** — Position Settings, Sizing, Spacing & Border, Background, Typography, Shadow, Content Alignment
-- **Pozycja scrolla** bocznego paska — panel wraca do tego samego miejsca
+**Zapis pozycji (`saveAnchor`)**
 
-### Zakres pamięci
-
-Jeden globalny stan w `sessionStorage` pod kluczem `acv_constructor_panel_state` — współdzielony przez wszystkie instancje Constructor bloku na stronie. Reset przy zamknięciu przeglądarki/karty.
-
-### Domyślny stan
-
-Wszystkie panele są domyślnie otwarte. Przy pierwszym użyciu — brak danych w sessionStorage — każdy panel jest widoczny.
-
-### Implementacja
+Przy każdej zmianie `scrollTop` sidebara hook sprawdza które `PanelBody` przecina górną krawędź sidebara (`getBoundingClientRect`). Zapisuje:
+- `panelKey` — który panel jest na górze (`'alignment'`, `'position'`, `'sizing'`, itd.)
+- `offsetInPanel` — ile px górna krawędź sidebara weszła w ten panel
 
 ```js
-// usePanelState.js
-const { isOpen, toggle, scrollRef } = usePanelState();
-
-// PanelBody — controlled
-<PanelBody
-    title="Sizing"
-    opened={ isOpen( 'sizing' ) }
-    onToggle={ toggle( 'sizing' ) }
-/>
-
-// scrollRef — na wrapper div wewnątrz InspectorControls
-<div ref={ scrollRef }>
-    { /* wszystkie panele */ }
-</div>
+offsetInPanel = parseInt( sidebarTopEdge - panelRect.top )
 ```
+
+Dane zapisywane do `sessionStorage` — reset przy zamknięciu przeglądarki.
+
+**Wykrywanie zmiany bloku**
+
+`prevClientId` jest zmienną modułową (poza hookiem) — inicjalizuje się raz jako `null`. Przy każdym renderze hook porównuje `prevClientId === clientId`. Gdy różne → zmienił się aktywny blok → trigger restore.
+
+Powód dla zmiennej modułowej zamiast `useRef`: `useRef(clientId)` inicjalizuje się z bieżącą wartością przy każdym mount, więc porównanie byłoby zawsze `true`.
+
+**Restore pozycji (`restoreScroll`)**
+
+```js
+sidebar.scrollTop = parseInt( panelEl.offsetTop + anchor.offsetInPanel - sidebar.offsetTop )
+```
+
+`offsetTop` jest zawsze relatywny do `offsetParent` — niezależny od aktualnego `scrollTop` sidebara. Formuła działa identycznie niezależnie od tego czy panel boczny jest wyższy czy niższy niż przy zapisie.
+
+**Retry z `requestAnimationFrame`**
+
+Panel DOM (`panelEl`) może jeszcze nie istnieć w momencie restore (React nie zdążył wyrenderować). Hook używa `requestAnimationFrame` z limitem czasowym opartym na `performance.now()`:
+
+```js
+if ( !panelEl ) {
+    if ( elapsed < 500 ) requestAnimationFrame( restoreScroll );
+    return;
+}
+```
+
+Na szybkim komputerze panel znajdzie się po 1-2 klatkach (~16ms), na wolnym po kilkunastu — ale zawsze w granicach rzeczywistego czasu, nie sztywnych iteracji `setTimeout`.
+
+**Flaga `isRestoring`**
+
+`sidebar.scrollTop = targetScrollTop` triggeruje zdarzenie `scroll`, które normalnie wywołałoby `saveAnchor` i nadpisało właśnie zapisaną pozycję. Flaga `isRestoring.current = true` blokuje `saveAnchor` przez 300ms po restore.
+
+**Tracking scrolla przez `requestAnimationFrame`**
+
+Zamiast event listenera `scroll`, hook używa pętli `rAF` porównującej `scrollTop` z poprzednią klatką. Daje to płynne wykrywanie bez throttlingu i łatwe zatrzymanie przez `cancelAnimationFrame`.
 
 ### Klucze paneli
 
@@ -714,6 +731,22 @@ const { isOpen, toggle, scrollRef } = usePanelState();
 | `background` | Background |
 | `typography` | Typography |
 | `shadow` | Shadow |
+
+### Użycie
+
+```js
+// index.js
+const { isOpen, toggle, registerPanel } = usePanelState( clientId, isSelected );
+
+// Każdy PanelBody opakowany w div z ref
+<div ref={ ( el ) => registerPanel( 'sizing', el ) } data-panel="sizing">
+    <PanelBody
+        title="Sizing"
+        opened={ isOpen( 'sizing' ) }
+        onToggle={ toggle( 'sizing' ) }
+    />
+</div>
+```
 
 ---
 
