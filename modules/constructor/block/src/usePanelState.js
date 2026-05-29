@@ -8,7 +8,7 @@
 import { useState, useRef, useCallback, useEffect } from '@wordpress/element';
 
 const STORAGE_KEY = 'acv_constructor_panel_state';
-const DEBUG = true; // Set to false to disable logs
+const DEBUG = false; // Set to false to disable logs
 
 function log(...args) {
 	if (DEBUG) console.log(`[usePanelState] ${new Date().toLocaleTimeString()}`, ...args);
@@ -88,7 +88,9 @@ export function usePanelState(clientId, isSelected) {
 		log( 'SAVE', scrollAnchor.current );
 	}, [] );
 
+	
 	// ── Restore scroll ──────────────────────────────────────────────────────
+	let attempts = 0;
 	const restoreScroll = useCallback( () => {
 		const state = readState();
 		const anchor = state?.scrollAnchor;
@@ -98,13 +100,25 @@ export function usePanelState(clientId, isSelected) {
 		if ( !sidebar ) { log( 'restore: no sidebar' ); return }
 
 		const panelEl = panelEls.current[ anchor.panelKey ];
-		if ( !panelEl ) { log( 'restore: panel not found', anchor.panelKey, panelEls.current ); return }
+		if (!panelEl) {
+			attempts++;
+			if (attempts < 10) {
+				log(`restore: panel not found, retrying... (${attempts}/10)`);
+				setTimeout(restoreScroll, 10);
+			} else {
+				log('restore: panel not found after 5 attempts', anchor.panelKey, panelEls.current);
+			}
+			return;
+		} else {
+			log( `restore: panel found after ${attempts} attempt. Panel:`, anchor.panelKey );
+			attempts = 0;
+		}
 
 		const targetScrollTop = parseInt(panelEl.offsetTop + anchor.offsetInPanel - sidebar.offsetTop);
 
-		log( 'panel top', panelEl.offsetTop, panelEl.getAttribute('data-panel') )
-		log( 'anchor.offsetInPanel', anchor.offsetInPanel )
-		log( 'sidebarRect', sidebar.getBoundingClientRect(), sidebar.offsetTop )
+		// log( 'panel top', panelEl.offsetTop, panelEl.getAttribute('data-panel') )
+		// log( 'anchor.offsetInPanel', anchor.offsetInPanel )
+		// log( 'sidebarRect', sidebar.getBoundingClientRect(), sidebar.offsetTop )
 
 		log( 'RESTORE', anchor, '->', targetScrollTop );
 
@@ -137,8 +151,7 @@ export function usePanelState(clientId, isSelected) {
 		};
 		trackScroll()
 
-		// Delay to allow panels to render, otherwise they are missing from the DOM and we can't calculate scroll position. This is a bit hacky but works reliably.
-		setTimeout( () => restoreScroll(), 100 ); 
+		restoreScroll()
 	}, [ isSelected ] );
 
 	// ── Panel open state ─────────────────────────────────────────────────────
