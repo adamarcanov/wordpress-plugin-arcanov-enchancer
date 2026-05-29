@@ -113,8 +113,6 @@ export function usePanelState(clientId, isSelected) {
 
 	// ── Restore scroll ──────────────────────────────────────────────────────
 	const restoreScroll = useCallback( () => {
-		isRestoring.current = true;
-		
 		const state = readState();
 		const anchor = state?.scrollAnchor;
 		if ( !anchor ) { log( 'restore: no anchor' ); return }
@@ -126,9 +124,12 @@ export function usePanelState(clientId, isSelected) {
 		if ( !panelEl ) { log( 'restore: panel not found', anchor.panelKey ); return }
 
 		const sidebarRect = sidebar.getBoundingClientRect();
-		const panelRect   = panelEl.getBoundingClientRect();
+		const panelRect = panelEl.getBoundingClientRect();
 		const panelTopRelativeToSidebar = panelRect.top - sidebarRect.top + sidebar.scrollTop;
 		const targetScrollTop = parseInt(panelTopRelativeToSidebar - anchor.offsetInPanel);
+
+		// widthout sidebar.scrollTop
+		// const targetScrollTop = parseInt( panelRect.top - sidebarRect.top + anchor.offsetInPanel );
 
 		log( 'sidebarRect', sidebarRect.top )
 		log( 'panelRect', panelRect.top, panelEl.getAttribute('data-panel') )
@@ -139,6 +140,7 @@ export function usePanelState(clientId, isSelected) {
 
 		log( 'RESTORE', anchor, '->', targetScrollTop );
 
+		isRestoring.current = true;
 		sidebar.scrollTop = targetScrollTop;
 		setTimeout( () => { isRestoring.current = false; }, 300 );
 
