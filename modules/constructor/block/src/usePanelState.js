@@ -49,8 +49,6 @@ export function usePanelState(clientId, isSelected) {
 	const scrollAnchor = useRef(saved?.scrollAnchor ?? null);
 	const panelEls = useRef({});
 	const scrollTimer = useRef(null);
-	const sidebarRef = useRef(null);
-	const scrollHandlerRef = useRef(null);
 	const panelsRef = useRef(panels);
 
 	useEffect( () => { panelsRef.current = panels; }, [ panels ] );
@@ -66,14 +64,14 @@ export function usePanelState(clientId, isSelected) {
 	// ── Save anchor ──────────────────────────────────────────────────────────
 	const saveAnchor = useCallback( () => {
 		const sidebar = getSidebar();
-		if ( ! sidebar ) return;
+		if ( !sidebar ) return;
 
 		const sidebarTopEdge = sidebar.getBoundingClientRect().top;
 		let bestPanel = null;
 		let bestOffset = 0;
 
 		Object.entries( panelEls.current ).forEach( ( [ key, el ] ) => {
-			if ( ! el ) return;
+			if ( !el ) return;
 			const rect = el.getBoundingClientRect();
 			if ( rect.top <= sidebarTopEdge && rect.bottom > sidebarTopEdge ) {
 				bestPanel = key;
@@ -81,7 +79,7 @@ export function usePanelState(clientId, isSelected) {
 			}
 		} );
 
-		if ( ! bestPanel ) return;
+		if ( !bestPanel ) return;
 
 		scrollAnchor.current = { panelKey: bestPanel, offsetInPanel: bestOffset };
 		writeState( { panels: panelsRef.current, scrollAnchor: scrollAnchor.current } );
@@ -89,37 +87,22 @@ export function usePanelState(clientId, isSelected) {
 	}, [] );
 
 	// ── Attach scroll listener when selected ────────────────────────────────
-	useEffect( () => {
-		if ( !isSelected ) return;
-
-		const sidebar = getSidebar();
-		if ( !sidebar ) return;
-
-		const handler = () => {
-			clearTimeout( scrollTimer.current );
-			scrollTimer.current = setTimeout( saveAnchor, 150 );
-		};
-
-		sidebar.addEventListener( 'scroll', handler, { passive: true } );
-		log( 'scroll listener attached' );
-
-		return () => {
-			sidebar.removeEventListener( 'scroll', handler );
-			clearTimeout( scrollTimer.current );
-		};
-	}, [ isSelected ] );
+	const handler = () => {
+		clearTimeout( scrollTimer.current );
+		scrollTimer.current = setTimeout( saveAnchor, 150 );
+	};
 
 	// ── Restore scroll ──────────────────────────────────────────────────────
 	const restoreScroll = useCallback( () => {
 		const state = readState();
 		const anchor = state?.scrollAnchor;
-		if ( !anchor ) { log( 'restore: no anchor' ); return; }
+		if ( !anchor ) { log( 'restore: no anchor' ); return }
 
 		const sidebar = getSidebar();
-		if ( !sidebar ) { log( 'restore: no sidebar' ); return; }
+		if ( !sidebar ) { log( 'restore: no sidebar' ); return }
 
 		const panelEl = panelEls.current[ anchor.panelKey ];
-		if ( !panelEl ) { log( 'restore: panel not found', anchor.panelKey ); return; }
+		if ( !panelEl ) { log( 'restore: panel not found', anchor.panelKey ); return }
 
 		const sidebarRect = sidebar.getBoundingClientRect();
 		const panelRect   = panelEl.getBoundingClientRect();
@@ -127,7 +110,9 @@ export function usePanelState(clientId, isSelected) {
 		const targetScrollTop = panelTopRelativeToSidebar - anchor.offsetInPanel;
 
 		log( 'RESTORE', anchor, '->', targetScrollTop );
-		// sidebar.scrollTop = targetScrollTop;
+
+		// sidebar.removeEventListener( 'scroll', handler );
+		sidebar.scrollTop = targetScrollTop;
 	}, [ prevClientId ] );
 
 	// ── Detect clientId change ───────────────────────────────────────────────
@@ -136,7 +121,15 @@ export function usePanelState(clientId, isSelected) {
 		if ( prevClientId === clientId ) return;
 		log( 'clientId changed:', prevClientId, '->', clientId );
 		prevClientId = clientId;
-		setTimeout( restoreScroll, 100 );
+		restoreScroll()
+		
+		// setTimeout( () => {
+		// 	const sidebar = getSidebar();
+		// 	if ( !sidebar ) { log( 'restore: no sidebar' ); return; }
+		// 	sidebar.addEventListener( 'scroll', handler, { passive: true } );
+		// 	log( 'scroll listener attached' );
+		// }, 150 );
+
 	}, [ isSelected ] );
 
 	// ── Panel open state ─────────────────────────────────────────────────────
