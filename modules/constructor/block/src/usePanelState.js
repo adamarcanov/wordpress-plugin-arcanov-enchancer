@@ -77,13 +77,13 @@ export function usePanelState(clientId, isSelected) {
 			const rect = el.getBoundingClientRect();
 			if ( rect.top <= sidebarTopEdge && rect.bottom > sidebarTopEdge ) {
 				bestPanel = key;
-				bestOffset = sidebarTopEdge - rect.top;
+				bestOffset = parseInt(sidebarTopEdge - rect.top);
 			}
 		} );
 
 		if ( !bestPanel ) return;
 
-		scrollAnchor.current = { panelKey: bestPanel, offsetInPanel: bestOffset, sidebarTop: sidebar.scrollTop };
+		scrollAnchor.current = { panelKey: bestPanel, offsetInPanel: bestOffset, sidebarTop: parseInt(sidebarTopEdge), sidebarScrollTop: parseInt(sidebar.scrollTop) };
 		writeState( { panels: panelsRef.current, scrollAnchor: scrollAnchor.current } );
 		log( 'SAVE', scrollAnchor.current );
 	}, [] );
@@ -98,13 +98,13 @@ export function usePanelState(clientId, isSelected) {
 		if ( !sidebar ) { log( 'restore: no sidebar' ); return }
 
 		const panelEl = panelEls.current[ anchor.panelKey ];
-		if ( !panelEl ) { log( 'restore: panel not found', anchor.panelKey ); return }
+		if ( !panelEl ) { log( 'restore: panel not found', anchor.panelKey, panelEls.current ); return }
 
 		const targetScrollTop = parseInt(panelEl.offsetTop + anchor.offsetInPanel - sidebar.offsetTop);
 
-		log( 'sidebarRect', sidebar.getBoundingClientRect(), sidebar.offsetTop )
 		log( 'panel top', panelEl.offsetTop, panelEl.getAttribute('data-panel') )
 		log( 'anchor.offsetInPanel', anchor.offsetInPanel )
+		log( 'sidebarRect', sidebar.getBoundingClientRect(), sidebar.offsetTop )
 
 		log( 'RESTORE', anchor, '->', targetScrollTop );
 
@@ -137,7 +137,8 @@ export function usePanelState(clientId, isSelected) {
 		};
 		trackScroll()
 
-		restoreScroll()
+		// Delay to allow panels to render, otherwise they are missing from the DOM and we can't calculate scroll position. This is a bit hacky but works reliably.
+		setTimeout( () => restoreScroll(), 100 ); 
 	}, [ isSelected ] );
 
 	// ── Panel open state ─────────────────────────────────────────────────────
