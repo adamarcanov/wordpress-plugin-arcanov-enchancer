@@ -102,11 +102,11 @@ export function usePanelState(clientId, isSelected) {
 		const panelEl = panelEls.current[ anchor.panelKey ];
 		if (!panelEl) {
 			attempts++;
-			if (attempts < 10) {
-				log(`restore: panel not found, retrying... (${attempts}/10)`);
+			if (attempts < 20) {
+				log(`restore: panel not found, retrying... (${attempts}/20)`);
 				setTimeout(restoreScroll, 10);
 			} else {
-				log('restore: panel not found after 5 attempts', anchor.panelKey, panelEls.current);
+				log('restore: panel not found after 20 attempts * 10ms', anchor.panelKey, panelEls.current);
 			}
 			return;
 		} else {
