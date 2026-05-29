@@ -49,7 +49,6 @@ export function usePanelState(clientId, isSelected) {
 
 	const scrollAnchor = useRef(saved?.scrollAnchor ?? null);
 	const panelEls = useRef({});
-	// const scrollTimer = useRef(null);
 	const panelsRef = useRef(panels);
 	const isRestoring = useRef(false);
 
@@ -89,28 +88,6 @@ export function usePanelState(clientId, isSelected) {
 		log( 'SAVE', scrollAnchor.current );
 	}, [] );
 
-	// ── Attach scroll listener when selected ────────────────────────────────
-	useEffect( () => {
-		if ( !isSelected ) return;
-
-		const sidebar = getSidebar();
-		if ( !sidebar ) return;
-	
-		cancelAnimationFrame(animation); // Stop tracking scroll of previous sidebar
-
-		let lastScrollY = sidebar.scrollTop;
-		const trackScroll = () => {
-			const currentScrollY = sidebar.scrollTop;
-			if (currentScrollY !== lastScrollY) {
-				saveAnchor();
-				lastScrollY = currentScrollY;
-			}
-			animation = requestAnimationFrame(trackScroll);
-		};
-		animation = requestAnimationFrame(trackScroll);
-
-	}, [ isSelected ] );
-
 	// ── Restore scroll ──────────────────────────────────────────────────────
 	const restoreScroll = useCallback( () => {
 		const state = readState();
@@ -143,6 +120,23 @@ export function usePanelState(clientId, isSelected) {
 		if ( prevClientId === clientId ) return;
 		log( 'clientId changed:', prevClientId, '->', clientId );
 		prevClientId = clientId;
+
+		const sidebar = getSidebar();
+		if ( !sidebar ) return;
+	
+		if (animation) cancelAnimationFrame(animation); // Stop tracking scroll of previous sidebar
+
+		let lastScrollY = sidebar.scrollTop;
+		const trackScroll = () => {
+			const currentScrollY = sidebar.scrollTop;
+			if (currentScrollY !== lastScrollY) {
+				saveAnchor();
+				lastScrollY = currentScrollY;
+			}
+			animation = requestAnimationFrame(trackScroll);
+		};
+		trackScroll()
+
 		restoreScroll()
 	}, [ isSelected ] );
 
