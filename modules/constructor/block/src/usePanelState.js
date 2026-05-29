@@ -84,7 +84,7 @@ export function usePanelState(clientId, isSelected) {
 
 		if ( !bestPanel ) return;
 
-		scrollAnchor.current = { panelKey: bestPanel, offsetInPanel: bestOffset };
+		scrollAnchor.current = { panelKey: bestPanel, offsetInPanel: bestOffset, sidebarTop: sidebar.scrollTop };
 		writeState( { panels: panelsRef.current, scrollAnchor: scrollAnchor.current } );
 		log( 'SAVE', scrollAnchor.current );
 	}, [] );
@@ -123,19 +123,10 @@ export function usePanelState(clientId, isSelected) {
 		const panelEl = panelEls.current[ anchor.panelKey ];
 		if ( !panelEl ) { log( 'restore: panel not found', anchor.panelKey ); return }
 
-		const sidebarRect = sidebar.getBoundingClientRect();
-		const panelRect = panelEl.getBoundingClientRect();
-		const panelTopRelativeToSidebar = panelRect.top - sidebarRect.top + sidebar.scrollTop;
-		const targetScrollTop = parseInt(panelTopRelativeToSidebar - anchor.offsetInPanel);
+		const targetScrollTop = parseInt(panelEl.offsetTop + anchor.offsetInPanel - sidebar.offsetTop);
 
-		// widthout sidebar.scrollTop
-		// const targetScrollTop = parseInt( panelRect.top - sidebarRect.top + anchor.offsetInPanel );
-
-		log( 'sidebarRect', sidebarRect.top )
-		log( 'panelRect', panelRect.top, panelEl.getAttribute('data-panel') )
-
-		log( 'sidebar.scrollTop', sidebar.scrollTop )
-		log( 'panelTopRelativeToSidebar', panelTopRelativeToSidebar )
+		log( 'sidebarRect', sidebar.getBoundingClientRect(), sidebar.offsetTop )
+		log( 'panel top', panelEl.offsetTop, panelEl.getAttribute('data-panel') )
 		log( 'anchor.offsetInPanel', anchor.offsetInPanel )
 
 		log( 'RESTORE', anchor, '->', targetScrollTop );
