@@ -64,7 +64,6 @@ export function usePanelState(clientId, isSelected) {
 	}, []);
 
 	// ── Save anchor ──────────────────────────────────────────────────────────
-
 	const saveAnchor = useCallback( () => {
 		const sidebar = getSidebar();
 		if ( ! sidebar ) return;
@@ -90,7 +89,6 @@ export function usePanelState(clientId, isSelected) {
 	}, [] );
 
 	// ── Attach scroll listener when selected ────────────────────────────────
-
 	useEffect( () => {
 		if ( !isSelected ) return;
 
@@ -112,7 +110,6 @@ export function usePanelState(clientId, isSelected) {
 	}, [ isSelected ] );
 
 	// ── Restore scroll ──────────────────────────────────────────────────────
-
 	const restoreScroll = useCallback( () => {
 		const state = readState();
 		const anchor = state?.scrollAnchor;
@@ -130,28 +127,25 @@ export function usePanelState(clientId, isSelected) {
 		const targetScrollTop = panelTopRelativeToSidebar - anchor.offsetInPanel;
 
 		log( 'RESTORE', anchor, '->', targetScrollTop );
-		sidebar.scrollTop = targetScrollTop;
+		// sidebar.scrollTop = targetScrollTop;
 	}, [ prevClientId ] );
 
 	// ── Detect clientId change ───────────────────────────────────────────────
-
 	useEffect( () => {
 		if ( !isSelected ) return;
 		if ( prevClientId === clientId ) return;
 		log( 'clientId changed:', prevClientId, '->', clientId );
 		prevClientId = clientId;
-		// setTimeout( restoreScroll, 100 );
+		setTimeout( restoreScroll, 100 );
 	}, [ isSelected ] );
 
 	// ── Panel open state ─────────────────────────────────────────────────────
-
 	const isOpen = useCallback( panelKey => {
 		if (panels[panelKey] !== undefined) return panels[panelKey];
 		return DEFAULT_OPEN.has(panelKey);
 	}, [panels]);
 
 	// ── Panel open/close method ──────────────────────────────────────────────
-
 	const toggle = useCallback((panelKey) => () => {
 		setPanels( prev => {
 			const current = prev[panelKey] !== undefined
