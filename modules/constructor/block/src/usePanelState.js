@@ -8,7 +8,7 @@
 import { useState, useRef, useCallback, useEffect } from '@wordpress/element';
 
 const STORAGE_KEY = 'acv_constructor_panel_state';
-const DEBUG = false; // Set to false to disable logs
+const DEBUG = true; // Set to false to disable logs
 
 function log(...args) {
 	if (DEBUG) console.log(`[usePanelState] ${new Date().toLocaleTimeString()}`, ...args);
@@ -90,7 +90,6 @@ export function usePanelState(clientId, isSelected) {
 
 	
 	// ── Restore scroll ──────────────────────────────────────────────────────
-	let attempts = 0;
 	const restoreScroll = useCallback( () => {
 		const state = readState();
 		const anchor = state?.scrollAnchor;
@@ -100,19 +99,20 @@ export function usePanelState(clientId, isSelected) {
 		if ( !sidebar ) { log( 'restore: no sidebar' ); return }
 
 		const panelEl = panelEls.current[ anchor.panelKey ];
-		if (!panelEl) {
-			attempts++;
-			if (attempts < 20) {
-				log(`restore: panel not found, retrying... (${attempts}/20)`);
-				setTimeout(restoreScroll, 10);
+		if ( !panelEl ) {
+			if ( !restoreScroll._startTime ) restoreScroll._startTime = performance.now();
+			const elapsed = performance.now() - restoreScroll._startTime;
+			if ( elapsed < 500 ) {
+				log( `restore: panel not found, retrying... (${ Math.round(elapsed) }ms)` );
+				requestAnimationFrame( restoreScroll );
 			} else {
-				log('restore: panel not found after 20 attempts * 10ms', anchor.panelKey, panelEls.current);
+				log( 'restore: panel not found after 500ms', anchor.panelKey );
+				restoreScroll._startTime = null;
 			}
 			return;
-		} else {
-			log( `restore: panel found after ${attempts} attempt. Panel:`, anchor.panelKey );
-			attempts = 0;
 		}
+		restoreScroll._startTime = null;
+		log( 'restore: panel found', anchor.panelKey );
 
 		const targetScrollTop = parseInt(panelEl.offsetTop + anchor.offsetInPanel - sidebar.offsetTop);
 
