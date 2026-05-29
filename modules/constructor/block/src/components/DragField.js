@@ -26,6 +26,15 @@
  *   options.dragSens    — number (default: 1)
  *   options.popoverTitle — string (default: label)
  *   options.flex        — boolean, add flex: 1 to field (default: false)
+ *
+ * Modifiers (optional):
+ *   options.onDragWithShift — (value: string, event: MouseEvent) => void, called during Shift+drag
+ *   options.onDragWithAlt   — (value: string, event: MouseEvent) => void, called during Alt+drag
+ *
+ * When modifiers are provided:
+ *   - Normal drag → onChange(value)
+ *   - Shift+drag → onDragWithShift(value, event) instead of onChange
+ *   - Alt+drag   → onDragWithAlt(value, event) instead of onChange
  */
 
 import { __ } from '@wordpress/i18n';
@@ -45,6 +54,8 @@ const DEFAULT_OPTIONS = {
     dragSens: 1,
     popoverTitle: null,
     flex: false,
+    onDragWithShift: null,
+    onDragWithAlt: null,
 };
 
 const C = {
@@ -152,7 +163,15 @@ export default function DragField({
                 if ( opts.max !== undefined ) next = Math.min( opts.max, next );
                 const newVal = String( next );
                 lastDragValue.current = newVal;
-                onChange?.( newVal );
+
+                // Check for modifiers
+                if ( me.shiftKey && opts.onDragWithShift ) {
+                    opts.onDragWithShift( newVal, me );
+                } else if ( me.altKey && opts.onDragWithAlt ) {
+                    opts.onDragWithAlt( newVal, me );
+                } else {
+                    onChange?.( newVal );
+                }
             } else if ( opts.type === 'percent' ) {
                 const step = opts.step !== undefined ? opts.step : 0.5;
                 next = drag.current.startNum + dy * opts.dragSens * step;
@@ -161,7 +180,15 @@ export default function DragField({
                 next = roundToStep( next, '%', step );
                 const newVal = buildVal( next, '%', 'percent' );
                 lastDragValue.current = newVal;
-                onChange?.( newVal );
+
+                // Check for modifiers
+                if ( me.shiftKey && opts.onDragWithShift ) {
+                    opts.onDragWithShift( newVal, me );
+                } else if ( me.altKey && opts.onDragWithAlt ) {
+                    opts.onDragWithAlt( newVal, me );
+                } else {
+                    onChange?.( newVal );
+                }
             } else {
                 // type === 'css'
                 const step = opts.step !== undefined ? opts.step : unitStep( drag.current.unit );
@@ -170,7 +197,15 @@ export default function DragField({
                 if ( opts.max !== undefined ) next = Math.min( opts.max, next );
                 const newVal = buildVal( next, drag.current.unit, 'css' );
                 lastDragValue.current = newVal;
-                onChange?.( newVal );
+
+                // Check for modifiers
+                if ( me.shiftKey && opts.onDragWithShift ) {
+                    opts.onDragWithShift( newVal, me );
+                } else if ( me.altKey && opts.onDragWithAlt ) {
+                    opts.onDragWithAlt( newVal, me );
+                } else {
+                    onChange?.( newVal );
+                }
             }
         };
 
