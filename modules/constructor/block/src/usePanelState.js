@@ -49,6 +49,9 @@ export function usePanelState(clientId, isSelected) {
 	const scrollTimer = useRef(null);
 	const sidebarRef = useRef(null);
 	const scrollHandlerRef = useRef(null);
+	const panelsRef = useRef(panels);
+
+	useEffect( () => { panelsRef.current = panels; }, [ panels ] );
 
 	const registerPanel = useCallback( (panelKey, el) => {
 		if (el) {
@@ -57,6 +60,54 @@ export function usePanelState(clientId, isSelected) {
 			delete panelEls.current[panelKey];
 		}
 	}, []);
+
+	// ── Save anchor ──────────────────────────────────────────────────────────
+
+	const saveAnchor = useCallback( () => {
+		const sidebar = getSidebar();
+		if ( ! sidebar ) return;
+
+		const sidebarTopEdge = sidebar.getBoundingClientRect().top;
+		let bestPanel = null;
+		let bestOffset = 0;
+
+		Object.entries( panelEls.current ).forEach( ( [ key, el ] ) => {
+			if ( ! el ) return;
+			const rect = el.getBoundingClientRect();
+			if ( rect.top <= sidebarTopEdge && rect.bottom > sidebarTopEdge ) {
+				bestPanel = key;
+				bestOffset = sidebarTopEdge - rect.top;
+			}
+		} );
+
+		if ( ! bestPanel ) return;
+
+		scrollAnchor.current = { panelKey: bestPanel, offsetInPanel: bestOffset };
+		writeState( { panels: panelsRef.current, scrollAnchor: scrollAnchor.current } );
+		log( 'SAVE', scrollAnchor.current );
+	}, [] );
+
+	// ── Attach scroll listener when selected ────────────────────────────────
+
+	useEffect( () => {
+		if ( ! isSelected ) return;
+
+		const sidebar = getSidebar();
+		if ( ! sidebar ) return;
+
+		const handler = () => {
+			clearTimeout( scrollTimer.current );
+			scrollTimer.current = setTimeout( saveAnchor, 150 );
+		};
+
+		sidebar.addEventListener( 'scroll', handler, { passive: true } );
+		log( 'scroll listener attached' );
+
+		return () => {
+			sidebar.removeEventListener( 'scroll', handler );
+			clearTimeout( scrollTimer.current );
+		};
+	}, [ isSelected, saveAnchor ] );
 
 	// panel open state
 	const isOpen = useCallback( panelKey => {
@@ -74,9 +125,7 @@ export function usePanelState(clientId, isSelected) {
 		});
 	}, []);
 
-	if ( !isSelected ) return { isOpen: () => true, toggle: () => true, registerPanel: () => {} };
-
-	setTimeout( () => console.log( panelEls.current.alignment ), 100 )
+	if ( !isSelected ) return { isOpen: () => true, toggle: () => () => {}, registerPanel: () => {} };
 
 	// // Keep panels in a ref so saveAnchor can always access current state
 	// const panelsRef = useRef(panels);
