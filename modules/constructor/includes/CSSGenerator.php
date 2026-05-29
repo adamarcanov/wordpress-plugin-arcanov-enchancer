@@ -533,7 +533,63 @@ class CSSGenerator {
         }
         // Else: keep individual properties (3 sides, 1 side, or mixed cases)
 
-        // Border-width shorthand
+        // Border optimization - check if we can split border-{side} into border-width/style/color
+        $has_border_top    = isset($styles['border-top']);
+        $has_border_right  = isset($styles['border-right']);
+        $has_border_bottom = isset($styles['border-bottom']);
+        $has_border_left   = isset($styles['border-left']);
+
+        if ($has_border_top && $has_border_right && $has_border_bottom && $has_border_left) {
+            // Parse all 4 borders (format: "5px solid #FFEE58")
+            $parse_border = function($str) {
+                if (!$str) return null;
+                // Match: width style color
+                if (preg_match('/^(\S+)\s+(\S+)(?:\s+(\S+))?$/', $str, $m)) {
+                    return [
+                        'width' => $m[1] ?? '',
+                        'style' => $m[2] ?? 'solid',
+                        'color' => $m[3] ?? ''
+                    ];
+                }
+                return null;
+            };
+
+            $top    = $parse_border($styles['border-top']);
+            $right  = $parse_border($styles['border-right']);
+            $bottom = $parse_border($styles['border-bottom']);
+            $left   = $parse_border($styles['border-left']);
+
+            if ($top && $right && $bottom && $left) {
+                // Check if style and color are the same for all sides
+                $same_style = ($top['style'] === $right['style'] && $right['style'] === $bottom['style'] && $bottom['style'] === $left['style']);
+                $same_color = ($top['color'] === $right['color'] && $right['color'] === $bottom['color'] && $bottom['color'] === $left['color']);
+
+                if ($same_style && $same_color) {
+                    // We can optimize to border-width, border-style, border-color
+                    $w_top = $top['width'];
+                    $w_right = $right['width'];
+                    $w_bottom = $bottom['width'];
+                    $w_left = $left['width'];
+
+                    if ($w_top === $w_right && $w_right === $w_bottom && $w_bottom === $w_left) {
+                        $optimized['border-width'] = $w_top;
+                    } elseif ($w_top === $w_bottom && $w_right === $w_left) {
+                        $optimized['border-width'] = "$w_top $w_right";
+                    } else {
+                        $optimized['border-width'] = "$w_top $w_right $w_bottom $w_left";
+                    }
+
+                    $optimized['border-style'] = $top['style'];
+                    if ($top['color']) {
+                        $optimized['border-color'] = $top['color'];
+                    }
+
+                    unset($optimized['border-top'], $optimized['border-right'], $optimized['border-bottom'], $optimized['border-left']);
+                }
+            }
+        }
+
+        // Border-width shorthand (fallback for separate width properties)
         if (isset($styles['border-top-width'], $styles['border-right-width'], $styles['border-bottom-width'], $styles['border-left-width'])) {
             $top = $styles['border-top-width'];
             $right = $styles['border-right-width'];
@@ -550,6 +606,36 @@ class CSSGenerator {
 
             unset($optimized['border-top-width'], $optimized['border-right-width'], $optimized['border-bottom-width'], $optimized['border-left-width']);
         }
+
+        // Border-radius shorthand - check which corners are actually set
+        $has_radius_tl = isset($styles['border-top-left-radius']) && $styles['border-top-left-radius'] !== '' && $styles['border-top-left-radius'] !== '0' && (float)$styles['border-top-left-radius'] > 0;
+        $has_radius_tr = isset($styles['border-top-right-radius']) && $styles['border-top-right-radius'] !== '' && $styles['border-top-right-radius'] !== '0' && (float)$styles['border-top-right-radius'] > 0;
+        $has_radius_br = isset($styles['border-bottom-right-radius']) && $styles['border-bottom-right-radius'] !== '' && $styles['border-bottom-right-radius'] !== '0' && (float)$styles['border-bottom-right-radius'] > 0;
+        $has_radius_bl = isset($styles['border-bottom-left-radius']) && $styles['border-bottom-left-radius'] !== '' && $styles['border-bottom-left-radius'] !== '0' && (float)$styles['border-bottom-left-radius'] > 0;
+
+        $radius_count = ($has_radius_tl ? 1 : 0) + ($has_radius_tr ? 1 : 0) + ($has_radius_br ? 1 : 0) + ($has_radius_bl ? 1 : 0);
+
+        if ($radius_count === 4) {
+            // All 4 corners present
+            $tl = $styles['border-top-left-radius'];
+            $tr = $styles['border-top-right-radius'];
+            $br = $styles['border-bottom-right-radius'];
+            $bl = $styles['border-bottom-left-radius'];
+
+            if ($tl === $tr && $tr === $br && $br === $bl) {
+                // All same: border-radius: 10px
+                $optimized['border-radius'] = $tl;
+            } elseif ($tl === $br && $tr === $bl) {
+                // Top-left = bottom-right, top-right = bottom-left: border-radius: 10px 5px
+                $optimized['border-radius'] = "$tl $tr";
+            } else {
+                // Different values: border-radius: 10px 5px 8px 3px
+                $optimized['border-radius'] = "$tl $tr $br $bl";
+            }
+
+            unset($optimized['border-top-left-radius'], $optimized['border-top-right-radius'], $optimized['border-bottom-right-radius'], $optimized['border-bottom-left-radius']);
+        }
+        // Else: keep individual properties (less than 4 corners set)
 
         // Try to create font shorthand
         $optimized = $this->optimize_font_shorthand($optimized);
@@ -919,11 +1005,11 @@ class CSSGenerator {
             }
 
             $radius = $border['radius'] ?? [];
-            $r_linked = $radius['linked'] ?? true;
-            $tl = $r_linked ? ($radius['topLeft'] ?? '0px') : ($radius['topLeft'] ?? '0px');
-            $tr = $r_linked ? $tl : ($radius['topRight']    ?? '0px');
-            $br = $r_linked ? $tl : ($radius['bottomRight'] ?? '0px');
-            $bl = $r_linked ? $tl : ($radius['bottomLeft']  ?? '0px');
+            // Read each corner value directly from attributes
+            $tl = $radius['topLeft']     ?? '0px';
+            $tr = $radius['topRight']    ?? '0px';
+            $br = $radius['bottomRight'] ?? '0px';
+            $bl = $radius['bottomLeft']  ?? '0px';
 
             if ((float) $tl > 0) $styles['border-top-left-radius']     = $tl;
             if ((float) $tr > 0) $styles['border-top-right-radius']    = $tr;
