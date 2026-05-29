@@ -17,11 +17,18 @@ import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import DragField, { FieldPopover } from './DragField';
 
-const PRESETS = [
-    { label: '20%',   value: '20' },
-    { label: '25%',   value: '25' },
-    { label: '33.3%', value: '33.3333' },
-    { label: '50%',   value: '50' },
+const PRESETS_ROW = [
+    { label: '20%',    value: '20' },
+    { label: '25%',    value: '25' },
+    { label: '33.3%',  value: '33.3333' },
+    { label: '50%',    value: '50' },
+];
+
+const PRESETS_COLUMN = [
+    { label: '66.6%',  value: '66.6667' },
+    { label: '75%',    value: '75' },
+    { label: '80%',    value: '80' },
+    { label: '100%',   value: '100' },
 ];
 
 const C = {
@@ -176,9 +183,28 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
                 />
             </div>
 
-            {/* Preset buttons */}
+            {/* Preset buttons — row layouts */}
+            <div style={{ display: 'flex', gap: 4, marginBottom: 4 }}>
+                { PRESETS_ROW.map( ( preset ) => {
+                    const currentNum = parsePercentValue( currentBase );
+                    const presetNum = parseFloat( preset.value );
+                    return (
+                        <Button
+                            key={ preset.value }
+                            isSmall
+                            variant={ Math.abs( currentNum - presetNum ) < 0.01 ? 'primary' : 'secondary' }
+                            onClick={ () => applyWidth( `${ preset.value }%` ) }
+                            style={{ flex: 1, justifyContent: 'center', fontSize: 11, minWidth: 'unset' }}
+                        >
+                            { preset.label }
+                        </Button>
+                    );
+                } ) }
+            </div>
+
+            {/* Preset buttons — column layouts */}
             <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-                { PRESETS.map( ( preset ) => {
+                { PRESETS_COLUMN.map( ( preset ) => {
                     const currentNum = parsePercentValue( currentBase );
                     const presetNum = parseFloat( preset.value );
                     return (

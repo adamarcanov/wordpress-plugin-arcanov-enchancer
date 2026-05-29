@@ -63,21 +63,21 @@ export function useDeviceType() {
                 margin-block-start: 0;
             }
             .interface-interface-skeleton__body {
-                background-color: var(--arcanov-motion-editor-dark) !important;
+                background-color: #202020 !important;
             }
             .interface-interface-skeleton__content {
                 max-width: ${width} !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
-                border-left: 1px solid var(--arcanov-motion-editor-dark) !important;
-                border-right: 1px solid var(--arcanov-motion-editor-dark) !important;
+                border-left: 1px solid #202020 !important;
+                border-right: 1px solid #202020 !important;
                 overflow-x: clip !important;
             }
             .interface-interface-skeleton__content::before {
                 content: "${device} (${width})" !important;
                 position: sticky !important;
                 top: 0 !important;
-                background-color: var(--arcanov-motion-editor-dark) !important;
+                background-color: #202020 !important;
                 color: white !important;
                 padding: 8px 16px !important;
                 font-size: 12px !important;
