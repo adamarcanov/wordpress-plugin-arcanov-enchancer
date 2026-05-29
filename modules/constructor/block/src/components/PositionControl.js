@@ -261,8 +261,9 @@ export default function PositionControl({
                             options={{
                                 type: 'css',
                                 units: POSITION_UNITS,
-                                showNone: true,
+                                showNone: false,
                                 showAuto: false,
+                                showReset: true,
                             }}
                         />
                         <DragField
@@ -277,8 +278,9 @@ export default function PositionControl({
                             options={{
                                 type: 'css',
                                 units: POSITION_UNITS,
-                                showNone: true,
+                                showNone: false,
                                 showAuto: false,
+                                showReset: true,
                             }}
                         />
                     </div>
@@ -290,7 +292,7 @@ export default function PositionControl({
                         { POSITION_TYPES.map( ( pt ) => (
                             <Button key={ pt.value } isSmall
                                 variant={ position === pt.value ? 'primary' : 'secondary' }
-                                onClick={ () => commit( 'position', pt.value ) }
+                                onClick={ () => handleCommit( 'position', pt.value ) }
                                 style={{ width: '50%', minWidth: 'unset', fontSize: 9 }}>
                                 { pt.label }
                             </Button>
@@ -302,7 +304,7 @@ export default function PositionControl({
                         <input
                             type="checkbox"
                             checked={ keepRelativeInEditor }
-                            onChange={ ( e ) => commit( 'keepRelativeInEditor', e.target.checked ) }
+                            onChange={ ( e ) => handleCommit( 'keepRelativeInEditor', e.target.checked ) }
                         />
                         { __( 'Keep relative in editor', 'arcanov-wp-enhancer' ) }
                     </label>
@@ -359,9 +361,9 @@ export default function PositionControl({
                     options={{
                         type: activePopover === 'zIndex' ? 'integer' : 'css',
                         units: POSITION_UNITS,
-                        showNone: activePopover === 'zIndex' ? false : true,
+                        showNone: activePopover !== 'zIndex' && activePopover !== 'translateX' && activePopover !== 'translateY',
                         showAuto: activePopover !== 'zIndex' && activePopover !== 'translateX' && activePopover !== 'translateY',
-                        showReset: activePopover === 'zIndex' ? true : false,
+                        showReset: activePopover === 'zIndex' || activePopover === 'translateX' || activePopover === 'translateY',
                         popoverTitle: FIELD_LABELS[ activePopover ] || activePopover,
                     }}
                 />

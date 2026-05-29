@@ -579,6 +579,30 @@ Zarządzanie szerokością dzieci Constructor blocka.
 
 ---
 
+## Flex & Gap — zasady dotyczące marginesów
+
+### Problem z `margin: auto` w flex container z gap
+
+Gdy parent constructor jest flex z ustawionym `gap`, dzieci **nie powinny mieć `margin-left: auto` ani `margin-right: auto`**.
+
+**Dlaczego**: `margin: auto` w flex item zachowuje się inaczej w różnych przeglądarkach gdy jednocześnie jest aktywny CSS `gap`. Może powodować:
+- Dodatkowe nieoczekiwane odstępy między elementami
+- Różne wyniki renderowania między Chrome/Firefox/Safari
+- Rozjechanie layoutu kolumnowego gdy nie wszystkie elementy wypełniają cały row
+
+**Zachowanie systemu**: Gdy użytkownik ustawia lub zmienia `gap` albo `gapFixed` na parent constructorze, system automatycznie resetuje `margin-left` i `margin-right` do `''` (pusty) na wszystkich dzieciach które mają `auto` boczne marginesy. Marginesy numeryczne (np. `20px`) są zachowane.
+
+```js
+// helpers.js — resetLateralMargins()
+// Resetuje tylko 'auto', nie dotyka numerycznych wartości
+if (margin.left === 'auto') margin.left = '';
+if (margin.right === 'auto') margin.right = '';
+```
+
+**Konsekwencja dla użytkownika**: Jeśli child ma ustawione `margin: auto` dla centrowania i parent dostaje gap — centowanie przez margin zostaje usunięte. Użyj zamiast tego `justify-content` na parent albo ustaw marginesy po ustawieniu gap.
+
+---
+
 ## API i atrybuty
 
 ### Block attributes (block.json)

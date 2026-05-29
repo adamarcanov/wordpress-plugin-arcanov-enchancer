@@ -606,6 +606,36 @@ export function triggerGapAnalysis(blockId, deviceType, delay = 100) {
     gapAnalysisTimeouts.set(blockId, timeoutId);
 }
 
+/**
+ * Reset left/right margins if they are 'auto' — CSS gap handles spacing,
+ * auto lateral margins cause cross-browser layout inconsistencies in flex.
+ * Numeric margins (e.g. custom offsets) are preserved.
+ */
+function resetLateralMargins( attributes, deviceType ) {
+    const spacingKey = deviceType === 'Desktop' ? 'spacing'
+        : deviceType === 'Tablet' ? 'spacingTablet' : 'spacingMobile';
+
+    let current = {};
+    try { current = JSON.parse( attributes[ spacingKey ] || '{}' ); } catch {}
+
+    const margin = current.margin || {};
+    const leftIsAuto  = margin.left  === 'auto';
+    const rightIsAuto = margin.right === 'auto';
+
+    if ( !leftIsAuto && !rightIsAuto ) return {};
+
+    return {
+        [ spacingKey ]: JSON.stringify({
+            ...current,
+            margin: {
+                ...margin,
+                left:  leftIsAuto  ? '' : margin.left,
+                right: rightIsAuto ? '' : margin.right,
+            },
+        }),
+    };
+}
+
 export function computeAllAttributes(blockId, changeType, newValue, deviceType = 'Desktop') {
     const relationships = getBlockRelationships(blockId);
     const { parent, children, siblings } = relationships;
@@ -649,7 +679,7 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
             const isEmpty = ! newValue || newValue === '' || newValue === '0';
 
             if ( isEmpty ) {
-                // Reset all % children back to widthBase (remove calc)
+                // Reset all % children back to widthBase (remove calc) + clear lateral auto margins
                 result.children = children.map( child => {
                     const b = wp.data.select('core/block-editor').getBlock(child.clientId);
                     if ( !b ) return null;
@@ -657,13 +687,26 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
                     if ( !wb ) return null;
                     return {
                         clientId: child.clientId,
-                        attributes: buildSizeUpdate( b.attributes, deviceType, {
-                            widthBase: wb,
-                            width: wb,
-                        } ),
+                        attributes: {
+                            ...buildSizeUpdate( b.attributes, deviceType, { widthBase: wb, width: wb } ),
+                            ...resetLateralMargins( b.attributes, deviceType ),
+                        },
                     };
                 }).filter(Boolean);
             } else {
+                // Reset auto lateral margins on all % children — gap handles spacing
+                const lateralResets = children
+                    .map( child => {
+                        const b = wp.data.select('core/block-editor').getBlock(child.clientId);
+                        if ( !b ) return null;
+                        const wb = getSizeField('widthBase', b.attributes, deviceType);
+                        if ( !wb || !wb.includes('%') ) return null;
+                        const resets = resetLateralMargins( b.attributes, deviceType );
+                        if ( Object.keys(resets).length === 0 ) return null;
+                        return { clientId: child.clientId, attributes: resets };
+                    }).filter(Boolean);
+
+                if ( lateralResets.length > 0 ) result.children = lateralResets;
                 triggerGapAnalysis(blockId, deviceType);
             }
             break;
@@ -672,6 +715,17 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
         case 'gapFixed':
             result.self = { gapFixed: newValue };
             if (currentAttrs.gap && currentAttrs.gap !== '0') {
+                // Reset auto lateral margins on % children then recalculate
+                children.forEach( child => {
+                    const b = wp.data.select('core/block-editor').getBlock(child.clientId);
+                    if ( !b ) return;
+                    const wb = getSizeField('widthBase', b.attributes, deviceType);
+                    if ( !wb || !wb.includes('%') ) return;
+                    const resets = resetLateralMargins( b.attributes, deviceType );
+                    if ( Object.keys(resets).length > 0 ) {
+                        wp.data.dispatch('core/block-editor').updateBlockAttributes( child.clientId, resets );
+                    }
+                });
                 setTimeout(() => applyDOMGapAdjustments(blockId, deviceType), 100);
             }
             break;
