@@ -142,8 +142,8 @@ export function usePanelState(clientId, isSelected) {
 			
 			isRestoring.current = true;
 			sidebar.scrollTop = targetScrollTop;
-			setTimeout( () => { isRestoring.current = false; }, 200 );
-		}, 100 );
+			setTimeout( () => { isRestoring.current = false; }, 300 );
+		}, 200 );
 
 	}, [ prevClientId ] );
 
