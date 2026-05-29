@@ -266,8 +266,9 @@ export default function PositionControl({
                             options={{
                                 type: 'css',
                                 units: POSITION_UNITS,
-                                showNone: true,
+                                showNone: false,
                                 showAuto: false,
+                                showReset: true,
                             }}
                         />
                         <DragField
@@ -282,8 +283,9 @@ export default function PositionControl({
                             options={{
                                 type: 'css',
                                 units: POSITION_UNITS,
-                                showNone: true,
+                                showNone: false,
                                 showAuto: false,
+                                showReset: true,
                             }}
                         />
                     </div>
