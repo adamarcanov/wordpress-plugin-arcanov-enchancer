@@ -676,14 +676,12 @@ Gdy użytkownik przełącza się między blokami Constructor, panel boczny (Insp
 **Zapis pozycji (`saveAnchor`)**
 
 Przy każdej zmianie `scrollTop` sidebara hook sprawdza które `PanelBody` przecina górną krawędź sidebara (`getBoundingClientRect`). Zapisuje:
-- `panelKey` — który panel jest na górze (`'alignment'`, `'position'`, `'sizing'`, itd.)
+- `panelKey` — który panel jest na górze (`'alignment'`, `'position'`, `'sizing'` itd.)
 - `offsetInPanel` — ile px górna krawędź sidebara weszła w ten panel
 
 ```js
 offsetInPanel = parseInt( sidebarTopEdge - panelRect.top )
 ```
-
-Dane zapisywane do `sessionStorage` — reset przy zamknięciu przeglądarki.
 
 **Wykrywanie zmiany bloku**
 
@@ -701,7 +699,7 @@ sidebar.scrollTop = parseInt( panelEl.offsetTop + anchor.offsetInPanel - sidebar
 
 **Retry z `requestAnimationFrame`**
 
-Panel DOM (`panelEl`) może jeszcze nie istnieć w momencie restore (React nie zdążył wyrenderować). Hook używa `requestAnimationFrame` z limitem czasowym opartym na `performance.now()`:
+Panel DOM może jeszcze nie istnieć w momencie restore (React nie zdążył wyrenderować). Hook używa `requestAnimationFrame` z limitem czasowym opartym na `performance.now()`:
 
 ```js
 if ( !panelEl ) {
@@ -714,11 +712,17 @@ Na szybkim komputerze panel znajdzie się po 1-2 klatkach (~16ms), na wolnym po 
 
 **Flaga `isRestoring`**
 
-`sidebar.scrollTop = targetScrollTop` triggeruje zdarzenie `scroll`, które normalnie wywołałoby `saveAnchor` i nadpisało właśnie zapisaną pozycję. Flaga `isRestoring.current = true` blokuje `saveAnchor` przez 300ms po restore.
+`sidebar.scrollTop = targetScrollTop` triggeruje zdarzenie `scroll`, które normalnie wywołałoby `saveAnchor` i nadpisało właśnie przywróconą pozycję. Flaga `isRestoring.current = true` blokuje `saveAnchor` przez 300ms po restore.
 
 **Tracking scrolla przez `requestAnimationFrame`**
 
-Zamiast event listenera `scroll`, hook używa pętli `rAF` porównującej `scrollTop` z poprzednią klatką. Daje to płynne wykrywanie bez throttlingu i łatwe zatrzymanie przez `cancelAnimationFrame`.
+Zamiast event listenera `scroll`, hook używa pętli `rAF` porównującej `scrollTop` z poprzednią klatką. Daje płynne wykrywanie bez throttlingu i łatwe zatrzymanie przez `cancelAnimationFrame`.
+
+### Dlaczego `sessionStorage` a nie zmienna modułowa
+
+Pierwsza intuicja to `let sessionState = {}`. Problem — Gutenberg może przeładować moduł JS w trakcie sesji (hot reload, pewne operacje edytora), co resetuje zmienną i gubi pozycję.
+
+`sessionStorage` żyje w przeglądarce, nie w JS runtime — przeżywa przeładowania modułów. Resetuje się przy zamknięciu karty/przeglądarki, co jest pożądanym zachowaniem.
 
 ### Klucze paneli
 
