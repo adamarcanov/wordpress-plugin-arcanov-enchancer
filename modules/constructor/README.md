@@ -104,12 +104,23 @@ onChange (preview) → useState update
 onCommit (save) → setAttributes → save_post hook
 ```
 
-### 2. Zapis posta (save_post hook)
+### 2. Zapis - różne typy postów
+
+WordPress używa różnych hooków dla różnych typów contentu:
+
+#### A. Posts i Pages (save_post hook)
 
 ```
+User saves post/page
+    ↓
 save_post hook fired
     ↓
 ConstructorManager::handle_post_save()
+    ↓
+Skip checks:
+  - Skip autosave ✓
+  - Skip revisions ✓
+  - Skip auto-drafts ✓ (WordPress tworzy i usuwa je automatycznie)
     ↓
 Parse post content → find Constructor blocks
     ↓
@@ -121,7 +132,90 @@ Optimize CSS (shorthandy, zero values, colors, rounding)
     ↓
 FileManager::save_css() → /uploads/constructor-css/post-{id}.css
     ↓
-Save block_classes map to post meta: _constructor_block_classes
+Save meta: _constructor_css_file + _constructor_block_classes
+```
+
+**Revisions handling:**
+- WordPress automatycznie tworzy revisions przy każdym zapisie
+- WordPress usuwa stare revisions (domyślnie trzyma ostatnie 25)
+- Hook `before_delete_post` jest wywoływany dla revisions
+- **Ważne:** Usuwanie meta z revision może wpływać na parent post!
+- **Fix:** Skipujemy revisions w `cleanup_post_files()` - nie usuwamy ich meta
+
+#### B. Templates (wp_template - REST API hook)
+
+```
+User saves template
+    ↓
+rest_after_insert_wp_template hook
+    ↓
+ConstructorManager::handle_template_save()
+    ↓
+Process template for CSS
+    ↓
+cleanup_duplicate_template_css() - usuwa CSS ze starych duplikatów
+    (tylko dla templates o tym samym slug - FSE może tworzyć duplikaty)
+    ↓
+Generate CSS → save file → save meta
+```
+
+**Duplikaty handling:**
+- FSE może tworzyć wiele templates o tym samym slug (edycja w czasie)
+- Cleanup znajduje stare templates o tym samym slug i usuwa ich CSS/meta
+- **Ważne:** Cleanup działa TYLKO dla wp_template/wp_template_part
+- **Fix:** Regular pages mogą mieć ten sam slug bez bycia duplikatami
+
+#### C. Template Parts (wp_template_part - REST API hook)
+
+```
+User saves template part
+    ↓
+rest_after_insert_wp_template_part hook
+    ↓
+ConstructorManager::handle_template_save()
+    (ta sama metoda co dla templates)
+    ↓
+Process + cleanup duplicates + generate CSS
+```
+
+**Identyczny flow jak Templates** - template parts to też templates, tylko innego typu.
+
+#### D. Synced Patterns (wp_block - REST API hook)
+
+```
+User saves synced pattern (reusable block)
+    ↓
+rest_after_insert_wp_block hook
+    ↓
+ConstructorManager::handle_synced_pattern_save()
+    ↓
+Process pattern for CSS
+    ↓
+Generate CSS → save file → save meta
+```
+
+**Render handling:**
+- Synced patterns są renderowane przez referencję (ref attribute)
+- Hook `render_block` wykrywa użycie synced pattern
+- Auto-generate CSS jeśli pattern nie ma CSS file
+
+### Podsumowanie hooków:
+
+| Typ | WordPress Hook | Nasza Metoda | Cleanup Duplicates |
+|-----|---------------|--------------|-------------------|
+| **Post/Page** | `save_post` | `handle_post_save()` | ❌ Nie |
+| **Template** | `rest_after_insert_wp_template` | `handle_template_save()` | ✅ Tak |
+| **Template Part** | `rest_after_insert_wp_template_part` | `handle_template_save()` | ✅ Tak |
+| **Synced Pattern** | `rest_after_insert_wp_block` | `handle_synced_pattern_save()` | ❌ Nie |
+
+### Wspólne dla wszystkich typów:
+
+```
+cleanup_post_files() - wywoływany przy usuwaniu KAŻDEGO typu
+    ↓
+Check: czy to revision?
+    Tak → Skip (nie usuwaj meta - może wpłynąć na parent)
+    Nie → Usuń CSS file i meta
 ```
 
 ### 3. Frontend render

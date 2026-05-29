@@ -178,7 +178,12 @@ class ConstructorManager {
         if (wp_is_post_autosave($post_id) || wp_is_post_revision($post_id)) {
             return;
         }
-        
+
+        // Skip auto-drafts (WordPress creates and deletes them automatically)
+        if ($post->post_status === 'auto-draft') {
+            return;
+        }
+
         // GUARD: Prevent re-entry
         if (isset(self::$processing_posts[$post_id])) {
             Logger::debug("Constructor: Prevented re-entry for post {$post_id}", 'constructor');
@@ -296,7 +301,13 @@ class ConstructorManager {
      */
     private function cleanup_duplicate_template_css($current_post_id, $template_slug, $post_type) {
         global $wpdb;
-        
+
+        // Only cleanup duplicates for templates, NOT for regular posts/pages
+        // Regular posts/pages can have same slug without being duplicates
+        if (!in_array($post_type, ['wp_template', 'wp_template_part'])) {
+            return;
+        }
+
         // Znajdź wszystkie posty o tym samym slug i post_type
         $duplicate_posts = $wpdb->get_results($wpdb->prepare("
             SELECT p.ID, pm.meta_value as css_file_data
@@ -423,6 +434,14 @@ class ConstructorManager {
      * Cleanup when post is deleted
      */
     public function cleanup_post_files($post_id) {
+        // Skip revisions - WordPress handles their cleanup automatically
+        // Deleting meta from revisions can affect parent post meta
+        $post = get_post($post_id);
+        if ($post && $post->post_type === 'revision') {
+            Logger::debug("Constructor: Skipping cleanup for revision {$post_id}", 'constructor');
+            return;
+        }
+
         $this->file_manager->delete_css_file($post_id);
         delete_post_meta($post_id, '_constructor_css_file');
     }
