@@ -11,7 +11,7 @@ const STORAGE_KEY = 'acv_constructor_panel_state';
 const DEBUG = true; // Set to false to disable logs
 
 function log(...args) {
-	if (DEBUG) console.log('[usePanelState]', ...args);
+	if (DEBUG) console.log(`[usePanelState] ${new Date().toLocaleTimeString()}`, ...args);
 }
 
 const DEFAULT_OPEN = new Set([
