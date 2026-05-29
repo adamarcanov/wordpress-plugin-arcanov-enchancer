@@ -109,7 +109,29 @@ export function usePanelState(clientId, isSelected) {
 			sidebar.removeEventListener( 'scroll', handler );
 			clearTimeout( scrollTimer.current );
 		};
-	}, [ isSelected, saveAnchor ] );
+	}, [ isSelected ] );
+
+	// ── Restore scroll ──────────────────────────────────────────────────────
+
+	const restoreScroll = useCallback( () => {
+		const state = readState();
+		const anchor = state?.scrollAnchor;
+		if ( !anchor ) { log( 'restore: no anchor' ); return; }
+
+		const sidebar = getSidebar();
+		if ( !sidebar ) { log( 'restore: no sidebar' ); return; }
+
+		const panelEl = panelEls.current[ anchor.panelKey ];
+		if ( !panelEl ) { log( 'restore: panel not found', anchor.panelKey ); return; }
+
+		const sidebarRect = sidebar.getBoundingClientRect();
+		const panelRect   = panelEl.getBoundingClientRect();
+		const panelTopRelativeToSidebar = panelRect.top - sidebarRect.top + sidebar.scrollTop;
+		const targetScrollTop = panelTopRelativeToSidebar - anchor.offsetInPanel;
+
+		log( 'RESTORE', anchor, '->', targetScrollTop );
+		sidebar.scrollTop = targetScrollTop;
+	}, [ prevClientId ] );
 
 	// ── Detect clientId change ───────────────────────────────────────────────
 
@@ -118,7 +140,8 @@ export function usePanelState(clientId, isSelected) {
 		if ( prevClientId === clientId ) return;
 		log( 'clientId changed:', prevClientId, '->', clientId );
 		prevClientId = clientId;
-	}, [ clientId, isSelected ] );
+		// setTimeout( restoreScroll, 100 );
+	}, [ isSelected ] );
 
 	// ── Panel open state ─────────────────────────────────────────────────────
 
