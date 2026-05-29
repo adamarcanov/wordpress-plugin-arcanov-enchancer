@@ -108,12 +108,15 @@ function buildVal( num, unit, type ) {
 
 function displayNum( str, type ) {
     if ( ! str ) return '—';
+    if ( str === 'auto' ) return 'Auto';
+    if ( str === 'none' ) return 'None';
     const { num } = parseVal( str, type );
     return String( num );
 }
 
 function displayUnit( str, type ) {
     if ( ! str ) return '';
+    if ( str === 'auto' || str === 'none' ) return '';
     if ( type === 'integer' ) return '';
     const { unit, num } = parseVal( str, type );
     return num !== 0 ? unit : '';
@@ -215,7 +218,7 @@ export default function DragField({
 
             if ( ! drag.current?.moved ) {
                 // Click - open popover
-                onOpenPopover( activePopover === fieldKey ? null : fieldKey );
+                onOpenPopover( activePopover === fieldKey ? null : { key: fieldKey, options: opts } );
             } else {
                 // Drag ended - commit value
                 if ( lastDragValue.current !== null ) {
@@ -246,7 +249,7 @@ export default function DragField({
                 padding:        '2px 6px',
                 background:     C.bg,
                 borderRadius:   2,
-                border:         `1px solid ${ activePopover === fieldKey ? C.accent : C.accent + '22' }`,
+                border:         `1px solid ${ (activePopover === fieldKey || activePopover?.key === fieldKey) ? C.accent : C.accent + '22' }`,
                 cursor:         'ns-resize',
                 userSelect:     'none',
                 minWidth:       32,

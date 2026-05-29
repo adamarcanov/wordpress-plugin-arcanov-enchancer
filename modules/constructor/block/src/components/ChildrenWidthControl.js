@@ -18,17 +18,17 @@ import { useSelect } from '@wordpress/data';
 import DragField, { FieldPopover } from './DragField';
 
 const PRESETS_ROW = [
-    { label: '20%',    value: '20' },
-    { label: '25%',    value: '25' },
-    { label: '33.3%',  value: '33.3333' },
-    { label: '50%',    value: '50' },
+    { label: '20%',   value: '20' },
+    { label: '25%',   value: '25' },
+    { label: '33.3%', value: '33.3333' },
+    { label: '50%',   value: '50' },
 ];
 
 const PRESETS_COLUMN = [
-    { label: '66.6%',  value: '66.6667' },
-    { label: '75%',    value: '75' },
-    { label: '80%',    value: '80' },
-    { label: '100%',   value: '100' },
+    { label: '66.6%', value: '66.6667' },
+    { label: '75%',   value: '75' },
+    { label: '80%',   value: '80' },
+    { label: '100%',  value: '100' },
 ];
 
 const C = {
@@ -98,6 +98,7 @@ function buildSizeUpdate( attributes, deviceType, updates ) {
 
 export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceType }) {
     const [ activePopover, setActivePopover ] = useState( null );
+    const activeKey = activePopover?.key || activePopover;
     const fieldRef = useRef( null );
 
     // Get direct Constructor children
@@ -237,7 +238,7 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
                     onCommit={ applyWidth }
                     onClose={ () => setActivePopover( null ) }
                     anchor={ fieldRef.current }
-                    options={{
+                    options={ activePopover?.options || {
                         type: 'percent',
                         showNone: false,
                         showAuto: false,

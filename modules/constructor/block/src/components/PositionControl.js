@@ -91,7 +91,8 @@ export default function PositionControl({
         onCommit?.( next );
     }, [ top, right, bottom, left, translateX, translateY, position, zIndex, keepRelativeInEditor, onCommit ] );
 
-    const anchor = activePopover ? ( fieldRefs.current[ activePopover ] || null ) : null;
+    const activeKey = activePopover?.key || activePopover;
+    const anchor = activeKey ? ( fieldRefs.current[ activeKey ] || null ) : null;
 
     return (
         <div style={{ marginBottom: 16 }}>
@@ -139,7 +140,8 @@ export default function PositionControl({
                         options={{
                             type: 'css',
                             units: POSITION_UNITS,
-                            showNone: true,
+                            showNone: false,
+                            showReset: true,
                             showAuto: true,
                         }}
                     />
@@ -164,7 +166,8 @@ export default function PositionControl({
                         options={{
                             type: 'css',
                             units: POSITION_UNITS,
-                            showNone: true,
+                            showNone: false,
+                            showReset: true,
                             showAuto: true,
                         }}
                     />
@@ -189,7 +192,8 @@ export default function PositionControl({
                         options={{
                             type: 'css',
                             units: POSITION_UNITS,
-                            showNone: true,
+                            showNone: false,
+                            showReset: true,
                             showAuto: true,
                         }}
                     />
@@ -214,7 +218,8 @@ export default function PositionControl({
                         options={{
                             type: 'css',
                             units: POSITION_UNITS,
-                            showNone: true,
+                            showNone: false,
+                            showReset: true,
                             showAuto: true,
                         }}
                     />
@@ -261,9 +266,8 @@ export default function PositionControl({
                             options={{
                                 type: 'css',
                                 units: POSITION_UNITS,
-                                showNone: false,
+                                showNone: true,
                                 showAuto: false,
-                                showReset: true,
                             }}
                         />
                         <DragField
@@ -278,9 +282,8 @@ export default function PositionControl({
                             options={{
                                 type: 'css',
                                 units: POSITION_UNITS,
-                                showNone: false,
+                                showNone: true,
                                 showAuto: false,
-                                showReset: true,
                             }}
                         />
                     </div>
@@ -331,7 +334,7 @@ export default function PositionControl({
                                 type: 'integer',
                                 showNone: false,
                                 showAuto: false,
-                                showReset: true,
+                            showReset: true,
                                 flex: true,
                             }}
                         />
@@ -344,28 +347,21 @@ export default function PositionControl({
             {/* Popover */}
             { activePopover && anchor && (
                 <FieldPopover
-                    fieldKey={ activePopover }
+                    fieldKey={ activeKey }
                     value={ activePopover === 'zIndex'
                         ? ( zIndex === false ? '' : String( zIndex ) )
                         : { top, right, bottom, left, translateX, translateY }[ activePopover ] || '' }
                     onCommit={ ( val ) => {
-                        if ( activePopover === 'zIndex' ) {
+                        if ( activeKey === 'zIndex' ) {
                             const parsed = parseInt( val, 10 );
                             handleCommit( 'zIndex', isNaN( parsed ) ? false : parsed );
                         } else {
-                            handleCommit( activePopover, val );
+                            handleCommit( activeKey, val );
                         }
                     } }
                     onClose={ () => setActivePopover( null ) }
                     anchor={ anchor }
-                    options={{
-                        type: activePopover === 'zIndex' ? 'integer' : 'css',
-                        units: POSITION_UNITS,
-                        showNone: activePopover !== 'zIndex' && activePopover !== 'translateX' && activePopover !== 'translateY',
-                        showAuto: activePopover !== 'zIndex' && activePopover !== 'translateX' && activePopover !== 'translateY',
-                        showReset: activePopover === 'zIndex' || activePopover === 'translateX' || activePopover === 'translateY',
-                        popoverTitle: FIELD_LABELS[ activePopover ] || activePopover,
-                    }}
+                    options={ activePopover?.options || {} }
                 />
             ) }
 
