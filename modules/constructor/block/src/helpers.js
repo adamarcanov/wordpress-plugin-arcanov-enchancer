@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from '@wordpress/element';
-import { useSelect, useDispatch } from '@wordpress/data';
+// import { useSelect, useDispatch } from '@wordpress/data';
+// import { ToolbarGroup, ToolbarButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { ToolbarGroup, ToolbarButton } from '@wordpress/components';
 
 let gapAnalysisTimeouts = new Map();
 
@@ -132,32 +132,6 @@ export function useDeviceType() {
     
     return [deviceType, setDeviceTypeWithStorage];
 }
-
-// Ikony dla Quick Controls
-
-// Helper do sprawdzania status marginesów
-const getMarginStatus = (getValue) => {
-    const left = getValue('marginLeft');
-    const right = getValue('marginRight');
-    
-    if (left === 'auto' && right === 'auto') return 'auto';
-    if (!left && !right) return 'default';
-    return 'custom';
-};
-
-// Helper do sprawdzania status paddingu
-const getPaddingStatus = (getValue) => {
-    const left = getValue('paddingLeft');
-    const right = getValue('paddingRight');
-    const top = getValue('paddingTop');
-    const bottom = getValue('paddingBottom');
-    
-    if (left === '1rem' && right === '1rem' && !top && !bottom) return 'content';
-    if (left === '0' && right === '0' && !top && !bottom) return 'full';
-    if (left === '2rem' && right === '2rem' && top === '2rem' && bottom === '2rem') return 'box';
-    if (!left && !right && !top && !bottom) return 'default';
-    return 'custom';
-};
 
 // Helper do sprawdzania czy wartość jest ustawiona
 const hasValue = (value) => {
@@ -451,23 +425,6 @@ export function getBlockRelationships(blockId) {
     }
 }
 
-/**
- * Helper: Combine margins with gap
- */
-function combineMargin(userMargin, gapMargin, operation) {
-    if (!gapMargin) return userMargin || null;
-    
-    // Clean both values of any " 0" suffixes
-    const cleanGapMargin = gapMargin.split(' ')[0];
-    
-    if (!userMargin || userMargin.trim() === '') {
-        return operation === '+' ? cleanGapMargin : `-${cleanGapMargin}`;
-    }
-    
-    const cleanUser = userMargin.split(' ')[0];
-    return `calc(${cleanUser} ${operation} ${cleanGapMargin})`;
-}
-
 function hasActualValue(value) {
     if (value === null || value === undefined || value === '') {
         return false;
@@ -685,18 +642,6 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
             }
             break;
         }
-            
-        case 'marginLeft':
-        case 'marginRight':
-            result.self = computeMarginAttributes(
-                changeType === 'marginLeft' ? 'left' : 'right', 
-                newValue, 
-                parentGapInfo
-            );
-            if (parents.length > 0) {
-                triggerGapAnalysis(parents[parents.length - 1], deviceType, 150);
-            }
-            break;
             
         case 'gap': {
             result.self = computeGapAttributes(newValue, currentAttrs);
