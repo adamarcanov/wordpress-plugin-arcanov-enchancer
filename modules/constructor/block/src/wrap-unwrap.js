@@ -235,7 +235,7 @@ function updateConstructorBlockIds(blocks, newContextId, recursive = true) {
         processBlocks(blocks);
         
         if (updates.length > 0) {
-            console.log(`Updating ${updates.length} Constructor IDs to context: ${newContextId}`);
+            // console.log(`Updating ${updates.length} Constructor IDs to context: ${newContextId}`);
             
             let successCount = 0;
             let failCount = 0;
@@ -260,7 +260,7 @@ function updateConstructorBlockIds(blocks, newContextId, recursive = true) {
                         blockId: update.newId 
                     });
                     
-                    console.log(`  ${update.oldId} -> ${update.newId}`);
+                    // console.log(`  ${update.oldId} -> ${update.newId}`);
                     successCount++;
                     
                 } catch (error) {
@@ -269,7 +269,7 @@ function updateConstructorBlockIds(blocks, newContextId, recursive = true) {
                 }
             });
             
-            console.log(`Updated ${successCount}/${updates.length} Constructor IDs (${failCount} failed)`);
+            // console.log(`Updated ${successCount}/${updates.length} Constructor IDs (${failCount} failed)`);
             
             setTimeout(() => {
                 let verifiedCount = 0;
@@ -287,7 +287,7 @@ function updateConstructorBlockIds(blocks, newContextId, recursive = true) {
                 });
                 
                 if (verifiedCount === successCount) {
-                    console.log(`VERIFICATION: All ${verifiedCount} IDs confirmed updated`);
+                    // console.log(`VERIFICATION: All ${verifiedCount} IDs confirmed updated`);
                 } else {
                     console.error(`VERIFICATION: Only ${verifiedCount}/${successCount} IDs confirmed`);
                 }
@@ -348,7 +348,7 @@ function initializeSyncPatternMonitoring() {
             if (contextChanged) {
                 isProcessing = true;
                 
-                console.log(`Context: ${previousContext.type}(${previousContext.id}) -> ${currentContext.type}(${currentContext.id})`);
+                // console.log(`Context: ${previousContext.type}(${previousContext.id}) -> ${currentContext.type}(${currentContext.id})`);
                 
                 setTimeout(() => {
                     try {
@@ -411,7 +411,7 @@ function initializeSyncPatternMonitoring() {
         }
     });
     
-    console.log('Sync Pattern Monitoring initialized');
+    // console.log('Sync Pattern Monitoring initialized');
     
     return unsubscribe;
 }
@@ -689,7 +689,7 @@ export function initializeWrapUnwrap() {
                 return result;
             };
             
-            console.log('replaceBlocks hook installed');
+            // console.log('replaceBlocks hook installed');
         }
     } catch (error) {
         console.warn('Could not hook replaceBlocks:', error);
@@ -787,7 +787,7 @@ export function initializeWrapUnwrap() {
     `;
     document.head.appendChild(styleElement);
     
-    console.log('Constructor: Wrap/Unwrap + Sync Pattern Management initialized');
+    // console.log('Constructor: Wrap/Unwrap + Sync Pattern Management initialized');
 }
 
 // ============================================================================

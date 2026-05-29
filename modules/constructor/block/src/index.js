@@ -118,11 +118,11 @@ function stringify( obj ) {
 // Edit
 // ---------------------------------------------------------------------------
 
-function Edit({ attributes, setAttributes, clientId }) {
+function Edit({ attributes, setAttributes, clientId, isSelected }) {
     const [ deviceType, setDeviceType ] = useDeviceType();
     const blockRef  = useRef( null );
     const [ isDragging, setIsDragging ] = useState( false );
-    const { isOpen, toggle, scrollRef } = usePanelState();
+    const { isOpen, toggle, registerPanel } = usePanelState(clientId, isSelected);
 
     // Block ID init
     useEffect( () => {
@@ -463,130 +463,139 @@ function Edit({ attributes, setAttributes, clientId }) {
     return (
         <>
             <InspectorControls>
-                <div ref={ scrollRef }>
                 <DeviceTypePanel
                     deviceType={ deviceType }
                     onDeviceTypeChange={ setDeviceType }
                 />
 
-                <ContentAlignmentPanel
-                    attributes={ attributes }
-                    setAttributes={ setAttributes }
-                    deviceType={ deviceType }
-                    getValue={ getValue }
-                    handleAttributeChange={ handleAttributeChange }
-                    initialOpen={ isOpen( 'alignment' ) }
-                    onToggle={ toggle( 'alignment' ) }
-                    clientId={ clientId }
-                />
-
-                {/* Position */}
-                <PanelBody
-                    title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) }
-                    opened={ isOpen( 'position' ) }
-                    onToggle={ toggle( 'position' ) }
-                >
-                    <PositionControl
-                        top={ getValue( 'topValue' ) }
-                        right={ getValue( 'rightValue' ) }
-                        bottom={ getValue( 'bottomValue' ) }
-                        left={ getValue( 'leftValue' ) }
-                        translateX={ getValue( 'translateX' ) || '' }
-                        translateY={ getValue( 'translateY' ) || '' }
-                        position={ getValue( 'position' ) || 'relative' }
-                        zIndex={ getValue( 'zIndex' ) }
-                        keepRelativeInEditor={ getValue( 'keepRelativeInEditor' ) || false }
-                        onChange={ ( vals ) => {
-                            setAttr( 'topValue',            vals.top );
-                            setAttr( 'rightValue',          vals.right );
-                            setAttr( 'bottomValue',         vals.bottom );
-                            setAttr( 'leftValue',           vals.left );
-                            setAttr( 'translateX',          vals.translateX );
-                            setAttr( 'translateY',          vals.translateY );
-                            setAttr( 'position',            vals.position );
-                            setAttr( 'zIndex',              vals.zIndex );
-                            setAttr( 'keepRelativeInEditor',vals.keepRelativeInEditor );
-                        } }
-                        onCommit={ ( vals ) => {
-                            handleAttributeChange( 'topValue',            vals.top );
-                            handleAttributeChange( 'rightValue',          vals.right );
-                            handleAttributeChange( 'bottomValue',         vals.bottom );
-                            handleAttributeChange( 'leftValue',           vals.left );
-                            handleAttributeChange( 'translateX',          vals.translateX );
-                            handleAttributeChange( 'translateY',          vals.translateY );
-                            handleAttributeChange( 'position',            vals.position );
-                            handleAttributeChange( 'zIndex',              vals.zIndex );
-                            handleAttributeChange( 'keepRelativeInEditor',vals.keepRelativeInEditor );
-                        } }
+                <div ref={ ( el ) => registerPanel( 'alignment', el ) } data-panel="alignment">
+                    <ContentAlignmentPanel
+                        attributes={ attributes }
+                        setAttributes={ setAttributes }
+                        deviceType={ deviceType }
+                        getValue={ getValue }
+                        handleAttributeChange={ handleAttributeChange }
+                        initialOpen={ isOpen( 'alignment' ) }
+                        onToggle={ toggle( 'alignment' ) }
+                        clientId={ clientId }
                     />
-                </PanelBody>
+                </div>
 
-                {/* Sizing */}
-                <PanelBody
-                    title={ __( 'Sizing', 'arcanov-wp-enhancer' ) }
-                    opened={ isOpen( 'sizing' ) }
-                    onToggle={ toggle( 'sizing' ) }
-                >
-                    <SizeControl
-                        widthBase={ sizeState.widthBase }
-                        width={ sizeState.width }
-                        height={ sizeState.height }
-                        minWidth={ sizeState.minWidth }
-                        minHeight={ sizeState.minHeight }
-                        maxWidth={ sizeState.maxWidth }
-                        maxHeight={ sizeState.maxHeight }
-                        widthAdjustment={ sizeState.widthAdjustment }
-                        onChange={ handleSizeChange }
-                        onCommit={ handleSizeCommit }
+                <div ref={ ( el ) => registerPanel( 'position', el ) } data-panel="position">
+                    <PanelBody
+                        title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) }
+                        opened={ isOpen( 'position' ) }
+                        onToggle={ toggle( 'position' ) }
+                    >
+                        <PositionControl
+                            top={ getValue( 'topValue' ) }
+                            right={ getValue( 'rightValue' ) }
+                            bottom={ getValue( 'bottomValue' ) }
+                            left={ getValue( 'leftValue' ) }
+                            translateX={ getValue( 'translateX' ) || '' }
+                            translateY={ getValue( 'translateY' ) || '' }
+                            position={ getValue( 'position' ) || 'relative' }
+                            zIndex={ getValue( 'zIndex' ) }
+                            keepRelativeInEditor={ getValue( 'keepRelativeInEditor' ) || false }
+                            onChange={ ( vals ) => {
+                                setAttr( 'topValue',            vals.top );
+                                setAttr( 'rightValue',          vals.right );
+                                setAttr( 'bottomValue',         vals.bottom );
+                                setAttr( 'leftValue',           vals.left );
+                                setAttr( 'translateX',          vals.translateX );
+                                setAttr( 'translateY',          vals.translateY );
+                                setAttr( 'position',            vals.position );
+                                setAttr( 'zIndex',              vals.zIndex );
+                                setAttr( 'keepRelativeInEditor',vals.keepRelativeInEditor );
+                            } }
+                            onCommit={ ( vals ) => {
+                                handleAttributeChange( 'topValue',            vals.top );
+                                handleAttributeChange( 'rightValue',          vals.right );
+                                handleAttributeChange( 'bottomValue',         vals.bottom );
+                                handleAttributeChange( 'leftValue',           vals.left );
+                                handleAttributeChange( 'translateX',          vals.translateX );
+                                handleAttributeChange( 'translateY',          vals.translateY );
+                                handleAttributeChange( 'position',            vals.position );
+                                handleAttributeChange( 'zIndex',              vals.zIndex );
+                                handleAttributeChange( 'keepRelativeInEditor',vals.keepRelativeInEditor );
+                            } }
+                        />
+                    </PanelBody>
+                </div>
+
+                <div ref={ ( el ) => registerPanel( 'sizing', el ) } data-panel="sizing">
+                    <PanelBody
+                        title={ __( 'Sizing', 'arcanov-wp-enhancer' ) }
+                        opened={ isOpen( 'sizing' ) }
+                        onToggle={ toggle( 'sizing' ) }
+                    >
+                        <SizeControl
+                            widthBase={ sizeState.widthBase }
+                            width={ sizeState.width }
+                            height={ sizeState.height }
+                            minWidth={ sizeState.minWidth }
+                            minHeight={ sizeState.minHeight }
+                            maxWidth={ sizeState.maxWidth }
+                            maxHeight={ sizeState.maxHeight }
+                            widthAdjustment={ sizeState.widthAdjustment }
+                            onChange={ handleSizeChange }
+                            onCommit={ handleSizeCommit }
+                        />
+                    </PanelBody>
+                </div>
+
+                <div ref={ ( el ) => registerPanel( 'spacing', el ) } data-panel="spacing">
+                    <PanelBody
+                        title={ __( 'Spacing & Border', 'arcanov-wp-enhancer' ) }
+                        opened={ isOpen( 'spacing' ) }
+                        onToggle={ toggle( 'spacing' ) }
+                    >
+                        <SpacingControl
+                            margin={ spacingState.margin }
+                            padding={ spacingState.padding }
+                            border={ borderState }
+                            onChange={ handleSpacingChange }
+                            onBorderChange={ handleBorderChange }
+                            onCommit={ handleSpacingCommit }
+                            onBorderCommit={ handleBorderCommit }
+                        />
+                    </PanelBody>
+                </div>
+
+                <div ref={ ( el ) => registerPanel( 'background', el ) } data-panel="background">
+                    <BackgroundPanel
+                        attributes={ attributes }
+                        setAttributes={ setAttributes }
+                        deviceType={ deviceType }
+                        getValue={ getValue }
+                        handleAttributeChange={ handleAttributeChange }
+                        initialOpen={ isOpen( 'background' ) }
+                        onToggle={ toggle( 'background' ) }
                     />
-                </PanelBody>
+                </div>
 
-                {/* Spacing & Border */}
-                <PanelBody
-                    title={ __( 'Spacing & Border', 'arcanov-wp-enhancer' ) }
-                    opened={ isOpen( 'spacing' ) }
-                    onToggle={ toggle( 'spacing' ) }
-                >
-                    <SpacingControl
-                        margin={ spacingState.margin }
-                        padding={ spacingState.padding }
-                        border={ borderState }
-                        onChange={ handleSpacingChange }
-                        onBorderChange={ handleBorderChange }
-                        onCommit={ handleSpacingCommit }
-                        onBorderCommit={ handleBorderCommit }
+                <div ref={ ( el ) => registerPanel( 'typography', el ) } data-panel="typography">
+                    <TypographyPanel
+                        attributes={ attributes }
+                        setAttributes={ setAttributes }
+                        deviceType={ deviceType }
+                        getValue={ getValue }
+                        handleAttributeChange={ handleAttributeChange }
+                        initialOpen={ isOpen( 'typography' ) }
+                        onToggle={ toggle( 'typography' ) }
                     />
-                </PanelBody>
+                </div>
 
-                <BackgroundPanel
-                    attributes={ attributes }
-                    setAttributes={ setAttributes }
-                    deviceType={ deviceType }
-                    getValue={ getValue }
-                    handleAttributeChange={ handleAttributeChange }
-                    initialOpen={ isOpen( 'background' ) }
-                    onToggle={ toggle( 'background' ) }
-                />
-
-                <TypographyPanel
-                    attributes={ attributes }
-                    setAttributes={ setAttributes }
-                    deviceType={ deviceType }
-                    getValue={ getValue }
-                    handleAttributeChange={ handleAttributeChange }
-                    initialOpen={ isOpen( 'typography' ) }
-                    onToggle={ toggle( 'typography' ) }
-                />
-
-                <ShadowPanel
-                    attributes={ attributes }
-                    setAttributes={ setAttributes }
-                    deviceType={ deviceType }
-                    getValue={ getValue }
-                    handleAttributeChange={ handleAttributeChange }
-                    initialOpen={ isOpen( 'shadow' ) }
-                    onToggle={ toggle( 'shadow' ) }
-                />
+                <div ref={ ( el ) => registerPanel( 'shadow', el ) } data-panel="shadow">
+                    <ShadowPanel
+                        attributes={ attributes }
+                        setAttributes={ setAttributes }
+                        deviceType={ deviceType }
+                        getValue={ getValue }
+                        handleAttributeChange={ handleAttributeChange }
+                        initialOpen={ isOpen( 'shadow' ) }
+                        onToggle={ toggle( 'shadow' ) }
+                    />
                 </div>
             </InspectorControls>
 
