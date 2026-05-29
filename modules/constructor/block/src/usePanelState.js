@@ -40,6 +40,8 @@ function getSidebar() {
 	return document.querySelector(SIDEBAR_SEL);
 }
 
+let prevClientId = null;
+
 export function usePanelState(clientId, isSelected) {
 	const saved = readState();
 	const [panels, setPanels] = useState(saved?.panels ?? {});
@@ -50,7 +52,6 @@ export function usePanelState(clientId, isSelected) {
 	const sidebarRef = useRef(null);
 	const scrollHandlerRef = useRef(null);
 	const panelsRef = useRef(panels);
-	const prevClientId = useRef(clientId);
 
 	useEffect( () => { panelsRef.current = panels; }, [ panels ] );
 
@@ -112,16 +113,12 @@ export function usePanelState(clientId, isSelected) {
 
 	// ── Detect clientId change ───────────────────────────────────────────────
 
-	if ( isSelected ) console.log( clientId )
-
 	useEffect( () => {
 		if ( !isSelected ) return;
-		log( prevClientId.current, clientId )
-		
-		if ( prevClientId.current === clientId ) return;
-		prevClientId.current = clientId;
-		log( 'clientId changed:', clientId );
-	}, [ isSelected ] );
+		if ( prevClientId === clientId ) return;
+		log( 'clientId changed:', prevClientId, '->', clientId );
+		prevClientId = clientId;
+	}, [ clientId, isSelected ] );
 
 	// ── Panel open state ─────────────────────────────────────────────────────
 
