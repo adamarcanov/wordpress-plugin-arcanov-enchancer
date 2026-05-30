@@ -251,7 +251,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         const calcOffset = ( pct ) => {
             if ( ! slotsInGrid ) return null;
 
-            const slotCount = Math.max( 1, Math.round( pct / minPct ) );
+            const slotCount = Math.max( 1, pct / minPct );
             const offsetVal = gapPerSlot * slotCount - gapNumber * ( slotCount - 1 );
             if ( offsetVal === 0 ) return '';
             return `-${ offsetVal }${ gapUnit }`;

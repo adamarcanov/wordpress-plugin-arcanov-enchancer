@@ -847,100 +847,131 @@ Fixed Gap zapewnia że elementy w niepełnych rowach mają ten sam offset co w p
 
 ---
 
-### Algorytm `gapAllRows` — przełom w kolumnach
+### Algorytm obliczania gapOffset — przełom w kolumnach
 
-Gdy `Apply gap offset to all rows` jest aktywny, system oblicza precyzyjny `gapOffset` dla każdego elementu na podstawie **siatki slotów** wyznaczonej przez najmniejszy element w kontenerze.
-
----
-
-**Fundamentalna zasada:**
-
-Najmniejszy element (`minPct`) = **1 slot**. Każdy inny element to wielokrotność tego slotu. Dzięki temu system działa poprawnie dla dowolnych kombinacji szerokości — `10%`, `20%`, `33.3%`, `40%`, `66.6%`, `70%` itd.
+Każdy element w flex kontenerze z gapem automatycznie dostaje precyzyjny `gapOffset` oparty na **siatce slotów** wyznaczonej przez najmniejszy element w kontenerze. Algorytm działa dla dowolnych kombinacji szerokości bez żadnej konfiguracji.
 
 ---
 
-**Obliczenia:**
+**Krok 1 — znajdź najmniejszy element**
 
 ```
-minPct      = najmniejszy widthBase w kontenerze (np. 10%)
-slotsInGrid = round(100 / minPct)                (np. 10)
-gapPerSlot  = (slotsInGrid - 1) × gap / slotsInGrid
-
-slotCount   = round(pct / minPct)
-offsetVal   = gapPerSlot × slotCount - gap × (slotCount - 1)
-gapOffset   = -offsetVal
+elementy w kontenerze: 10%, 20%, 40%, 60%
+minPct = 10%
 ```
 
-Jeden spójny `gapPerSlot` dla całego kontenera — każdy element dostaje offset proporcjonalny do liczby slotów które zajmuje.
+To jest **1 slot** — jednostka bazowa całej siatki.
 
 ---
 
-**Dlaczego formuła działa:**
+**Krok 2 — zbuduj siatkę**
 
-Element o `slotCount = N` zastępuje `N` osobnych elementów które miałyby między sobą `N-1` gapów. Te gapy wchłania w swoją szerokość — więc nie odejmujemy `N × gapPerSlot` (za dużo), ale oddajemy z powrotem `(N-1) × gap`:
+```
+slotsInGrid = 100 / minPct = 100 / 10 = 10
+```
+
+Kontener ma 10 slotów.
+
+---
+
+**Krok 3 — oblicz gapPerSlot**
+
+```
+gapPerSlot = (slotsInGrid - 1) × gap / slotsInGrid
+           = 9 × 34px / 10
+           = 30.6px
+```
+
+Tyle gapu przypada na jeden slot gdyby wszystkie sloty były zajęte.
+
+---
+
+**Krok 4 — każdy element to N slotów**
+
+```
+slotCount = pct / minPct
+
+10% → 10/10 = 1
+20% → 20/10 = 2
+40% → 40/10 = 4
+60% → 60/10 = 6
+```
+
+`slotCount` może być ułamkowy — patrz przykład niżej.
+
+---
+
+**Krok 5 — oblicz offset dla każdego**
 
 ```
 offset = gapPerSlot × N - gap × (N - 1)
 ```
 
----
-
-**Przykład — row mieszany: 4×20% + 2×10%, gap: 34px**
+Dlaczego odejmujemy `gap × (N-1)`? Element zajmujący N slotów **wchłania** N-1 gapów które normalnie byłyby między tymi slotami — tych gapów już nie ma, więc nie można ich odejmować.
 
 ```
-minPct      = 10%
-slotsInGrid = 10
-gapPerSlot  = 9 × 34px / 10 = 30.6px
-
-10% (slotCount = 1):  offset = 30.6 × 1 - 34 × 0 = 30.6px
-20% (slotCount = 2):  offset = 30.6 × 2 - 34 × 1 = 27.2px
-
-Weryfikacja:
-  4 × (20% - 27.2px) + 2 × (10% - 30.6px) + 5 × 34px gap
-  = 80% - 108.8px + 20% - 61.2px + 170px
-  = 100% ✓
+10% (N=1): 30.6×1 - 34×0 = 30.6px
+20% (N=2): 30.6×2 - 34×1 = 27.2px
+40% (N=4): 30.6×4 - 34×3 = 20.4px
+60% (N=6): 30.6×6 - 34×5 = 13.6px
 ```
 
 ---
 
-**Przykład — row mieszany: 33.3% + 66.6%, gap: 20px**
+**Weryfikacja — row 20% + 40% + 40%, gap 34px**
 
 ```
-minPct      = 33.3%
-slotsInGrid = 3
-gapPerSlot  = 2 × 20px / 3 = 13.333px
-
-33.3% (slotCount = 1):  offset = 13.333px
-  → width = calc(33.3% - 13.333px)
-
-66.6% (slotCount = 2):  offset = 13.333 × 2 - 20 × 1 = 6.666px
-  → width = calc(66.6% - 6.666px)
-
-Weryfikacja:
-  (33.3% - 13.333px) + 20px gap + (33.3% - 13.333px)
-  = 66.6% - 26.666px + 20px = 66.6% - 6.666px ✓
+(20% - 27.2px) + 34px + (40% - 20.4px) + 34px + (40% - 20.4px)
+= 100% - 27.2 + 34 - 20.4 + 34 - 20.4
+= 100% + 0px ✓
 ```
 
 ---
 
-**Przykład — kompletny layout z różnymi rozmiarami:**
+**Wyjątek — offset = 0**
+
+Element `100%` przy `slotsInGrid=10` → `N=10`:
+```
+30.6×10 - 34×9 = 306 - 306 = 0
+```
+Offset zerowy → czysty `100%` bez żadnego `calc()`.
+
+---
+
+**Ułamkowe sloty — 8% i 33.3% razem**
+
+`slotCount` nie musi być liczbą całkowitą. Formuła działa identycznie dla dowolnych wartości:
 
 ```
-Elementy w kontenerze: 10%, 20%, 40%, 60%, 70%, gap: 34px
+elementy: 8%, 33.3%, gap: 20px
 
-minPct      = 10%
-slotsInGrid = 10
-gapPerSlot  = 30.6px
+minPct      = 8%
+slotsInGrid = 100 / 8 = 12.5
+gapPerSlot  = 11.5 × 20px / 12.5 = 18.4px
 
-10%  (1 slot):   offset = 30.6px
-20%  (2 sloty):  offset = 30.6×2 - 34   = 27.2px
-40%  (4 sloty):  offset = 30.6×4 - 34×3 = 20.4px
-60%  (6 slotów): offset = 30.6×6 - 34×5 = 13.6px
-70%  (7 slotów): offset = 30.6×7 - 34×6 = 10.2px
-100% (10 slotów):offset = 30.6×10 - 34×9 = 0px  ← pełna szerokość bez offsetu ✓
+8%    → slotCount = 8/8     = 1       → offset = 18.4×1 - 20×0      = 18.4px
+33.3% → slotCount = 33.3/8  = 4.1625  → offset = 18.4×4.1625 - 20×3.1625
+                                               = 76.59 - 63.25 = 13.34px
 ```
 
-Każda kombinacja elementów sumuje się do dokładnie `100%` szerokości kontenera.
+Weryfikacja row `8% + 33.3% + 33.3% + 25.4%`:
+```
+  (8% - 18.4px)
++ 20px gap
++ (33.3% - 13.34px)
++ 20px gap
++ (33.3% - 13.34px)
++ 20px gap
++ (25.4% - ?)
+
+25.4% → slotCount = 25.4/8 = 3.175
+offset = 18.4×3.175 - 20×2.175 = 58.42 - 43.5 = 14.92px
+
+suma: 8 + 33.3 + 33.3 + 25.4 = 100%
+      -18.4 - 13.34 - 13.34 - 14.92 + 3×20 = -60 + 60 = 0px ✓
+```
+
+Dowolna kombinacja szerokości — nawet "niekompatybilnych" — sumuje się do dokładnie `100%`. Matematyka jest nieograniczona.
 
 ---
 
@@ -969,9 +1000,7 @@ Ręczny offset dla konkretnego elementu — niezależny od gapu. Przykłady uży
 
 ### Opcje gapu (GapControl)
 
-**Fixed Gap** — wszystkie rowy używają offsetu obliczonego dla największego rowa. Bez tego opcji każdy row oblicza offset niezależnie — może dawać nieoczekiwane wyniki przy rowach z różną liczbą elementów.
-
-**Apply gap offset to all rows** — domyślnie włączone. Aktywuje algorytm `gapAllRows` opisany powyżej — każdy element dostaje precyzyjny `gapOffset` oparty na siatce slotów. Wyłącz tylko gdy celowo chcesz żeby elementy w niepełnych rowach nie miały korekty gapu (np. element `100%` który ma wypełniać całą szerokość bez żadnego offsetu). Element z `offsetVal = 0` (np. `100%` przy `slotsInGrid = 10`) automatycznie dostaje czysty width bez `calc()`.
+**Fixed Gap** — wszystkie rowy używają offsetu obliczonego dla największego rowa. Bez tej opcji każdy row oblicza offset niezależnie — może dawać nieoczekiwane wyniki przy rowach z różną liczbą elementów.
 
 **Reset auto margins (N)** — czyści `margin-left: auto` / `margin-right: auto` na wszystkich children które je mają. Auto marginy kolidują z gap — CSS gap nie może współpracować z auto marginesami w tym samym wymiarze. Liczba `(N)` pokazuje ile children wymaga resetu.
 
