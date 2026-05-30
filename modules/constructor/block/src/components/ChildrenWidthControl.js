@@ -16,7 +16,7 @@ import { useState, useCallback, useRef } from '@wordpress/element';
 import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import DragField, { FieldPopover } from './DragField';
-import { resetLateralMargins } from '../helpers';
+import { applyDOMGapAdjustments } from '../helpers';
 
 const PRESETS_ROW = [
     { label: '20%',   value: '20' },
@@ -36,34 +36,11 @@ const C = {
     labelMuted:  'var(--wp-admin-gray-700, #757575)',
 };
 
-function parseGapValue( gap ) {
-    if ( ! gap || gap === '' || gap === '0' ) return { num: 0, unit: 'rem' };
-    const m = String( gap ).match( /^([\d.]+)(px|rem|em|%)$/ );
-    if ( ! m ) return { num: 0, unit: 'rem' };
-    return { num: parseFloat( m[1] ), unit: m[2] };
-}
-
 function parsePercentValue( str ) {
     if ( ! str ) return 0;
     const cleaned = String( str ).replace( '%', '' );
     const num = parseFloat( cleaned );
     return isNaN( num ) ? 0 : num;
-}
-
-/**
- * Compute final width for a child given widthBase%, gap, count, gapFixed.
- */
-function computeWidth( pct, count, gap, gapFixed ) {
-    const base    = `${ pct }%`;
-    const { num: gapNum, unit: gapUnit } = parseGapValue( gap );
-
-    if ( ! gapNum || count <= 1 ) return base;
-
-    const gapPerEl = gapFixed
-        ? ( ( count - 1 ) * gapNum ) / count
-        : ( ( count - 1 ) * gapNum ) / count;
-
-    return `calc(${ base } - ${ gapPerEl }${ gapUnit })`;
 }
 
 function getSizeField( field, attributes, deviceType ) {
@@ -97,7 +74,7 @@ function buildSizeUpdate( attributes, deviceType, updates ) {
 // ChildrenWidthControl
 // ---------------------------------------------------------------------------
 
-export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceType }) {
+export default function ChildrenWidthControl({ clientId, gap, deviceType }) {
     const [ activePopover, setActivePopover ] = useState( null );
     const activeKey = activePopover?.key || activePopover;
     const fieldRef = useRef( null );
@@ -135,19 +112,19 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
         const num = parsePercentValue( pct );
         if ( ! num || isNaN( num ) ) return;
 
-        const finalWidth = computeWidth( num, count, gap, gapFixed );
-
         constructorChildren.forEach( child => {
-            const updates = {
-                ...buildSizeUpdate( child.attributes, deviceType, {
-                    widthBase: `${ num }%`,
-                    width:     finalWidth,
-                } ),
-                ...resetLateralMargins( child.attributes, deviceType ),
-            };
+            const updates = buildSizeUpdate( child.attributes, deviceType, {
+                widthBase: `${ num }%`,
+                width:     `${ num }%`,
+            } );
             updateBlockAttributes( child.clientId, updates );
         } );
-    }, [ constructorChildren, count, gap, gapFixed, deviceType ] );
+
+        // Let applyDOMGapAdjustments handle calc() for partial rows
+        if ( gap ) {
+            setTimeout( () => applyDOMGapAdjustments( clientId, deviceType ), 100 );
+        }
+    }, [ constructorChildren, count, gap, clientId, deviceType ] );
 
     if ( count === 0 ) return null;
 

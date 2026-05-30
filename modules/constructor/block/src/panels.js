@@ -1001,7 +1001,6 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
                     <ChildrenWidthControl
                         clientId={clientId}
                         gap={getValue('gap')}
-                        gapFixed={getValue('gapFixed') !== false}
                         deviceType={deviceType}
                     />
                 </>
