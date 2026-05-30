@@ -52,7 +52,8 @@ import {
     matchProtocol,
     computeAllAttributes,
     triggerGapAnalysis,
-    applyDOMGapAdjustments
+    applyDOMGapAdjustments,
+    buildWidth,
 } from './helpers';
 
 import {
@@ -253,15 +254,21 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
     }, [] );
 
     const handleSizeCommit = useCallback( ( vals ) => {
-        setSizeState( vals );
-        setAttributes( { [ sizeKey ]: stringify( vals ) } );
-        if ( vals.widthBase ) {
-            handleAttributeChange( 'widthBase', vals.widthBase );
-            return;
-        }
+        const adj       = vals.widthAdjustment || '';
+        const gapOffsetKey = deviceType === 'Desktop' ? 'gapOffset'
+            : deviceType === 'Tablet' ? 'gapOffsetTablet' : 'gapOffsetMobile';
+        const gapOffset = attributes[ gapOffsetKey ] || '';
+
+        const finalVals = vals.widthBase
+            ? { ...vals, width: buildWidth( vals.widthBase, adj, gapOffset ) }
+            : vals;
+
+        setSizeState( finalVals );
+        setAttributes( { [ sizeKey ]: stringify( finalVals ) } );
+
         const parents = wp.data.select( 'core/block-editor' ).getBlockParents( clientId );
         if ( parents.length > 0 ) triggerGapAnalysis( parents[ parents.length - 1 ], deviceType, 150 );
-    }, [ sizeKey, clientId, deviceType, setAttributes, handleAttributeChange ] );
+    }, [ sizeKey, clientId, deviceType, attributes, setAttributes ] );
 
     // ── Spacing state ─────────────────────────────────────────────────────────
 

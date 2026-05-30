@@ -35,9 +35,9 @@
         "gapFixed":                     { "type": "boolean",          "default": true },
         "gapFixedTablet":               { "type": "boolean" },
         "gapFixedMobile":               { "type": "boolean" },
-        "gapAllRows":                   { "type": "boolean",          "default": false },
-        "gapAllRowsTablet":             { "type": "boolean" },
-        "gapAllRowsMobile":             { "type": "boolean" },
+        "gapOffset":                    { "type": "string",           "default": "" },
+        "gapOffsetTablet":              { "type": "string",           "default": "" },
+        "gapOffsetMobile":              { "type": "string",           "default": "" },
 
         "contentVerticalAlign":         { "type": "string",           "default": "flex-start" },
         "contentVerticalAlignTablet":   { "type": "string",           "default": "" },

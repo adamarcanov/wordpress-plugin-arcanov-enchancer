@@ -157,7 +157,6 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         
         const gapValue = getResponsiveValue('gap', containerBlock.attributes, deviceType);
         const gapFixed = getResponsiveValue('gapFixed', containerBlock.attributes, deviceType);
-        const gapAllRows = getResponsiveValue('gapAllRows', containerBlock.attributes, deviceType);
         if (!gapValue || gapValue === '0') return null;
 
         // extract units and number
@@ -248,18 +247,8 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
                     const pct = parseFloat( widthBase );
 
-                    let finalWidth;
-                    if ( row.length === 1 && pct > 50 && !gapAllRows ) {
-                        finalWidth = widthAdjustment
-                            ? `calc(${widthBase} + ${widthAdjustment})`
-                            : widthBase;
-                    } else if (widthAdjustment) {
-                        finalWidth = `calc((${widthBase} + ${widthAdjustment}) - ${gapPerElementFixed}${gapUnit})`;
-                    } else {
-                        finalWidth = `calc(${widthBase} - ${gapPerElementFixed}${gapUnit})`;
-                    }
-                    
-                    adjustments.push({ clientId: item.clientId, widthBase, finalWidth });
+                    const gapOffset = ( row.length === 1 && pct > 50 ) ? '' : `-${gapPerElementFixed}${gapUnit}`;
+                    adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
                 });
             });
             
@@ -280,18 +269,8 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     
                     if (!widthBase) return;
                     
-                    let finalWidth;
-                    if ( row.length === 1 && pct > 50 && !gapAllRows ) {
-                        finalWidth = widthAdjustment
-                            ? `calc(${widthBase} + ${widthAdjustment})`
-                            : widthBase;
-                    } else if (widthAdjustment) {
-                        finalWidth = `calc((${widthBase} + ${widthAdjustment}) - ${gapPerElement}${gapUnit})`;
-                    } else {
-                        finalWidth = `calc(${widthBase} - ${gapPerElement}${gapUnit})`;
-                    }
-                    
-                    adjustments.push({ clientId: item.clientId, widthBase, finalWidth });
+                    const gapOffset = ( row.length === 1 && pct > 50 ) ? '' : `-${gapPerElement}${gapUnit}`;
+                    adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
                 });
             });
         }
@@ -338,17 +317,27 @@ export function applyDOMGapAdjustments(containerClientId, deviceType = 'Desktop'
                 // ✅ APPLY ADJUSTMENTS
                 const { updateBlockAttributes } = wp.data.dispatch('core/block-editor');
                 
-                analysis.adjustments.forEach(({ clientId, widthBase, finalWidth }) => {
+                analysis.adjustments.forEach(({ clientId, widthBase, widthAdjustment, gapOffset }) => {
                     try {
                         const block = wp.data.select('core/block-editor').getBlock(clientId);
                         if (!block) return;
-                        
+
+                        // Save gapOffset as block attribute (per deviceType)
+                        const gapOffsetKey = deviceType === 'Desktop' ? 'gapOffset'
+                            : deviceType === 'Tablet' ? 'gapOffsetTablet' : 'gapOffsetMobile';
+
+                        // Build final width from three raw parts
+                        const finalWidth = buildWidth( widthBase, widthAdjustment, gapOffset );
+
                         const sizeUpdate = buildSizeUpdate(block.attributes, deviceType, {
                             widthBase,
                             width: finalWidth,
                         });
-                        
-                        wp.data.dispatch('core/block-editor').updateBlockAttributes(clientId, sizeUpdate);
+
+                        wp.data.dispatch('core/block-editor').updateBlockAttributes(clientId, {
+                            ...sizeUpdate,
+                            [ gapOffsetKey ]: gapOffset,
+                        });
                         
                     } catch (error) {
                         console.error('Constructor: gap adjust failed for', clientId.slice(-8), error);
@@ -500,46 +489,43 @@ function buildSizeUpdate(attributes, deviceType, updates) {
     return { [sizeKey]: JSON.stringify({ ...current, ...updates }) };
 }
 
-export function getParentGapInfoFromClientId(clientId, deviceType = 'Desktop') {
-    if (typeof window === 'undefined' || !window.wp?.data) {
-        return { hasGap: false, gap: '' };
-    }
-    
-    const { getBlockParents, getBlock } = wp.data.select('core/block-editor');
-    
-    try {
-        const parents = getBlockParents(clientId);
-        if (!parents.length) return { hasGap: false, gap: '' };
-        
-        const parentId = parents[parents.length - 1];
-        const parentBlock = getBlock(parentId);
-        
-        if (!parentBlock || parentBlock.name !== 'arcanov/constructor') {
-            return { hasGap: false, gap: '' };
-        }
-        
-        const { attributes } = parentBlock;
-        
-        // responsive attribute retrieval
-        const display = getResponsiveValue('display', attributes, deviceType);
-        const gap = getResponsiveValue('gap', attributes, deviceType);
-        
-        // console.log('gap 2', gap)
+/**
+ * Build final width value from three raw parts.
+ * Only set parts are included in calc().
+ *
+ * widthBase      — e.g. '66.6667%'
+ * widthAdjustment — e.g. '+6px', '-19px'  (optional)
+ * gapOffset      — e.g. '-13.333px'       (optional, always negative)
+ */
+export function buildWidth( widthBase, widthAdjustment, gapOffset ) {
+    if ( ! widthBase ) return '';
 
-        // Ultra aggressive cleaning of gap value
-        const ultraCleanGap = gap?.replace(/\s+0+\s*/g, '').trim() || '';
-        const finalCleanGap = ultraCleanGap.split(' ')[0];
-        
-        const gapNumber = parseFloat(finalCleanGap?.match(/^([\d.]+)/)?.[1] || 0);
-        const hasGap = display === 'flex' && finalCleanGap && finalCleanGap !== '0' && gapNumber > 0;
-        
-        if (!hasGap) return { hasGap: false, gap: '' };
-        
-        return { hasGap: true, gap: finalCleanGap };
-    } catch (error) {
-        console.error('Error in getParentGapInfoFromClientId:', error);
-        return { hasGap: false, gap: ''};
+    const hasAdj = widthAdjustment && widthAdjustment.trim();
+    const hasGap = gapOffset && gapOffset.trim();
+
+    if ( ! hasAdj && ! hasGap ) return widthBase;
+
+    const parts = [ widthBase ];
+
+    if ( hasAdj ) {
+        const adj = widthAdjustment.trim();
+        if ( adj.startsWith( '-' ) ) {
+            parts.push( `- ${ adj.slice( 1 ).trim() }` );
+        } else {
+            parts.push( `+ ${ adj.startsWith( '+' ) ? adj.slice( 1 ).trim() : adj }` );
+        }
     }
+
+    if ( hasGap ) {
+        const gap = gapOffset.trim();
+        if ( gap.startsWith( '-' ) ) {
+            parts.push( `- ${ gap.slice( 1 ).trim() }` );
+        } else {
+            parts.push( `+ ${ gap.startsWith( '+' ) ? gap.slice( 1 ).trim() : gap }` );
+        }
+    }
+
+    return `calc(${ parts.join( ' ' ) })`;
 }
 
 
@@ -654,14 +640,10 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
     
     switch (changeType) {
         case 'widthBase': {
-            // widthBase is now stored inside size JSON
-            const adj = getSizeField('widthAdjustment', currentAttrs, deviceType) || '';
-            let finalWidth = newValue;
-            if (adj.trim()) {
-                finalWidth = adj.startsWith('-')
-                    ? `calc(${newValue} - ${adj.slice(1).trim()})`
-                    : `calc(${newValue} + ${adj.startsWith('+') ? adj.slice(1).trim() : adj.trim()})`;
-            }
+            const adj       = getSizeField('widthAdjustment', currentAttrs, deviceType) || '';
+            const gapOffset = getResponsiveValue('gapOffset', currentAttrs, deviceType) || '';
+            const finalWidth = buildWidth( newValue, adj, gapOffset );
+
             result.self = buildSizeUpdate(currentAttrs, deviceType, {
                 widthBase: newValue,
                 width: finalWidth,

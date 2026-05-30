@@ -91,15 +91,17 @@
     "gapFixedMobile": {
       "type": "boolean"
     },
-    "gapAllRows": {
-      "type": "boolean",
-      "default": false
+    "gapOffset": {
+      "type": "string",
+      "default": ""
     },
-    "gapAllRowsTablet": {
-      "type": "boolean"
+    "gapOffsetTablet": {
+      "type": "string",
+      "default": ""
     },
-    "gapAllRowsMobile": {
-      "type": "boolean"
+    "gapOffsetMobile": {
+      "type": "string",
+      "default": ""
     },
     "contentVerticalAlign": {
       "type": "string",
