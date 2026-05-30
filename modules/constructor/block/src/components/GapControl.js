@@ -91,6 +91,14 @@ export function GapControl({ value, onChange, clientId, getValue, handleAttribut
                 onChange={ ( checked ) => handleAttributeChange( 'gapFixed', checked ) }
             />
 
+            {/* All rows calc */}
+            <CheckboxControl
+                label={ __( 'Apply gap offset to all rows', 'arcanov-wp-enhancer' ) }
+                help={ __( 'Include lone elements in last row', 'arcanov-wp-enhancer' ) }
+                checked={ getValue( 'gapAllRows' ) === true }
+                onChange={ ( checked ) => handleAttributeChange( 'gapAllRows', checked ) }
+            />
+
             {/* Reset children auto margins */}
             { autoMarginChildren.length > 0 && (
                 <Button

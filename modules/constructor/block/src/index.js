@@ -176,6 +176,12 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
         const affectsChildren  = [ 'gap', 'display', 'gapFixed', 'widthBase' ];
         const marginAttributes = [ 'marginLeft', 'marginRight' ];
 
+        if ( attr === 'gapAllRows' ) {
+            setAttr( attr, value );
+            triggerGapAnalysis( clientId, deviceType, 100 );
+            return;
+        }
+
         if ( affectsChildren.includes( attr ) ) {
             try {
                 const result = computeAllAttributes( clientId, attr, value, deviceType );

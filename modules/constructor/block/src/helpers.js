@@ -157,6 +157,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         
         const gapValue = getResponsiveValue('gap', containerBlock.attributes, deviceType);
         const gapFixed = getResponsiveValue('gapFixed', containerBlock.attributes, deviceType);
+        const gapAllRows = getResponsiveValue('gapAllRows', containerBlock.attributes, deviceType);
         if (!gapValue || gapValue === '0') return null;
 
         // extract units and number
@@ -248,7 +249,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     const pct = parseFloat( widthBase );
 
                     let finalWidth;
-                    if ( row.length === 1 && pct > 50 ) {
+                    if ( row.length === 1 && pct > 50 && !gapAllRows ) {
                         finalWidth = widthAdjustment
                             ? `calc(${widthBase} + ${widthAdjustment})`
                             : widthBase;
@@ -280,7 +281,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     if (!widthBase) return;
                     
                     let finalWidth;
-                    if ( row.length === 1 && pct > 50 ) {
+                    if ( row.length === 1 && pct > 50 && !gapAllRows ) {
                         finalWidth = widthAdjustment
                             ? `calc(${widthBase} + ${widthAdjustment})`
                             : widthBase;

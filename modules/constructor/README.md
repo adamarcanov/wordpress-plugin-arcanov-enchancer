@@ -47,17 +47,26 @@ modules/constructor/
 │   └── BreakpointSettings.php      # Zarządzanie breakpointami
 ├── block/
 │   ├── src/
-│   │   ├── index.js                # Block editor logic
+│   │   ├── index.js                # Block editor logic + Edit/Save
 │   │   ├── block.json              # Block metadata + attributes
-│   │   ├── edit.js                 # Editor UI
-│   │   ├── save.js                 # Frontend markup
-│   │   └── components/             # React components
-│   │       ├── DragField.js        # DRY draggable field (CSS/percent/integer)
+│   │   ├── helpers.js              # useDeviceType, computeAllAttributes, gap analysis
+│   │   ├── panels.js               # InspectorControls panels (Background, Typography itd.)
+│   │   ├── breakpoints.js          # Breakpoint constants
+│   │   ├── icons.js                # Block icons
+│   │   ├── optimized-components.js # Debounced WP components
+│   │   ├── usePanelState.js        # Panel scroll position persistence
+│   │   ├── wrap-unwrap.js          # Block wrap/unwrap + unique ID generation
+│   │   ├── deprecated.js           # Deprecated block versions
+│   │   ├── custom-gradient-builder.js  # Custom gradient UI
+│   │   ├── style.scss              # Frontend styles
+│   │   ├── admin.scss              # Editor styles
+│   │   └── components/
+│   │       ├── DragField.js        # Draggable value field + FieldPopover (CSS/percent/integer)
 │   │       ├── PositionControl.js  # Position + translate + z-index
-│   │       ├── SpacingControl.js   # Margin + padding visual editor
+│   │       ├── SpacingControl.js   # Margin + padding + border visual editor
 │   │       ├── SizeControl.js      # Width + height + min/max
-│   │       ├── GapControl.js       # Flexbox gap
-│   │       └── ChildrenWidthControl.js  # Children width presets
+│   │       ├── GapControl.js       # Flexbox gap + children margin reset
+│   │       └── ChildrenWidthControl.js  # Children width presets + drag
 │   └── build/                      # Compiled assets
 └── admin/                          # Admin panel (breakpoints settings)
 ```
@@ -778,7 +787,55 @@ const { isOpen, toggle, registerPanel } = usePanelState( clientId, isSelected );
 
 ---
 
-## Debug & Logging
+## Flex Column System
+
+Gdy parent Constructor ma `display: flex` i ustawiony `gap`, system automatycznie oblicza `calc()` widths dla dzieci z `%` szerokościami, odejmując proporcjonalny udział gapu.
+
+### Jak działa
+
+**1. Ustawianie szerokości dzieci**
+
+`ChildrenWidthControl` w panelu parenta ustawia wszystkim dzieciom `widthBase: N%` i `width: N%`. Po tym wywołuje `applyDOMGapAdjustments` który na podstawie analizy DOM oblicza rzeczywiste łamanie wierszy i nadpisuje `width` właściwymi wartościami `calc()`.
+
+**2. Analiza rowów (`applyDOMGapAdjustments`)**
+
+Funkcja skanuje DOM kontenera, wykrywa które dzieci trafiają do których wierszy, i dla każdego wiersza oblicza ile gapu przypada na element:
+
+```
+// Normal mode
+gapPerElement = (gapsInRow * gapNumber) / percentageElements.length
+
+// Fixed Gap mode  
+gapPerElement = ((maxRowSize - 1) * gapNumber) / maxRowSize
+```
+
+**3. Generowany width**
+
+```css
+/* Bez widthAdjustment */
+width: calc(33.3% - 13.33px);
+
+/* Z widthAdjustment (ręczny offset użytkownika) */
+width: calc((33.3% + widthAdjustment) - 13.33px);
+```
+
+**4. Pole `Adj.` w SizeControl**
+
+Ręczny offset dla konkretnego elementu — np. `-5px` dla kompensacji bordera. Jest włączany do `calc()` jako dodatkowy składnik przed odjęciem gapu. Nie jest nadpisywany przez system.
+
+### Opcje gapu (GapControl)
+
+**Fixed Gap** — gdy włączony, wszystkie wiersze używają tej samej wartości gapu co największy wiersz. Zapewnia spójność gdy elementy mają różne szerokości i trafiają do wierszy o różnej liczbie elementów.
+
+**Apply gap offset to all rows** — domyślnie element samotny w wierszu z `> 50%` szerokości nie dostaje `calc()` (gap jest niewidoczny, element i tak wypełnia wiersz). Po włączeniu tej opcji `calc()` jest aplikowany do wszystkich elementów niezależnie od szerokości — przydatne gdy np. element `66%` stoi samotnie w wierszu obok `33%` w poprzednim wierszu i musi mieć spójną szerokość.
+
+### Marginy auto a flex
+
+Gdy child Constructor ma `margin-left: auto` lub `margin-right: auto` i jest w flex parent z gapem, boczne marginy auto kolidują z gapem. Przycisk **Reset auto margins (N)** w `GapControl` czyści te marginy na wszystkich children które je mają — liczba `(N)` pokazuje ile children wymaga resetu.
+
+Nowe bloki Constructor nie mają domyślnych marginesów auto — problem dotyczy tylko starszych bloków lub ręcznie ustawionych marginesów.
+
+---
 
 Plugin używa `ArcanovWPEnhancer\Core\Logger`.
 
@@ -814,4 +871,4 @@ Free module - brak wymagań licencyjnych.
 ---
 
 **Version**: 1.0.0
-**Last updated**: 2026-05-29
+**Last updated**: 2026-05-30
