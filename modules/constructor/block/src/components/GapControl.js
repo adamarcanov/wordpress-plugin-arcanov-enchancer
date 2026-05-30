@@ -16,7 +16,8 @@ const C = {
 };
 
 export function GapControl({ value, onChange, clientId, getValue, handleAttributeChange }) {
-    const fixedGap = getValue( 'gapFixed' ) !== false;
+    const fixedGap   = getValue( 'gapFixed' ) !== false;
+    const gapAllRows = getValue( 'gapAllRows' ) === true;
     const [ activePopover, setActivePopover ] = useState( null );
     const activeKey = activePopover?.key || activePopover;
     const fieldRef  = useRef( null );
@@ -89,6 +90,14 @@ export function GapControl({ value, onChange, clientId, getValue, handleAttribut
                 help={ __( 'Use consistent gap across all rows', 'arcanov-wp-enhancer' ) }
                 checked={ fixedGap }
                 onChange={ ( checked ) => handleAttributeChange( 'gapFixed', checked ) }
+            />
+
+            {/* All rows */}
+            <CheckboxControl
+                label={ __( 'Apply gap offset to all rows', 'arcanov-wp-enhancer' ) }
+                help={ __( 'Auto-calculate gap offset for lone elements based on reference row', 'arcanov-wp-enhancer' ) }
+                checked={ gapAllRows }
+                onChange={ ( checked ) => handleAttributeChange( 'gapAllRows', checked ) }
             />
 
             {/* Reset children auto margins */}
