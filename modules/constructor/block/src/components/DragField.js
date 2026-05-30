@@ -249,6 +249,13 @@ export default function DragField({
     const displayValue = displayNum( value, opts.type );
     const displayUnitValue = displayUnit( value, opts.type );
 
+    // For icon type: find active option to show its icon
+    const activeOption = opts.type === 'icon' && opts.options
+        ? opts.options.find( o => o.value === value )
+        : null;
+
+    const isPopoverOpen = activePopover === fieldKey || activePopover?.key === fieldKey;
+
     return (
         <div
             ref={ fieldRef }
@@ -261,23 +268,31 @@ export default function DragField({
                 padding:        '2px 6px',
                 background:     C.bg,
                 borderRadius:   2,
-                border:         `1px solid ${ (activePopover === fieldKey || activePopover?.key === fieldKey) ? C.accent : C.accent + '22' }`,
-                cursor:         'ns-resize',
+                border:         `1px solid ${ isPopoverOpen ? C.accent : C.accent + '22' }`,
+                cursor:         opts.type === 'icon' ? 'pointer' : 'ns-resize',
                 userSelect:     'none',
                 minWidth:       32,
                 flex:           opts.flex ? 1 : undefined,
             }}
         >
-            <span style={{ fontSize: 9, color: C.labelMuted, lineHeight: 1, marginBottom: 1 }}>
-                { label }
-            </span>
-            <span style={{ fontSize: 11, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
-                { displayValue }
-            </span>
-            { ! empty && displayUnitValue && (
-                <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1, marginTop: 1 }}>
-                    { displayUnitValue }
+            { opts.type === 'icon' ? (
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, color: C.inputColor, padding: '2px 0' }}>
+                    { activeOption?.icon || '—' }
                 </span>
+            ) : (
+                <>
+                    <span style={{ fontSize: 9, color: C.labelMuted, lineHeight: 1, marginBottom: 1 }}>
+                        { label }
+                    </span>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
+                        { displayValue }
+                    </span>
+                    { ! empty && displayUnitValue && (
+                        <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1, marginTop: 1 }}>
+                            { displayUnitValue }
+                        </span>
+                    ) }
+                </>
             ) }
         </div>
     );
@@ -349,79 +364,119 @@ export function FieldPopover({
                     { title }
                 </p>
 
-                {/* Input */}
-                <input
-                    type="number"
-                    min={ opts.min }
-                    max={ opts.max }
-                    step={ opts.type === 'integer' ? 1 : ( opts.step || unitStep( currentUnit ) ) }
-                    value={ inputValue }
-                    autoFocus
-                    onChange={ ( e ) => {
-                        setInputValue( e.target.value );
-                        if ( opts.type === 'integer' ) {
-                            const v = parseInt( e.target.value, 10 );
-                            if ( ! isNaN( v ) ) handleInputChange( String( v ) );
-                        } else {
-                            const v = parseFloat( e.target.value );
-                            if ( ! isNaN( v ) ) handleInputChange( buildVal( roundToStep( v, currentUnit, opts.step ), currentUnit, opts.type ) );
-                        }
-                    } }
-                    onKeyDown={ ( e ) => {
-                        if ( e.key === 'Escape' ) {
-                            handleClose();
-                        } else if ( e.key === 'Enter' ) {
-                            handleClose();
-                        }
-                    } }
-                    style={{
-                        width: '100%', height: 30, padding: '0 6px', fontSize: 13,
-                        border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
-                        background: C.inputBg, color: C.inputColor,
-                        marginBottom: opts.type === 'css' || opts.type === 'percent' ? 8 : 0,
-                        boxSizing: 'border-box',
-                    }}
-                />
-
-                {/* Unit buttons (only for CSS type) */}
-                { opts.type === 'css' && opts.units && opts.units.length > 0 && (
-                    <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-                        { opts.units.map( ( u ) => (
-                            <Button key={ u } isSmall
-                                variant={ u === currentUnit ? 'primary' : 'secondary' }
-                                onClick={ () => handleUnitChange( u ) }
-                                style={{ flex: 1, justifyContent: 'center', minWidth: 'unset' }}>
-                                { u }
-                            </Button>
-                        ) ) }
+                {/* Icon grid (type: 'icon') */}
+                { opts.type === 'icon' && opts.options && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        { opts.options.map( ( option ) => {
+                            const isActive = value === option.value;
+                            return (
+                                <Button
+                                    key={ option.value }
+                                    isPressed={ isActive }
+                                    autoFocus={ isActive }
+                                    onClick={ () => { handleInputChange( option.value ); handleClose(); } }
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        justifyContent: 'flex-start',
+                                        gap: 8,
+                                        padding: '6px 8px',
+                                        width: '100%',
+                                        height: 'auto',
+                                        border: `1px solid ${ isActive ? 'var(--wp-admin-theme-color-darker-10, #0071a1)' : 'transparent' }`,
+                                        borderRadius: 3,
+                                        background: isActive ? 'var(--wp-admin-theme-color-darker-10, #0071a1)' : 'transparent',
+                                        color: isActive ? '#fff' : 'inherit',
+                                        cursor: 'pointer',
+                                        fontSize: 12,
+                                    }}
+                                >
+                                    { option.icon }
+                                    { option.label }
+                                </Button>
+                            );
+                        } ) }
                     </div>
                 ) }
 
-                {/* None / Auto / Reset buttons */}
-                { ( opts.showNone || opts.showAuto || opts.showReset ) && (
-                    <div style={{ display: 'flex', gap: 4 }}>
-                        { opts.showNone && (
-                            <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
-                                onClick={ () => handleInputChange( '' ) }
-                                style={{ flex: 1, justifyContent: 'center' }}>
-                                { __( 'None', 'arcanov-wp-enhancer' ) }
-                            </Button>
+                {/* Input (type: css/percent/integer) */}
+                { opts.type !== 'icon' && (
+                    <>
+                        <input
+                            type="number"
+                            min={ opts.min }
+                            max={ opts.max }
+                            step={ opts.type === 'integer' ? 1 : ( opts.step || unitStep( currentUnit ) ) }
+                            value={ inputValue }
+                            autoFocus
+                            onChange={ ( e ) => {
+                                setInputValue( e.target.value );
+                                if ( opts.type === 'integer' ) {
+                                    const v = parseInt( e.target.value, 10 );
+                                    if ( ! isNaN( v ) ) handleInputChange( String( v ) );
+                                } else {
+                                    const v = parseFloat( e.target.value );
+                                    if ( ! isNaN( v ) ) handleInputChange( buildVal( roundToStep( v, currentUnit, opts.step ), currentUnit, opts.type ) );
+                                }
+                            } }
+                            onKeyDown={ ( e ) => {
+                                if ( e.key === 'Escape' ) {
+                                    handleClose();
+                                } else if ( e.key === 'Enter' ) {
+                                    handleClose();
+                                }
+                            } }
+                            style={{
+                                width: '100%', height: 30, padding: '0 6px', fontSize: 13,
+                                border: `1px solid ${ C.inputBorder }`, borderRadius: 2,
+                                background: C.inputBg, color: C.inputColor,
+                                marginBottom: opts.type === 'css' || opts.type === 'percent' ? 8 : 0,
+                                boxSizing: 'border-box',
+                            }}
+                        />
+
+                        {/* Unit buttons (only for CSS type) */}
+                        { opts.type === 'css' && opts.units && opts.units.length > 0 && (
+                            <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+                                { opts.units.map( ( u ) => (
+                                    <Button key={ u } isSmall
+                                        variant={ u === currentUnit ? 'primary' : 'secondary' }
+                                        onClick={ () => handleUnitChange( u ) }
+                                        style={{ flex: 1, justifyContent: 'center', minWidth: 'unset' }}>
+                                        { u }
+                                    </Button>
+                                ) ) }
+                            </div>
                         ) }
-                        { opts.showAuto && (
-                            <Button isSmall variant={ value === 'auto' ? 'primary' : 'secondary' }
-                                onClick={ () => handleInputChange( 'auto' ) }
-                                style={{ flex: 1, justifyContent: 'center' }}>
-                                { __( 'Auto', 'arcanov-wp-enhancer' ) }
-                            </Button>
+
+                        {/* None / Auto / Reset buttons */}
+                        { ( opts.showNone || opts.showAuto || opts.showReset ) && (
+                            <div style={{ display: 'flex', gap: 4 }}>
+                                { opts.showNone && (
+                                    <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
+                                        onClick={ () => handleInputChange( '' ) }
+                                        style={{ flex: 1, justifyContent: 'center' }}>
+                                        { __( 'None', 'arcanov-wp-enhancer' ) }
+                                    </Button>
+                                ) }
+                                { opts.showAuto && (
+                                    <Button isSmall variant={ value === 'auto' ? 'primary' : 'secondary' }
+                                        onClick={ () => handleInputChange( 'auto' ) }
+                                        style={{ flex: 1, justifyContent: 'center' }}>
+                                        { __( 'Auto', 'arcanov-wp-enhancer' ) }
+                                    </Button>
+                                ) }
+                                { opts.showReset && (
+                                    <Button isSmall variant="secondary"
+                                        onClick={ () => handleInputChange( '' ) }
+                                        style={{ flex: 1, justifyContent: 'center' }}>
+                                        { __( 'Reset', 'arcanov-wp-enhancer' ) }
+                                    </Button>
+                                ) }
+                            </div>
                         ) }
-                        { opts.showReset && (
-                            <Button isSmall variant="secondary"
-                                onClick={ () => handleInputChange( '' ) }
-                                style={{ flex: 1, justifyContent: 'center' }}>
-                                { __( 'Reset', 'arcanov-wp-enhancer' ) }
-                            </Button>
-                        ) }
-                    </div>
+                    </>
                 ) }
             </div>
         </Popover>

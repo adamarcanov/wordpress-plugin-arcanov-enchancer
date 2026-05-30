@@ -201,6 +201,138 @@ const icons = {
             </g>
         </svg>
     ),
+
+    // ── Flex direction + wrap icons ───────────────────────────────────────────
+
+    dirRow: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="7" width="4" height="6" fill="currentColor" rx="1"/>
+            <rect x="8" y="7" width="4" height="6" fill="currentColor" rx="1"/>
+            <rect x="14" y="7" width="4" height="6" fill="currentColor" rx="1"/>
+            <path d="M2 4 L18 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M15 2 L18 4 L15 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    ),
+    dirRowWrap: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="4" width="3" height="4" fill="currentColor" rx="1"/>
+            <rect x="7" y="4" width="3" height="4" fill="currentColor" rx="1"/>
+            <rect x="12" y="4" width="3" height="4" fill="currentColor" rx="1"/>
+            <rect x="2" y="12" width="3" height="4" fill="currentColor" rx="1"/>
+            <path d="M17 4 L17 9 L5 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M7 7 L5 9 L7 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    ),
+    dirColumn: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="7" y="2" width="6" height="4" fill="currentColor" rx="1"/>
+            <rect x="7" y="8" width="6" height="4" fill="currentColor" rx="1"/>
+            <rect x="7" y="14" width="6" height="4" fill="currentColor" rx="1"/>
+            <path d="M4 2 L4 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M2 15 L4 18 L6 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    ),
+    dirColumnWrap: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="2" width="4" height="3" fill="currentColor" rx="1"/>
+            <rect x="2" y="7" width="4" height="3" fill="currentColor" rx="1"/>
+            <rect x="2" y="12" width="4" height="3" fill="currentColor" rx="1"/>
+            <rect x="10" y="2" width="4" height="3" fill="currentColor" rx="1"/>
+            <path d="M8 17 L13 17 L13 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M11 3 L13 5 L15 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    ),
+    dirRowReverse: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="7" width="4" height="6" fill="currentColor" rx="1"/>
+            <rect x="8" y="7" width="4" height="6" fill="currentColor" rx="1"/>
+            <rect x="14" y="7" width="4" height="6" fill="currentColor" rx="1"/>
+            <path d="M2 4 L18 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M5 2 L2 4 L5 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    ),
+    dirRowReverseWrap: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="4" width="3" height="4" fill="currentColor" rx="1"/>
+            <rect x="7" y="4" width="3" height="4" fill="currentColor" rx="1"/>
+            <rect x="12" y="4" width="3" height="4" fill="currentColor" rx="1"/>
+            <rect x="14" y="12" width="3" height="4" fill="currentColor" rx="1"/>
+            <path d="M3 4 L3 9 L15 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M13 7 L15 9 L13 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    ),
+    dirColumnReverse: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="7" y="2" width="6" height="4" fill="currentColor" rx="1"/>
+            <rect x="7" y="8" width="6" height="4" fill="currentColor" rx="1"/>
+            <rect x="7" y="14" width="6" height="4" fill="currentColor" rx="1"/>
+            <path d="M4 2 L4 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M2 5 L4 2 L6 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    ),
+    dirColumnReverseWrap: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="2" width="4" height="3" fill="currentColor" rx="1"/>
+            <rect x="2" y="7" width="4" height="3" fill="currentColor" rx="1"/>
+            <rect x="2" y="12" width="4" height="3" fill="currentColor" rx="1"/>
+            <rect x="10" y="14" width="4" height="3" fill="currentColor" rx="1"/>
+            <path d="M8 3 L13 3 L13 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M11 13 L13 15 L15 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+    ),
+
+    // ── Alignment icons ───────────────────────────────────────────────────────
+
+    alignLeft: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="3" width="14" height="2" fill="currentColor" rx="1" opacity="0.3"/>
+            <rect x="1" y="7" width="9" height="2" fill="currentColor" rx="1"/>
+            <rect x="1" y="11" width="12" height="2" fill="currentColor" rx="1" opacity="0.6"/>
+        </svg>
+    ),
+    alignCenter: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="3" width="14" height="2" fill="currentColor" rx="1" opacity="0.3"/>
+            <rect x="3.5" y="7" width="9" height="2" fill="currentColor" rx="1"/>
+            <rect x="2" y="11" width="12" height="2" fill="currentColor" rx="1" opacity="0.6"/>
+        </svg>
+    ),
+    alignRight: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="3" width="14" height="2" fill="currentColor" rx="1" opacity="0.3"/>
+            <rect x="6" y="7" width="9" height="2" fill="currentColor" rx="1"/>
+            <rect x="3" y="11" width="12" height="2" fill="currentColor" rx="1" opacity="0.6"/>
+        </svg>
+    ),
+    alignTop: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="1" width="14" height="1.5" fill="currentColor" rx="0.5"/>
+            <rect x="3" y="3.5" width="4" height="9" fill="currentColor" rx="1"/>
+            <rect x="9" y="3.5" width="4" height="6" fill="currentColor" rx="1" opacity="0.6"/>
+        </svg>
+    ),
+    alignMiddle: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="7.25" width="14" height="1.5" fill="currentColor" rx="0.5"/>
+            <rect x="3" y="3" width="4" height="10" fill="currentColor" rx="1"/>
+            <rect x="9" y="5" width="4" height="6" fill="currentColor" rx="1" opacity="0.6"/>
+        </svg>
+    ),
+    alignBottom: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="13.5" width="14" height="1.5" fill="currentColor" rx="0.5"/>
+            <rect x="3" y="3.5" width="4" height="10" fill="currentColor" rx="1"/>
+            <rect x="9" y="7.5" width="4" height="6" fill="currentColor" rx="1" opacity="0.6"/>
+        </svg>
+    ),
+    alignStretch: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="1" width="14" height="1.5" fill="currentColor" rx="0.5"/>
+            <rect x="1" y="13.5" width="14" height="1.5" fill="currentColor" rx="0.5"/>
+            <rect x="3" y="3.5" width="4" height="9" fill="currentColor" rx="1"/>
+            <rect x="9" y="3.5" width="4" height="9" fill="currentColor" rx="1" opacity="0.6"/>
+        </svg>
+    ),
     spaceBetween: (
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
             {/* Space Between (poziomo): elementy na krańcach, równe odstępy między */}

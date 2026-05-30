@@ -9,7 +9,7 @@ import {
 } from '@wordpress/block-editor';
 import { PanelBody, Button, ButtonGroup, ToggleControl, Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useState, useRef } from '@wordpress/element';
 
 import {
     useDebouncedAttribute,
@@ -22,6 +22,7 @@ import {
 
 import { GapControl } from './components/GapControl';
 import ChildrenWidthControl from './components/ChildrenWidthControl';
+import DragField, { FieldPopover } from './components/DragField';
 
 import { CustomGradientBuilder, GradientQuickPresets } from './custom-gradient-builder';
 
@@ -834,47 +835,42 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
     // Horizontal options - intelligent filtering based on axis role
     const getHorizontalAlignOptions = () => {
         const baseOptions = [
-            { value: 'flex-start', label: __('Left'), icon: 'align-left' },
-            { value: 'center', label: __('Center'), icon: 'align-center' },
-            { value: 'flex-end', label: __('Right'), icon: 'align-right' },
+            { value: 'flex-start', label: __('Left'), icon: icons.alignLeft },
+            { value: 'center', label: __('Center'), icon: icons.alignCenter },
+            { value: 'flex-end', label: __('Right'), icon: icons.alignRight },
         ];
 
         if (isHorizontalMainAxis) {
-            // Horizontal is main axis (row direction) - add space-* options
             baseOptions.push(
                 { value: 'space-between', label: __('Space Between'), icon: icons.spaceBetween },
                 { value: 'space-around', label: __('Space Around'), icon: icons.spaceAround },
                 { value: 'space-evenly', label: __('Space Evenly'), icon: icons.spaceEvenly }
             );
         } else if (currentDisplay === 'flex') {
-            // Horizontal is cross axis (column direction) - add stretch
             baseOptions.push(
-                { value: 'stretch', label: __('Stretch'), icon: 'editor-expand' }
+                { value: 'stretch', label: __('Stretch'), icon: icons.alignStretch }
             );
         }
 
         return baseOptions;
     };
 
-    // Vertical options - intelligent filtering based on axis role
     const getVerticalAlignOptions = () => {
         const baseOptions = [
-            { value: 'flex-start', label: __('Top'), icon: 'arrow-up-alt2' },
-            { value: 'center', label: __('Center'), icon: 'minus' },
-            { value: 'flex-end', label: __('Bottom'), icon: 'arrow-down-alt2' },
+            { value: 'flex-start', label: __('Top'), icon: icons.alignTop },
+            { value: 'center', label: __('Center'), icon: icons.alignMiddle },
+            { value: 'flex-end', label: __('Bottom'), icon: icons.alignBottom },
         ];
 
         if (isVerticalMainAxis) {
-            // Vertical is main axis (column direction) - add space-* options with vertical icons
             baseOptions.push(
                 { value: 'space-between', label: __('Space Between'), icon: icons.spaceBetweenVertical },
                 { value: 'space-around', label: __('Space Around'), icon: icons.spaceAroundVertical },
                 { value: 'space-evenly', label: __('Space Evenly'), icon: icons.spaceEvenlyVertical }
             );
         } else if (currentDisplay === 'flex') {
-            // Vertical is cross axis (row direction) - add stretch
             baseOptions.push(
-                { value: 'stretch', label: __('Stretch'), icon: 'editor-expand' }
+                { value: 'stretch', label: __('Stretch'), icon: icons.alignStretch }
             );
         }
 
@@ -884,110 +880,145 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
     const horizontalAlignOptions = getHorizontalAlignOptions();
     const verticalAlignOptions = getVerticalAlignOptions();
 
+    const [ activePopover, setActivePopover ] = useState( null );
+    const activeKey = activePopover?.key || activePopover;
+    const fieldRefs = useRef( {} );
+
+    const directionOptions = [
+        { value: 'row',            label: __('Row'),           icon: icons.dirRow            },
+        { value: 'row-reverse',    label: __('Row Rev'),       icon: icons.dirRowReverse     },
+        { value: 'column',         label: __('Col'),           icon: icons.dirColumn         },
+        { value: 'column-reverse', label: __('Col Rev'),       icon: icons.dirColumnReverse  },
+        { value: 'row-wrap',       label: __('Row+Wrap'),      icon: icons.dirRowWrap        },
+        { value: 'row-reverse-wrap', label: __('Row Rev+W'),   icon: icons.dirRowReverseWrap },
+        { value: 'column-wrap',    label: __('Col+Wrap'),      icon: icons.dirColumnWrap     },
+        { value: 'column-reverse-wrap', label: __('Col Rev+W'), icon: icons.dirColumnReverseWrap },
+    ];
+
+    // Combined direction+wrap value
+    const dirWrapValue = currentFlexWrap === 'wrap'
+        ? ( currentFlexDirection || 'row' ) + '-wrap'
+        : ( currentFlexDirection || 'row' );
+
+    const handleDirectionWrap = ( val ) => {
+        if ( val.endsWith( '-wrap' ) ) {
+            const dir = val.replace( '-wrap', '' );
+            handleAttributeChange( 'flexDirection', dir );
+            handleAttributeChange( 'flexWrap', 'wrap' );
+        } else {
+            handleAttributeChange( 'flexDirection', val );
+            handleAttributeChange( 'flexWrap', 'nowrap' );
+        }
+    };
+
+    const BtnStyle = ( isActive ) => ({
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: 28,
+        padding: '0 8px',
+        border: `1px solid var(--wp-admin-theme-color-darker-10, #0071a1)`,
+        borderRadius: 3,
+        background: isActive ? 'var(--wp-admin-theme-color-darker-10, #0071a1)' : '#fff',
+        color: isActive ? '#fff' : 'var(--wp-admin-theme-color-darker-10, #0071a1)',
+        cursor: 'pointer',
+        fontSize: 11,
+        fontWeight: 500,
+        flex: 1,
+    });
+
     return (
-        <PanelBody 
-            title={__('Content Alignment')} 
+        <PanelBody
+            title={__('Content Alignment')}
             opened={ initialOpen }
             onToggle={ onToggle }
         >
             {/* Display Type */}
-            <div style={{ marginBottom: '16px' }}>
-                <label style={{ 
-                    display: 'block', 
-                    marginBottom: '8px', 
-                    fontSize: '11px',
-                    fontWeight: '500',
-                    textTransform: 'uppercase'
-                }}>
-                    {__('Display Type')}
-                </label>
-                <div style={{ display: 'flex', gap: '4px' }}>
-                    {displayOptions.map(option => (
-                        <Button
-                            key={option.value}
-                            icon={option.icon}
-                            label={option.label}
-                            isPressed={currentDisplay === option.value}
-                            onClick={() => handleAttributeChange('display', option.value)}
-                            style={{ flex: 1 }}
-                        />
-                    ))}
+            <div style={{ marginBottom: 12 }}>
+                <div style={{ display: 'flex', gap: 4 }}>
+                    { displayOptions.map( option => (
+                        <button key={ option.value }
+                            onClick={ () => handleAttributeChange( 'display', option.value ) }
+                            title={ option.label }
+                            style={ BtnStyle( currentDisplay === option.value ) }>
+                            { option.label }
+                        </button>
+                    ) ) }
                 </div>
             </div>
 
-            {/* Flex Direction and Wrap */}
-            {currentDisplay === 'flex' && (
+            { currentDisplay === 'flex' && (
                 <>
-                    <div style={{ marginBottom: '16px' }}>
-                        <label style={{ 
-                            display: 'block', 
-                            marginBottom: '8px', 
-                            fontSize: '11px',
-                            fontWeight: '500',
-                            textTransform: 'uppercase'
-                        }}>
-                            {__('Flex Direction')}
-                        </label>
-                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                            {flexDirectionOptions.map(option => (
-                                <Button
-                                    key={option.value}
-                                    icon={option.icon}
-                                    label={option.label}
-                                    isPressed={currentFlexDirection === option.value}
-                                    onClick={() => handleAttributeChange('flexDirection', option.value)}
-                                    style={{ flex: '1 1 calc(50% - 2px)', minWidth: '80px' }}
-                                />
-                            ))}
-                        </div>
-                        <p style={{ 
-                            fontSize: '11px', 
-                            color: '#757575', 
-                            fontStyle: 'italic',
-                            marginTop: '8px',
-                            marginBottom: '0'
-                        }}>
-                            {currentFlexDirection === 'row' && __('Elements flow left to right')}
-                            {currentFlexDirection === 'row-reverse' && __('Elements flow right to left')}
-                            {currentFlexDirection === 'column' && __('Elements flow top to bottom')}
-                            {currentFlexDirection === 'column-reverse' && __('Elements flow bottom to top')}
-                        </p>
+                    {/* Direction + Wrap — single DragField icon picker */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                        <span style={{ fontSize: 11, color: 'var(--wp-admin-gray-700, #757575)', minWidth: 36 }}>
+                            { __( 'Dir', 'arcanov-wp-enhancer' ) }
+                        </span>
+                        <DragField
+                            label="Direction"
+                            value={ dirWrapValue }
+                            fieldKey="directionWrap"
+                            onChange={ handleDirectionWrap }
+                            onCommit={ handleDirectionWrap }
+                            activePopover={ activePopover }
+                            onOpenPopover={ setActivePopover }
+                            fieldRef={ ( el ) => { if ( el ) fieldRefs.current.directionWrap = el; } }
+                            options={{
+                                type: 'icon',
+                                options: directionOptions,
+                                columns: 4,
+                                flex: true,
+                                popoverTitle: __( 'Direction & Wrap', 'arcanov-wp-enhancer' ),
+                            }}
+                        />
                     </div>
-                    
-                    <div style={{ marginBottom: '16px' }}>
-                        <label style={{ 
-                            display: 'block', 
-                            marginBottom: '8px', 
-                            fontSize: '11px',
-                            fontWeight: '500',
-                            textTransform: 'uppercase'
-                        }}>
-                            {__('Flex Wrap')}
-                        </label>
-                        <div style={{ display: 'flex', gap: '4px' }}>
-                            {flexWrapOptions.map(option => (
-                                <Button
-                                    key={option.value}
-                                    icon={option.icon}
-                                    label={option.label}
-                                    isPressed={currentFlexWrap === option.value}
-                                    onClick={() => handleAttributeChange('flexWrap', option.value)}
-                                    style={{ flex: 1 }}
-                                />
-                            ))}
-                        </div>
-                        <p style={{ 
-                            fontSize: '11px', 
-                            color: '#757575', 
-                            fontStyle: 'italic',
-                            marginTop: '8px',
-                            marginBottom: '0'
-                        }}>
-                            {currentFlexWrap === 'nowrap' 
-                                ? __('Elements will not wrap to new line')
-                                : __('Elements will wrap to new line when needed')
-                            }
-                        </p>
+
+                    {/* Align X */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                        <span style={{ fontSize: 11, color: 'var(--wp-admin-gray-700, #757575)', minWidth: 36 }}>
+                            { __( 'X', 'arcanov-wp-enhancer' ) }
+                        </span>
+                        <DragField
+                            label="Align X"
+                            value={ currentHorizontal || 'flex-start' }
+                            fieldKey="alignX"
+                            onChange={ ( v ) => handleAttributeChange( 'contentHorizontalAlign', v ) }
+                            onCommit={ ( v ) => handleAttributeChange( 'contentHorizontalAlign', v ) }
+                            activePopover={ activePopover }
+                            onOpenPopover={ setActivePopover }
+                            fieldRef={ ( el ) => { if ( el ) fieldRefs.current.alignX = el; } }
+                            options={{
+                                type: 'icon',
+                                options: horizontalAlignOptions,
+                                columns: 4,
+                                flex: true,
+                                popoverTitle: __( 'Horizontal Align', 'arcanov-wp-enhancer' ),
+                            }}
+                        />
+                    </div>
+
+                    {/* Align Y */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                        <span style={{ fontSize: 11, color: 'var(--wp-admin-gray-700, #757575)', minWidth: 36 }}>
+                            { __( 'Y', 'arcanov-wp-enhancer' ) }
+                        </span>
+                        <DragField
+                            label="Align Y"
+                            value={ currentVertical || 'flex-start' }
+                            fieldKey="alignY"
+                            onChange={ ( v ) => handleAttributeChange( 'contentVerticalAlign', v ) }
+                            onCommit={ ( v ) => handleAttributeChange( 'contentVerticalAlign', v ) }
+                            activePopover={ activePopover }
+                            onOpenPopover={ setActivePopover }
+                            fieldRef={ ( el ) => { if ( el ) fieldRefs.current.alignY = el; } }
+                            options={{
+                                type: 'icon',
+                                options: verticalAlignOptions,
+                                columns: 4,
+                                flex: true,
+                                popoverTitle: __( 'Vertical Align', 'arcanov-wp-enhancer' ),
+                            }}
+                        />
                     </div>
 
                     <GapControl
@@ -1004,79 +1035,39 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
                         deviceType={deviceType}
                     />
                 </>
-            )}
+            ) }
 
-            {/* Vertical Alignment - pokazuje siÄ™ tylko gdy display === 'flex' */}
-            {currentDisplay === 'flex' && (
-                <div style={{ marginBottom: '16px' }}>
-                    <label style={{ 
-                        display: 'block', 
-                        marginBottom: '8px', 
-                        fontSize: '11px',
-                        fontWeight: '500',
-                        textTransform: 'uppercase'
-                    }}>
-                        {__('Vertical Align')}
-                    </label>
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                        {verticalAlignOptions.map(option => (
-                            <Button
-                                key={option.value}
-                                icon={option.icon}
-                                label={option.label}
-                                isPressed={currentVertical === option.value}
-                                onClick={() => handleAttributeChange('contentVerticalAlign', option.value)}
-                                style={{ flex: 1 }}
-                            />
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* Horizontal Alignment - pokazuje siÄ™ tylko gdy display === 'flex' */}
-            {currentDisplay === 'flex' && (
-                <div style={{ marginBottom: '16px' }}>
-                    <label style={{ 
-                        display: 'block', 
-                        marginBottom: '8px', 
-                        fontSize: '11px',
-                        fontWeight: '500',
-                        textTransform: 'uppercase'
-                    }}>
-                        {__('Horizontal Align')}
-                    </label>
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                        {horizontalAlignOptions.map(option => (
-                            <Button
-                                key={option.value}
-                                icon={option.icon}
-                                label={option.label}
-                                isPressed={currentHorizontal === option.value}
-                                onClick={() => handleAttributeChange('contentHorizontalAlign', option.value)}
-                                style={{ flex: 1 }}
-                            />
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* Overflow */}
-            <div style={{ marginBottom: '16px' }}>
-                <label style={{ 
-                    display: 'block', 
-                    marginBottom: '8px', 
-                    fontSize: '11px',
-                    fontWeight: '500',
-                    textTransform: 'uppercase'
-                }}>
-                    {__('Overflow')}
-                </label>
-                <OptimizedSelectControl
-                    value={currentOverflow}
-                    onChange={(value) => handleAttributeChange('overflow', value)}
-                    options={overflowOptions}
+            {/* Popovers */}
+            { activeKey === 'directionWrap' && fieldRefs.current.directionWrap && (
+                <FieldPopover
+                    fieldKey="directionWrap"
+                    value={ dirWrapValue }
+                    onCommit={ handleDirectionWrap }
+                    onClose={ () => setActivePopover( null ) }
+                    anchor={ fieldRefs.current.directionWrap }
+                    options={ activePopover?.options || {} }
                 />
-            </div>
+            ) }
+            { activeKey === 'alignX' && fieldRefs.current.alignX && (
+                <FieldPopover
+                    fieldKey="alignX"
+                    value={ currentHorizontal || 'flex-start' }
+                    onCommit={ ( v ) => { handleAttributeChange( 'contentHorizontalAlign', v ); setActivePopover( null ); } }
+                    onClose={ () => setActivePopover( null ) }
+                    anchor={ fieldRefs.current.alignX }
+                    options={ activePopover?.options || {} }
+                />
+            ) }
+            { activeKey === 'alignY' && fieldRefs.current.alignY && (
+                <FieldPopover
+                    fieldKey="alignY"
+                    value={ currentVertical || 'flex-start' }
+                    onCommit={ ( v ) => { handleAttributeChange( 'contentVerticalAlign', v ); setActivePopover( null ); } }
+                    onClose={ () => setActivePopover( null ) }
+                    anchor={ fieldRefs.current.alignY }
+                    options={ activePopover?.options || {} }
+                />
+            ) }
         </PanelBody>
     );
 }
