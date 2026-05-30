@@ -557,6 +557,20 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
                             onChange={ handleSizeChange }
                             onCommit={ handleSizeCommit }
                         />
+                        <div style={{ marginTop: 8 }}>
+                            <OptimizedSelectControl
+                                label={ __( 'Overflow', 'arcanov-wp-enhancer' ) }
+                                value={ getValue( 'overflow' ) || 'visible' }
+                                onChange={ ( value ) => handleAttributeChange( 'overflow', value ) }
+                                options={ [
+                                    { value: 'visible', label: __( 'Visible' ) },
+                                    { value: 'clip',    label: __( 'Clip'    ) },
+                                    { value: 'hidden',  label: __( 'Hidden'  ) },
+                                    { value: 'scroll',  label: __( 'Scroll'  ) },
+                                    { value: 'auto',    label: __( 'Auto'    ) },
+                                ] }
+                            />
+                        </div>
                     </PanelBody>
                 </div>
 

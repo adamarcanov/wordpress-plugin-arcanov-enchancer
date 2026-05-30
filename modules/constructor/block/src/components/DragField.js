@@ -281,16 +281,33 @@ export default function DragField({
                 </span>
             ) : (
                 <>
-                    <span style={{ fontSize: 9, color: C.labelMuted, lineHeight: 1, marginBottom: 1 }}>
-                        { label }
-                    </span>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
-                        { displayValue }
-                    </span>
-                    { ! empty && displayUnitValue && (
-                        <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1, marginTop: 1 }}>
-                            { displayUnitValue }
+                    { label && (
+                        <span style={{ fontSize: 9, color: C.labelMuted, lineHeight: 1, marginBottom: 1 }}>
+                            { label }
                         </span>
+                    ) }
+                    { opts.unitPosition === 'horizontal' ? (
+                        <span style={{ display: 'flex', alignItems: 'baseline', gap: 2, lineHeight: 1 }}>
+                            <span style={{ fontSize: 11, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
+                                { displayValue }
+                            </span>
+                            { ! empty && displayUnitValue && (
+                                <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1 }}>
+                                    { displayUnitValue }
+                                </span>
+                            ) }
+                        </span>
+                    ) : (
+                        <>
+                            <span style={{ fontSize: 11, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
+                                { displayValue }
+                            </span>
+                            { ! empty && displayUnitValue && (
+                                <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1, marginTop: 1 }}>
+                                    { displayUnitValue }
+                                </span>
+                            ) }
+                        </>
                     ) }
                 </>
             ) }

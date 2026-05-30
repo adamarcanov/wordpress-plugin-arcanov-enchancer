@@ -141,9 +141,9 @@ export default function ChildrenWidthControl({ clientId, gap, deviceType }) {
             </div>
 
             {/* DragField */}
-            <div style={{ marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 8 }}>
                 <DragField
-                    label="Width"
+                    // label="Width"
                     value={ currentBase || '' }
                     fieldKey="childrenWidth"
                     onChange={ applyWidth }
@@ -160,6 +160,7 @@ export default function ChildrenWidthControl({ clientId, gap, deviceType }) {
                         max: 100,
                         step: 0.5,
                         flex: true,
+                        unitPosition: 'horizontal',
                         popoverTitle: __( 'Children Width', 'arcanov-wp-enhancer' ),
                     }}
                 />

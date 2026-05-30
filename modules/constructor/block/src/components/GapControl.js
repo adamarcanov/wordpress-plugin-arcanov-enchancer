@@ -61,7 +61,7 @@ export function GapControl({ value, onChange, clientId, getValue, handleAttribut
                     { __( 'Gap', 'arcanov-wp-enhancer' ) }
                 </span>
                 <DragField
-                    label="Gap"
+                    // label="Gap"
                     value={ value || '' }
                     fieldKey="gap"
                     onChange={ onChange }
@@ -77,6 +77,7 @@ export function GapControl({ value, onChange, clientId, getValue, handleAttribut
                         showReset: true,
                         min: 0,
                         flex: true,
+                        unitPosition: 'horizontal',
                         popoverTitle: __( 'Gap', 'arcanov-wp-enhancer' ),
                     }}
                 />

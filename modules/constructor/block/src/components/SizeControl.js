@@ -106,10 +106,9 @@ export default function SizeControl({
             {/* Width Adjustment row */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 8 }}>
                 <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 36 }}>
-                    { __( 'Adj.', 'arcanov-wp-enhancer' ) }
+                    { __( 'Width adjustment', 'arcanov-wp-enhancer' ) }
                 </span>
                 <DragField
-                    label="Adj"
                     value={ widthAdjustment }
                     fieldKey="widthAdjustment"
                     onChange={ ( v ) => handleChange( 'widthAdjustment', v ) }
@@ -125,6 +124,7 @@ export default function SizeControl({
                         showReset: true,
                         min: undefined,
                         flex: true,
+                        unitPosition: 'horizontal',
                         popoverTitle: __( 'Width Adjustment', 'arcanov-wp-enhancer' ),
                     }}
                 />
@@ -138,7 +138,7 @@ export default function SizeControl({
                             <div key={ key } style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                                 <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 36 }}>{ label }</span>
                                 <DragField
-                                    label={ label }
+                                    // label={ label }
                                     value={ values[ key ] }
                                     fieldKey={ key }
                                     onChange={ ( v ) => handleChange( key, v ) }
@@ -146,7 +146,7 @@ export default function SizeControl({
                                     activePopover={ activePopover }
                                     onOpenPopover={ setActivePopover }
                                     fieldRef={ ( el ) => { if ( el ) fieldRefs.current[ key ] = el; } }
-                                    options={{ ...options, type: 'css', flex: true }}
+                                    options={{ ...options, type: 'css', flex: true, unitPosition: 'horizontal' }}
                                 />
                             </div>
                         ) ) }
