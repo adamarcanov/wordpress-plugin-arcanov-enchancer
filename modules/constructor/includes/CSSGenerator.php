@@ -901,29 +901,17 @@ class CSSGenerator {
 
         $has_own_size = $device !== 'desktop' && !empty($attrs['size' . $suffix]);
 
-        $width           = $size['width']           ?? 'auto';
-        $height          = $size['height']          ?? 'auto';
-        $min_width       = $size['minWidth']        ?? '0px';
-        $min_height      = $size['minHeight']       ?? '0px';
-        $max_width       = $size['maxWidth']        ?? 'none';
-        $max_height      = $size['maxHeight']       ?? 'none';
-        $width_adj       = $size['widthAdjustment'] ?? '';
+        $width           = $size['width']           ?? '';
+        $height          = $size['height']          ?? '';
+        $min_width       = $size['minWidth']        ?? '';
+        $min_height      = $size['minHeight']       ?? '';
+        $max_width       = $size['maxWidth']        ?? '';
+        $max_height      = $size['maxHeight']       ?? '';
 
         if ($width === 'auto' && $has_own_size) {
             $styles['width'] = 'auto';
         } elseif ($width && $width !== 'auto') {
-            $adj = trim($width_adj ?? '');
-            if ($adj !== '') {
-                if (str_starts_with($adj, '+')) {
-                    $styles['width'] = "calc({$width} + " . ltrim(substr($adj, 1)) . ')';
-                } elseif (str_starts_with($adj, '-')) {
-                    $styles['width'] = "calc({$width} - " . ltrim(substr($adj, 1)) . ')';
-                } else {
-                    $styles['width'] = "calc({$width} + {$adj})";
-                }
-            } else {
-                $styles['width'] = $width;
-            }
+            $styles['width'] = $width;
         }
         if ($max_width === 'none' && $has_own_size) {
             $styles['max-width'] = 'none';
