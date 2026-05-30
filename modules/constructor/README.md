@@ -789,51 +789,155 @@ const { isOpen, toggle, registerPanel } = usePanelState( clientId, isSelected );
 
 ## Flex Column System
 
-Gdy parent Constructor ma `display: flex` i ustawiony `gap`, system automatycznie oblicza `calc()` widths dla dzieci z `%` szerokościami, odejmując proporcjonalny udział gapu.
+Jeden z kluczowych mechanizmów Constructor — automatyczne obliczanie `calc()` widths dla dzieci flex kontenera z gapem. Pozwala na budowanie precyzyjnych layoutów kolumnowych gdzie elementy o różnych szerokościach układają się idealnie od linijki, niezależnie od liczby kolumn i łamania wierszy.
 
-### Jak działa
+---
 
-**1. Ustawianie szerokości dzieci**
+### Problem który rozwiązuje
 
-`ChildrenWidthControl` w panelu parenta ustawia wszystkim dzieciom `widthBase: N%` i `width: N%`. Po tym wywołuje `applyDOMGapAdjustments` który na podstawie analizy DOM oblicza rzeczywiste łamanie wierszy i nadpisuje `width` właściwymi wartościami `calc()`.
+CSS `gap` w flexboxie dodaje przestrzeń **między** elementami, nie wewnątrz nich. Gdy elementy mają szerokości w `%`, gap powoduje że wychodzą poza kontener i zawijają się nieprawidłowo. Klasyczne rozwiązanie to `calc(33.3% - gap)` — ale przy różnych szerokościach elementów, różnych liczbach kolumn w wierszach i łamaniu wierszy obliczenie właściwego offsetu jest nietrywialnym problemem.
 
-**2. Analiza rowów (`applyDOMGapAdjustments`)**
+Constructor rozwiązuje to automatycznie.
 
-Funkcja skanuje DOM kontenera, wykrywa które dzieci trafiają do których wierszy, i dla każdego wiersza oblicza ile gapu przypada na element:
+---
+
+### Architektura — trzy warstwy wartości
+
+Każdy child Constructor przechowuje trzy niezależne wartości:
+
+| Atrybut | Przykład | Opis |
+|---|---|---|
+| `widthBase` | `33.3%` | Czysta szerokość procentowa, bez żadnych offsetów |
+| `widthAdjustment` | `+6px` / `-19px` | Ręczny offset użytkownika (np. kompensacja bordera) |
+| `gapOffset` | `-13.333px` | Obliczony offset gapu, nadpisywany przez system |
+
+`width` (używany przez CSS) to zawsze wynik funkcji `buildWidth(widthBase, widthAdjustment, gapOffset)`:
 
 ```
-// Normal mode
-gapPerElement = (gapsInRow * gapNumber) / percentageElements.length
+widthBase only:                    33.3%
+widthBase + widthAdjustment:       calc(33.3% + 6px)
+widthBase + gapOffset:             calc(33.3% - 13.333px)
+widthBase + widthAdjustment + gapOffset:  calc(33.3% + 6px - 13.333px)
+```
 
-// Fixed Gap mode  
+Separacja tych trzech wartości eliminuje problem podwójnego nakładania offsetów — każda warstwa jest odpowiedzialna za jedną rzecz i nie interferuje z innymi.
+
+---
+
+### Analiza rowów (`analyzeRealLayout`)
+
+Funkcja skanuje DOM kontenera i buduje mapę rowów:
+
+1. Iteruje po DOM children kontenera
+2. Sumuje efektywne szerokości elementów
+3. Gdy suma przekroczy szerokość kontenera → nowy row
+4. Rezultat: `rows[][]` — tablica tablic elementów
+
+**Dwa tryby obliczania gapPerElement:**
+
+```
+// Normal mode — każdy row oblicza własny offset
+gapPerElement = ((row.length - 1) * gapNumber) / percentageElements.length
+
+// Fixed Gap mode — wszystkie rowy używają offsetu z największego rowa
 gapPerElement = ((maxRowSize - 1) * gapNumber) / maxRowSize
 ```
 
-**3. Generowany width**
+Fixed Gap zapewnia że elementy w niepełnych rowach mają ten sam offset co w pełnym rowie — wizualna spójność przy wrap.
 
-```css
-/* Bez widthAdjustment */
-width: calc(33.3% - 13.33px);
+---
 
-/* Z widthAdjustment (ręczny offset użytkownika) */
-width: calc((33.3% + widthAdjustment) - 13.33px);
+### Algorytm `gapAllRows` — przełom w kolumnach
+
+Gdy `Apply gap offset to all rows` jest aktywny, system używa **reference row** — największego pełnego rowa w kontenerze — jako punktu odniesienia dla wszystkich elementów.
+
+**Kluczowa formuła:**
+
+Dla elementu zajmującego `N` slotów z reference rowa:
+
+```
+offsetVal = gapPerElement × N - gapNumber × (N - 1)
+gapOffset = -offsetVal
 ```
 
-**4. Pole `Adj.` w SizeControl**
+**Dlaczego to działa:**
 
-Ręczny offset dla konkretnego elementu — np. `-5px` dla kompensacji bordera. Jest włączany do `calc()` jako dodatkowy składnik przed odjęciem gapu. Nie jest nadpisywany przez system.
+Element o szerokości `N × slotWidth` zastępuje `N` osobnych elementów które miałyby między sobą `N-1` gapów. Te gapy "wchłania" w swoją szerokość — więc nie odejmujemy pełnego `N × gapPerElement`, ale odejmujemy `N × gapPerElement` i dodajemy z powrotem `(N-1) × gapNumber` (gapy które już nie istnieją).
+
+**Przykład — 3 kolumny + element 66.6%:**
+
+```
+Reference row: 3x 33.3%, gap: 20px
+gapPerElement = (2 × 20px) / 3 = 13.333px
+
+Element 33.3% (slotCount = 1):
+  offset = 13.333 × 1 - 20 × 0 = 13.333px
+  width  = calc(33.3% - 13.333px) ✓
+
+Element 66.6% (slotCount = 2):
+  offset = 13.333 × 2 - 20 × 1 = 26.666 - 20 = 6.666px
+  width  = calc(66.6% - 6.666px)
+
+Weryfikacja:
+  calc(33.3% - 13.333px) + 20px gap + calc(33.3% - 13.333px)
+  = 66.6% - 26.666px + 20px = 66.6% - 6.666px ✓
+```
+
+**Przykład — 5 kolumn + element 60%:**
+
+```
+Reference row: 5x 20%, gap: 10px
+gapPerElement = (4 × 10px) / 5 = 8px
+
+Element 60% (slotCount = 3):
+  offset = 8 × 3 - 10 × 2 = 24 - 20 = 4px
+  width  = calc(60% - 4px)
+
+Weryfikacja:
+  3 × (calc(20% - 8px)) + 2 × 10px gap
+  = 60% - 24px + 20px = 60% - 4px ✓
+```
+
+`slotCount` jest obliczany jako `Math.round(pct / refSlotPct)` — automatycznie dla dowolnej kombinacji szerokości.
+
+---
+
+### Ustawianie szerokości dzieci (`ChildrenWidthControl`)
+
+Panel w Inspector parenta. Presets (20%, 25%, 33.3%, 50% itd.) oraz DragField do dowolnej wartości.
+
+Przy ustawieniu szerokości:
+1. Wszystkim dzieciom zapisuje `widthBase: N%` i `width: N%`
+2. Jeśli parent ma gap → wywołuje `applyDOMGapAdjustments`
+3. `applyDOMGapAdjustments` oblicza `gapOffset` per element i zapisuje `width = buildWidth(widthBase, widthAdjustment, gapOffset)`
+
+---
+
+### Pole `Adj.` w SizeControl
+
+Ręczny offset dla konkretnego elementu — niezależny od gapu. Przykłady użycia:
+
+- `-2px` — kompensacja bordera `1px` po obu stronach
+- `-20px` — element ma być węższy o stały padding rodzica
+- `+10px` — element w ostatnim niepełnym rowie wymaga korekty
+
+`widthAdjustment` jest przechowywany osobno i nigdy nie jest nadpisywany przez `applyDOMGapAdjustments`. System zawsze bierze aktualną wartość `widthAdjustment` i składa finalny `width` z wszystkich trzech części.
+
+---
 
 ### Opcje gapu (GapControl)
 
-**Fixed Gap** — gdy włączony, wszystkie wiersze używają tej samej wartości gapu co największy wiersz. Zapewnia spójność gdy elementy mają różne szerokości i trafiają do wierszy o różnej liczbie elementów.
+**Fixed Gap** — wszystkie rowy używają offsetu obliczonego dla największego rowa. Bez tego opcji każdy row oblicza offset niezależnie — może dawać nieoczekiwane wyniki przy rowach z różną liczbą elementów.
 
-**Apply gap offset to all rows** — domyślnie element samotny w wierszu z `> 50%` szerokości nie dostaje `calc()` (gap jest niewidoczny, element i tak wypełnia wiersz). Po włączeniu tej opcji `calc()` jest aplikowany do wszystkich elementów niezależnie od szerokości — przydatne gdy np. element `66%` stoi samotnie w wierszu obok `33%` w poprzednim wierszu i musi mieć spójną szerokość.
+**Apply gap offset to all rows** — aktywuje algorytm `gapAllRows` opisany powyżej. Bez tej opcji elementy samotne w rowie z szerokością `> 50%` nie dostają `calc()` (standard CSS zachowanie).
+
+**Reset auto margins (N)** — czyści `margin-left: auto` / `margin-right: auto` na wszystkich children które je mają. Auto marginy kolidują z gap — CSS gap nie może współpracować z auto marginesami w tym samym wymiarze. Liczba `(N)` pokazuje ile children wymaga resetu.
+
+---
 
 ### Marginy auto a flex
 
-Gdy child Constructor ma `margin-left: auto` lub `margin-right: auto` i jest w flex parent z gapem, boczne marginy auto kolidują z gapem. Przycisk **Reset auto margins (N)** w `GapControl` czyści te marginy na wszystkich children które je mają — liczba `(N)` pokazuje ile children wymaga resetu.
-
-Nowe bloki Constructor nie mają domyślnych marginesów auto — problem dotyczy tylko starszych bloków lub ręcznie ustawionych marginesów.
+Nowe bloki Constructor nie mają domyślnych marginesów auto. Problem może wystąpić przy starszych blokach lub gdy użytkownik ręcznie ustawił `margin: auto` dla centrowania. W flex kontenerze z gapem — użyj przycisku **Reset auto margins**.
 
 ---
 
