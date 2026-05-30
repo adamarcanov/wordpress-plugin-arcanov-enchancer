@@ -4,7 +4,7 @@
 
 import { __ } from '@wordpress/i18n';
 import { useState, useRef, useCallback } from '@wordpress/element';
-import { CheckboxControl, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import DragField, { FieldPopover } from './DragField';
 import { resetLateralMargins } from '../helpers';
@@ -16,7 +16,6 @@ const C = {
 };
 
 export function GapControl({ value, onChange, clientId, getValue, handleAttributeChange }) {
-    const fixedGap = getValue( 'gapFixed' ) !== false;
     const [ activePopover, setActivePopover ] = useState( null );
     const activeKey = activePopover?.key || activePopover;
     const fieldRef  = useRef( null );
@@ -82,14 +81,6 @@ export function GapControl({ value, onChange, clientId, getValue, handleAttribut
                     }}
                 />
             </div>
-
-            {/* Fixed gap */}
-            <CheckboxControl
-                label={ __( 'Fixed Gap', 'arcanov-wp-enhancer' ) }
-                help={ __( 'Use consistent gap across all rows', 'arcanov-wp-enhancer' ) }
-                checked={ fixedGap }
-                onChange={ ( checked ) => handleAttributeChange( 'gapFixed', checked ) }
-            />
 
             {/* Reset children auto margins */}
             { autoMarginChildren.length > 0 && (

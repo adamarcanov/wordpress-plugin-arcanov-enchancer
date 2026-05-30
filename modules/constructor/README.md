@@ -833,17 +833,13 @@ Funkcja skanuje DOM kontenera i buduje mapę rowów:
 3. Gdy suma przekroczy szerokość kontenera → nowy row
 4. Rezultat: `rows[][]` — tablica tablic elementów
 
-**Dwa tryby obliczania bazowego offsetu (fallback gdy brak `widthBase`):**
+Bazowy offset (fallback gdy brak `widthBase`) oparty na największym rowie:
 
 ```
-// Normal mode
-gapPerElement = (row.length - 1) × gap / row.length
-
-// Fixed Gap mode — spójny offset dla wszystkich rowów
 gapPerElement = (maxRowSize - 1) × gap / maxRowSize
 ```
 
-W praktyce `calcOffset` zawsze oblicza właściwy offset z siatki slotów — tryby powyżej są fallbackiem dla elementów bez `widthBase`.
+W praktyce `calcOffset` zawsze oblicza właściwy offset z siatki slotów.
 
 ---
 
@@ -1005,8 +1001,6 @@ Ręczny offset dla konkretnego elementu — niezależny od gapu. Przykłady uży
 ---
 
 ### Opcje gapu (GapControl)
-
-**Fixed Gap** — wszystkie rowy używają offsetu obliczonego dla największego rowa. Bez tej opcji każdy row oblicza offset niezależnie — może dawać nieoczekiwane wyniki przy rowach z różną liczbą elementów.
 
 **Reset auto margins (N)** — czyści `margin-left: auto` / `margin-right: auto` na wszystkich children które je mają. Auto marginy kolidują z gap — CSS gap nie może współpracować z auto marginesami w tym samym wymiarze. Liczba `(N)` pokazuje ile children wymaga resetu.
 

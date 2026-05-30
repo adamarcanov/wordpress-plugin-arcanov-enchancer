@@ -174,7 +174,7 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
      * handleAttributeChange — preserves gap/margin child-propagation logic.
      */
     const handleAttributeChange = useCallback( ( attr, value ) => {
-        const affectsChildren  = [ 'gap', 'display', 'gapFixed', 'widthBase' ];
+        const affectsChildren  = [ 'gap', 'display', 'widthBase' ];
         const marginAttributes = [ 'marginLeft', 'marginRight' ];
 
         if ( affectsChildren.includes( attr ) ) {

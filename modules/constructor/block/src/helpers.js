@@ -155,8 +155,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         const containerBlock = wp.data.select('core/block-editor').getBlock(containerClientId);
         if (!containerBlock) return null;
         
-        const gapValue   = getResponsiveValue('gap',      containerBlock.attributes, deviceType);
-        const gapFixed   = getResponsiveValue('gapFixed', containerBlock.attributes, deviceType);
+        const gapValue = getResponsiveValue('gap', containerBlock.attributes, deviceType);
         if (!gapValue || gapValue === '0') return null;
 
         // extract units and number
@@ -257,53 +256,27 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
             return `-${ offsetVal }${ gapUnit }`;
         };
 
-        // FIXED GAP MODE: Use max row size for all calculations
-        if (gapFixed) {
-            const maxRowSize = Math.max(...rows.map(row => row.length));
-            const maxRowGaps = maxRowSize - 1;
-            const totalGapSpaceInMaxRow = maxRowGaps * gapNumber;
-            const gapPerElementFixed = totalGapSpaceInMaxRow / maxRowSize;
-            
-            rows.forEach(row => {
-                const percentageElements = row.filter(item => item.hasPercentageWidth);
-                if (percentageElements.length === 0) return;
-                
-                percentageElements.forEach(item => {
-                    const blockData = wp.data.select('core/block-editor').getBlock(item.clientId);
-                    const widthBase       = getSizeField('widthBase',       blockData.attributes, deviceType);
-                    const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
-                    const pct = parseFloat( widthBase );
+        const maxRowSize = Math.max(...rows.map(row => row.length));
+        const gapPerElementFixed = (maxRowSize - 1) * gapNumber / maxRowSize;
 
-                    const custom = calcOffset( pct );
-                    const gapOffset = custom !== null ? custom : `-${ gapPerElementFixed }${ gapUnit }`;
-                    adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
-                });
+        rows.forEach(row => {
+            const percentageElements = row.filter(item => item.hasPercentageWidth);
+            if (percentageElements.length === 0) return;
+
+            percentageElements.forEach(item => {
+                const blockData = wp.data.select('core/block-editor').getBlock(item.clientId);
+                const widthBase       = getSizeField('widthBase',       blockData.attributes, deviceType);
+                const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
+                const pct = parseFloat( widthBase );
+
+                if (!widthBase) return;
+
+                const custom = calcOffset( pct );
+                const gapOffset = custom !== null ? custom : `-${ gapPerElementFixed }${ gapUnit }`;
+                adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
             });
-            
-        } else {
-            rows.forEach(row => {
-                const percentageElements = row.filter(item => item.hasPercentageWidth);
-                if (percentageElements.length === 0) return;
-                
-                const gapsInRow = row.length - 1;
-                const totalGapValue = gapsInRow * gapNumber;
-                const gapPerElement = totalGapValue / percentageElements.length;
-                
-                percentageElements.forEach(item => {
-                    const blockData = wp.data.select('core/block-editor').getBlock(item.clientId);
-                    const widthBase       = getSizeField('widthBase',       blockData.attributes, deviceType);
-                    const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
-                    const pct = parseFloat( widthBase );
-                    
-                    if (!widthBase) return;
-                    
-                    const custom = calcOffset( pct );
-                    const gapOffset = custom !== null ? custom : `-${ gapPerElement }${ gapUnit }`;
-                    adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
-                });
-            });
-        }
-        
+        });
+
         return { adjustments, gapValue, rows: rows.length };
         
     } catch (error) {
@@ -710,13 +683,6 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
             break;
         }
 
-        case 'gapFixed':
-            result.self = { gapFixed: newValue };
-            if (currentAttrs.gap && currentAttrs.gap !== '0') {
-                setTimeout(() => applyDOMGapAdjustments(blockId, deviceType), 100);
-            }
-            break;
-            
         case 'display':
             result.self = computeDisplayAttributes(newValue, currentAttrs);
 
