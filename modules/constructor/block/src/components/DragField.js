@@ -2,10 +2,10 @@
  * DragField — Universal draggable value field with popover
  *
  * A reusable component for dragging numeric values with optional units.
- * Click opens a popover for precise input.
+ * Click opens a popover for precise input or icon selection.
  *
  * Props:
- *   label          — string, displayed above the value
+ *   label          — string (optional), displayed above the value; omit to hide label
  *   value          — string, the current value (e.g., "10px", "50%", "5")
  *   fieldKey       — string, unique identifier for this field
  *   onChange       — (value: string) => void, called during drag (live preview)
@@ -15,17 +15,21 @@
  *   fieldRef       — ref callback for anchor element
  *
  * Options (optional):
- *   options.type        — 'css' | 'percent' | 'integer' (default: 'css')
- *   options.units       — string[] (default: ['px', 'rem', 'em', '%', 'vh', 'vw'])
- *   options.showNone    — boolean (default: true)
- *   options.showAuto    — boolean (default: true)
- *   options.showReset   — boolean (default: false)
- *   options.min         — number (default: undefined)
- *   options.max         — number (default: undefined)
- *   options.step        — number (default: auto based on unit)
- *   options.dragSens    — number (default: 1)
- *   options.popoverTitle — string (default: label)
- *   options.flex        — boolean, add flex: 1 to field (default: false)
+ *   options.type         — 'css' | 'percent' | 'integer' | 'icon' (default: 'css')
+ *                          'icon' disables drag, shows icon grid in popover
+ *   options.units        — string[] (default: ['px', 'rem', 'em', '%', 'vh', 'vw'])
+ *   options.unitPosition — 'vertical' | 'horizontal' (default: 'vertical')
+ *                          'horizontal' shows unit inline after value; 'vertical' shows unit below
+ *   options.showNone     — boolean (default: true)
+ *   options.showAuto     — boolean (default: true)
+ *   options.showReset    — boolean (default: false)
+ *   options.min          — number (default: undefined)
+ *   options.max          — number (default: undefined)
+ *   options.step         — number (default: auto based on unit)
+ *   options.dragSens     — number (default: 1)
+ *   options.popoverTitle — string (default: fieldKey)
+ *   options.flex         — boolean, add flex: 1 to field (default: false)
+ *   options.options      — array of { value, label, icon } for type: 'icon'
  *
  * Modifiers (optional):
  *   options.onDragWithShift — (value: string, event: MouseEvent) => void, called during Shift+drag
@@ -36,15 +40,16 @@
  *   - Shift+drag → onDragWithShift(value, event) instead of onChange
  *   - Alt+drag   → onDragWithAlt(value, event) instead of onChange
  */
-
+ 
 import { __ } from '@wordpress/i18n';
 import { useState, useRef, useEffect } from '@wordpress/element';
 import { Popover, Button } from '@wordpress/components';
-
+ 
 const DEFAULT_UNITS = ['px', 'rem', 'em', '%', 'vh', 'vw'];
 const DEFAULT_OPTIONS = {
     type: 'css',
     units: DEFAULT_UNITS,
+    unitPosition: 'vertical',
     showNone: true,
     showAuto: true,
     showReset: false,
@@ -407,6 +412,7 @@ export function FieldPopover({
                                         color: isActive ? '#fff' : 'inherit',
                                         cursor: 'pointer',
                                         fontSize: 12,
+                                        textAlign: 'left',
                                     }}
                                 >
                                     { option.icon }

@@ -30,13 +30,6 @@ import { BREAKPOINT_MAX_WIDTH } from './breakpoints';
 
 import icons from './icons';
 
-const flexDirectionOptions = [
-    { value: 'row', label: __('Row'), icon: 'arrow-right-alt' },
-    { value: 'row-reverse', label: __('Row Reverse'), icon: 'arrow-left-alt' },
-    { value: 'column', label: __('Column'), icon: 'arrow-down-alt' },
-    { value: 'column-reverse', label: __('Column Reverse'), icon: 'arrow-up-alt' }
-];
-
 const C = {
     labelMuted: 'var(--wp-admin-gray-700, #757575)',
 };
@@ -889,13 +882,13 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
 
     const directionOptions = [
         { value: 'row',            label: __('Row'),           icon: icons.dirRow            },
-        { value: 'row-reverse',    label: __('Row Rev'),       icon: icons.dirRowReverse     },
-        { value: 'column',         label: __('Col'),           icon: icons.dirColumn         },
-        { value: 'column-reverse', label: __('Col Rev'),       icon: icons.dirColumnReverse  },
-        { value: 'row-wrap',       label: __('Row+Wrap'),      icon: icons.dirRowWrap        },
-        { value: 'row-reverse-wrap', label: __('Row Rev+W'),   icon: icons.dirRowReverseWrap },
-        { value: 'column-wrap',    label: __('Col+Wrap'),      icon: icons.dirColumnWrap     },
-        { value: 'column-reverse-wrap', label: __('Col Rev+W'), icon: icons.dirColumnReverseWrap },
+        { value: 'row-reverse',    label: __('Row Reverse'),       icon: icons.dirRowReverse     },
+        { value: 'column',         label: __('Column'),           icon: icons.dirColumn         },
+        { value: 'column-reverse', label: __('Column Reverse'),       icon: icons.dirColumnReverse  },
+        { value: 'row-wrap',       label: __('Row Wrap'),      icon: icons.dirRowWrap        },
+        { value: 'row-reverse-wrap', label: __('Row Wrap Reverse'),   icon: icons.dirRowReverseWrap },
+        { value: 'column-wrap',    label: __('Column Wrap'),      icon: icons.dirColumnWrap     },
+        { value: 'column-reverse-wrap', label: __('Column Wrap Reverse'), icon: icons.dirColumnReverseWrap },
     ];
 
     // Combined direction+wrap value
@@ -954,8 +947,8 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
                 <>
                     {/* Direction + Wrap — single DragField icon picker */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                        <span style={{ fontSize: 11, color: 'var(--wp-admin-gray-700, #757575)', minWidth: 36 }}>
-                            { __( 'Dir', 'arcanov-wp-enhancer' ) }
+                        <span style={{ fontSize: 11, color: 'var(--wp-admin-gray-700, #757575)', minWidth: 46 }}>
+                            { __( 'Direction', 'arcanov-wp-enhancer' ) }
                         </span>
                         <DragField
                             label="Direction"
@@ -978,7 +971,7 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
 
                     {/* Alignment — X and Y side by side */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                        <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 36 }}>
+                        <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 46 }}>
                             { __( 'Align', 'arcanov-wp-enhancer' ) }
                         </span>
                         <div style={{ display: 'flex', gap: 6, flex: 2 }}>

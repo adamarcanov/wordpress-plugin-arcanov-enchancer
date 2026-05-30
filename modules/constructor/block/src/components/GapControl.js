@@ -62,7 +62,7 @@ export function GapControl({ value, onChange, clientId, getValue, handleAttribut
 
             {/* DragField row */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 36 }}>
+                <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 46 }}>
                     { __( 'Gap', 'arcanov-wp-enhancer' ) }
                 </span>
                 <DragField
