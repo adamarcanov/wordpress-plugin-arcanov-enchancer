@@ -614,7 +614,7 @@ Przykład:
 
 2. **Flexbox**
    - flexDirection, flexWrap
-   - gap, gapFixed
+   - gap
    - contentVerticalAlign (align-items)
    - contentHorizontalAlign (justify-content)
 
