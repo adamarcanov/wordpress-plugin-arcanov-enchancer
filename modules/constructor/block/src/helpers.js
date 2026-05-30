@@ -611,7 +611,7 @@ export function triggerGapAnalysis(blockId, deviceType, delay = 100) {
  * auto lateral margins cause cross-browser layout inconsistencies in flex.
  * Numeric margins (e.g. custom offsets) are preserved.
  */
-function resetLateralMargins( attributes, deviceType ) {
+export function resetLateralMargins( attributes, deviceType ) {
     const spacingKey = deviceType === 'Desktop' ? 'spacing'
         : deviceType === 'Tablet' ? 'spacingTablet' : 'spacingMobile';
 
@@ -679,7 +679,7 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
             const isEmpty = ! newValue || newValue === '' || newValue === '0';
 
             if ( isEmpty ) {
-                // Reset all % children back to widthBase (remove calc) + clear lateral auto margins
+                // Reset all % children back to widthBase (remove calc)
                 result.children = children.map( child => {
                     const b = wp.data.select('core/block-editor').getBlock(child.clientId);
                     if ( !b ) return null;
@@ -687,26 +687,10 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
                     if ( !wb ) return null;
                     return {
                         clientId: child.clientId,
-                        attributes: {
-                            ...buildSizeUpdate( b.attributes, deviceType, { widthBase: wb, width: wb } ),
-                            ...resetLateralMargins( b.attributes, deviceType ),
-                        },
+                        attributes: buildSizeUpdate( b.attributes, deviceType, { widthBase: wb, width: wb } ),
                     };
                 }).filter(Boolean);
             } else {
-                // Reset auto lateral margins on all % children — gap handles spacing
-                const lateralResets = children
-                    .map( child => {
-                        const b = wp.data.select('core/block-editor').getBlock(child.clientId);
-                        if ( !b ) return null;
-                        const wb = getSizeField('widthBase', b.attributes, deviceType);
-                        if ( !wb || !wb.includes('%') ) return null;
-                        const resets = resetLateralMargins( b.attributes, deviceType );
-                        if ( Object.keys(resets).length === 0 ) return null;
-                        return { clientId: child.clientId, attributes: resets };
-                    }).filter(Boolean);
-
-                if ( lateralResets.length > 0 ) result.children = lateralResets;
                 triggerGapAnalysis(blockId, deviceType);
             }
             break;
@@ -715,24 +699,13 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
         case 'gapFixed':
             result.self = { gapFixed: newValue };
             if (currentAttrs.gap && currentAttrs.gap !== '0') {
-                // Reset auto lateral margins on % children then recalculate
-                children.forEach( child => {
-                    const b = wp.data.select('core/block-editor').getBlock(child.clientId);
-                    if ( !b ) return;
-                    const wb = getSizeField('widthBase', b.attributes, deviceType);
-                    if ( !wb || !wb.includes('%') ) return;
-                    const resets = resetLateralMargins( b.attributes, deviceType );
-                    if ( Object.keys(resets).length > 0 ) {
-                        wp.data.dispatch('core/block-editor').updateBlockAttributes( child.clientId, resets );
-                    }
-                });
                 setTimeout(() => applyDOMGapAdjustments(blockId, deviceType), 100);
             }
             break;
             
         case 'display':
             result.self = computeDisplayAttributes(newValue, currentAttrs);
-            
+
             if (currentAttrs.display === 'flex' && newValue !== 'flex') {
                 result.children = children.map(child => {
                     const childBlock = wp.data.select('core/block-editor').getBlock(child.clientId);

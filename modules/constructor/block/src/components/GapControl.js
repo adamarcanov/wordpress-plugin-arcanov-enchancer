@@ -5,6 +5,8 @@
 import { __ } from '@wordpress/i18n';
 import { useState, useRef, useCallback } from '@wordpress/element';
 import { CheckboxControl, Button } from '@wordpress/components';
+import { useSelect } from '@wordpress/data';
+import { resetLateralMargins } from '../helpers';
 
 const UNITS     = ['px', 'rem', 'em', '%'];
 const DRAG_SENS = 1;
@@ -33,7 +35,7 @@ function parseGap( str ) {
     return { num: parseFloat( m[1] ), unit: m[2] };
 }
 
-export function GapControl({ value, onChange, getValue, handleAttributeChange }) {
+export function GapControl({ value, onChange, clientId, getValue, handleAttributeChange }) {
     const fixedGap = getValue( 'gapFixed' ) !== false;
     const isEmpty  = ! value || value === '' || value === '0';
 
@@ -41,6 +43,38 @@ export function GapControl({ value, onChange, getValue, handleAttributeChange })
     const [ currentUnit, setCurrentUnit ] = useState( unit );
     const [ inputVal, setInputVal ]       = useState( () => isEmpty ? '' : String( num ) );
     const drag = useRef( null );
+
+    // Detect constructor children with auto lateral margins
+    const { autoMarginChildren, deviceType } = useSelect( ( select ) => {
+        const { getBlock } = select( 'core/block-editor' );
+        const block = getBlock( clientId );
+        if ( ! block ) return { autoMarginChildren: [], deviceType: 'Desktop' };
+
+        const dt = window.constructorDeviceType || 'Desktop';
+        const spacingKey = dt === 'Desktop' ? 'spacing' : dt === 'Tablet' ? 'spacingTablet' : 'spacingMobile';
+
+        const withAuto = ( block.innerBlocks || [] )
+            .filter( b => b.name === 'arcanov/constructor' )
+            .filter( b => {
+                try {
+                    const sp = JSON.parse( b.attributes[ spacingKey ] || b.attributes.spacing || '{}' );
+                    const m = sp.margin || {};
+                    return m.left === 'auto' || m.right === 'auto';
+                } catch { return false; }
+            } );
+
+        return { autoMarginChildren: withAuto, deviceType: dt };
+    }, [ clientId ] );
+
+    const handleResetChildrenMargins = useCallback( () => {
+        const { updateBlockAttributes } = wp.data.dispatch( 'core/block-editor' );
+        autoMarginChildren.forEach( child => {
+            const resets = resetLateralMargins( child.attributes, deviceType );
+            if ( Object.keys( resets ).length > 0 ) {
+                updateBlockAttributes( child.clientId, resets );
+            }
+        } );
+    }, [ autoMarginChildren, deviceType ] );
 
     // Sync inputVal when value changes externally
     const prevValue = useRef( value );
@@ -208,6 +242,19 @@ export function GapControl({ value, onChange, getValue, handleAttributeChange })
                 checked={ fixedGap }
                 onChange={ ( checked ) => handleAttributeChange( 'gapFixed', checked ) }
             />
+
+            {/* Reset children auto margins */}
+            { autoMarginChildren.length > 0 && (
+                <Button
+                    isSmall
+                    variant="secondary"
+                    onClick={ handleResetChildrenMargins }
+                    style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}
+                >
+                    { __( 'Reset auto margins', 'arcanov-wp-enhancer' ) }
+                    { ` (${ autoMarginChildren.length })` }
+                </Button>
+            ) }
         </div>
     );
 }

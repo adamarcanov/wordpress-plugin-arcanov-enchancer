@@ -16,6 +16,7 @@ import { useState, useCallback, useRef } from '@wordpress/element';
 import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import DragField, { FieldPopover } from './DragField';
+import { resetLateralMargins } from '../helpers';
 
 const PRESETS_ROW = [
     { label: '20%',   value: '20' },
@@ -137,10 +138,13 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
         const finalWidth = computeWidth( num, count, gap, gapFixed );
 
         constructorChildren.forEach( child => {
-            const updates = buildSizeUpdate( child.attributes, deviceType, {
-                widthBase: `${ num }%`,
-                width:     finalWidth,
-            } );
+            const updates = {
+                ...buildSizeUpdate( child.attributes, deviceType, {
+                    widthBase: `${ num }%`,
+                    width:     finalWidth,
+                } ),
+                ...resetLateralMargins( child.attributes, deviceType ),
+            };
             updateBlockAttributes( child.clientId, updates );
         } );
     }, [ constructorChildren, count, gap, gapFixed, deviceType ] );

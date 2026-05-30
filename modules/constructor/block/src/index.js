@@ -91,7 +91,7 @@ const SIZE_DEFAULT = {
 };
 
 const SPACING_DEFAULT = {
-    margin:  { top: '', right: 'auto', bottom: '', left: 'auto' },
+    margin:  { top: '', right: '', bottom: '', left: '' },
     padding: { top: '', right: '',     bottom: '', left: ''     },
 };
 
