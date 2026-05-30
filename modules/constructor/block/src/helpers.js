@@ -232,62 +232,33 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         
         const adjustments = [];
 
+        // Reference row — largest full row in the container
+        const fullRows = rows.filter( row => row.length > 1 );
+        const refRow = fullRows.length > 0
+            ? fullRows.reduce( ( a, b ) => a.length >= b.length ? a : b )
+            : null;
+        const refSlotPct = refRow
+            ? parseFloat( getSizeField( 'widthBase',
+                wp.data.select('core/block-editor').getBlock( refRow[0].clientId )?.attributes || {},
+                deviceType ) || 0 )
+            : 0;
+
         /**
-         * For a lone element in a row, find the reference row (first full row above it)
-         * and calculate its gap offset based on how many slots it occupies.
-         * Handles alignment: flex-start/center/flex-end/space-between/space-around.
+         * Calculate gapOffset for any element.
+         * When gapAllRows is active, uses slotCount from reference row for all elements.
+         * slotCount > 1 means element spans multiple slots — offset accounts for
+         * gaps between those slots that no longer exist.
          */
-        const calcLoneOffset = ( rowIndex, lonePct, gapPerEl ) => {
-            if ( ! gapAllRows ) return ( lonePct > 50 ) ? '' : null; // null = use default
+        const calcOffset = ( pct, gapPerEl ) => {
+            if ( ! gapAllRows ) return null; // null = use default behaviour
 
-            // Find first full row above (searching upward from rowIndex-1)
-            let refRow = null;
-            for ( let i = rowIndex - 1; i >= 0; i-- ) {
-                if ( rows[ i ].length > 1 ) { refRow = rows[ i ]; break; }
+            if ( refSlotPct > 0 ) {
+                const slotCount = Math.max( 1, Math.round( pct / refSlotPct ) );
+                const offsetVal = gapPerEl * slotCount - gapNumber * ( slotCount - 1 );
+                return `-${ offsetVal }${ gapUnit }`;
             }
 
-            // Scenario 3: lone element above is also lone — copy its gapOffset
-            if ( ! refRow ) {
-                // No full row above — find previous lone row's offset
-                for ( let i = rowIndex - 1; i >= 0; i-- ) {
-                    if ( rows[ i ].length === 1 ) {
-                        const prevItem = rows[ i ][ 0 ];
-                        const prevBlock = wp.data.select('core/block-editor').getBlock( prevItem.clientId );
-                        if ( ! prevBlock ) continue;
-                        const prevGapOffsetKey = deviceType === 'Desktop' ? 'gapOffset'
-                            : deviceType === 'Tablet' ? 'gapOffsetTablet' : 'gapOffsetMobile';
-                        const prevOffset = prevBlock.attributes[ prevGapOffsetKey ];
-                        if ( prevOffset ) return prevOffset;
-                    }
-                }
-                return ''; // nothing found
-            }
-
-            // Scenario 1: calculate slotCount based on alignment
-            const refSlotPct = parseFloat(
-                getSizeField( 'widthBase',
-                    wp.data.select('core/block-editor').getBlock( refRow[0].clientId )?.attributes || {},
-                    deviceType ) || 0
-            );
-            if ( ! refSlotPct ) return `-${ gapPerEl }${ gapUnit }`;
-
-            // Determine which elements from refRow align with our lone element
-            // based on justify-content
-            let slotCount;
-            if ( hAlign === 'flex-end' ) {
-                // Align from right — lone element aligns to rightmost slots
-                slotCount = Math.round( lonePct / refSlotPct );
-            } else if ( hAlign === 'center' ) {
-                // Center — take middle slots
-                slotCount = Math.round( lonePct / refSlotPct );
-            } else {
-                // flex-start / space-between / space-around — left-aligned reference
-                slotCount = Math.round( lonePct / refSlotPct );
-            }
-
-            slotCount = Math.max( 1, slotCount );
-            const offsetVal = gapPerEl * slotCount - gapNumber * ( slotCount - 1 );
-            return `-${ offsetVal }${ gapUnit }`;
+            return `-${ gapPerEl }${ gapUnit }`;
         };
 
         // FIXED GAP MODE: Use max row size for all calculations
@@ -297,7 +268,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
             const totalGapSpaceInMaxRow = maxRowGaps * gapNumber;
             const gapPerElementFixed = totalGapSpaceInMaxRow / maxRowSize;
             
-            rows.forEach((row, rowIndex) => {
+            rows.forEach(row => {
                 const percentageElements = row.filter(item => item.hasPercentageWidth);
                 if (percentageElements.length === 0) return;
                 
@@ -307,19 +278,16 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
                     const pct = parseFloat( widthBase );
 
-                    let gapOffset;
-                    if ( row.length === 1 ) {
-                        const lone = calcLoneOffset( rowIndex, pct, gapPerElementFixed );
-                        gapOffset = lone === null ? `-${ gapPerElementFixed }${ gapUnit }` : lone;
-                    } else {
-                        gapOffset = `-${ gapPerElementFixed }${ gapUnit }`;
-                    }
+                    const custom = calcOffset( pct, gapPerElementFixed );
+                    const gapOffset = custom !== null ? custom
+                        : ( row.length === 1 && pct > 50 ) ? ''
+                        : `-${ gapPerElementFixed }${ gapUnit }`;
                     adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
                 });
             });
             
         } else {
-            rows.forEach((row, rowIndex) => {
+            rows.forEach(row => {
                 const percentageElements = row.filter(item => item.hasPercentageWidth);
                 if (percentageElements.length === 0) return;
                 
@@ -335,13 +303,10 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     
                     if (!widthBase) return;
                     
-                    let gapOffset;
-                    if ( row.length === 1 ) {
-                        const lone = calcLoneOffset( rowIndex, pct, gapPerElement );
-                        gapOffset = lone === null ? `-${ gapPerElement }${ gapUnit }` : lone;
-                    } else {
-                        gapOffset = `-${ gapPerElement }${ gapUnit }`;
-                    }
+                    const custom = calcOffset( pct, gapPerElement );
+                    const gapOffset = custom !== null ? custom
+                        : ( row.length === 1 && pct > 50 ) ? ''
+                        : `-${ gapPerElement }${ gapUnit }`;
                     adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
                 });
             });
