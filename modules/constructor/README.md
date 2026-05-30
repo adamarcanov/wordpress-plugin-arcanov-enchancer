@@ -828,22 +828,28 @@ Separacja tych trzech wartości eliminuje problem podwójnego nakładania offset
 
 Funkcja skanuje DOM kontenera i buduje mapę rowów:
 
-1. Iteruje po DOM children kontenera
-2. Sumuje efektywne szerokości elementów
+1. Iteruje po DOM children kontenera — bierze rzeczywiste szerokości z `getBoundingClientRect()`
+2. Sumuje szerokości + gapy między elementami
 3. Gdy suma przekroczy szerokość kontenera → nowy row
 4. Rezultat: `rows[][]` — tablica tablic elementów
 
-**Dwa tryby obliczania gapPerElement:**
+**Dwa tryby obliczania bazowego offsetu (fallback gdy brak `widthBase`):**
 
 ```
-// Normal mode — każdy row oblicza własny offset
-gapPerElement = ((row.length - 1) * gapNumber) / percentageElements.length
+// Normal mode
+gapPerElement = (row.length - 1) × gap / row.length
 
-// Fixed Gap mode — wszystkie rowy używają offsetu z największego rowa
-gapPerElement = ((maxRowSize - 1) * gapNumber) / maxRowSize
+// Fixed Gap mode — spójny offset dla wszystkich rowów
+gapPerElement = (maxRowSize - 1) × gap / maxRowSize
 ```
 
-Fixed Gap zapewnia że elementy w niepełnych rowach mają ten sam offset co w pełnym rowie — wizualna spójność przy wrap.
+W praktyce `calcOffset` zawsze oblicza właściwy offset z siatki slotów — tryby powyżej są fallbackiem dla elementów bez `widthBase`.
+
+---
+
+### Algorytm obliczania gapOffset — przełom w kolumnach
+
+Każdy element w flex kontenerze z gapem automatycznie dostaje precyzyjny `gapOffset` oparty na **siatce slotów** wyznaczonej przez najmniejszy element w kontenerze. Algorytm działa dla dowolnych kombinacji szerokości bez żadnej konfiguracji.
 
 ---
 
