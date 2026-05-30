@@ -232,33 +232,31 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         
         const adjustments = [];
 
-        // Reference row — largest full row in the container
-        const fullRows = rows.filter( row => row.length > 1 );
-        const refRow = fullRows.length > 0
-            ? fullRows.reduce( ( a, b ) => a.length >= b.length ? a : b )
-            : null;
-        const refSlotPct = refRow
-            ? parseFloat( getSizeField( 'widthBase',
-                wp.data.select('core/block-editor').getBlock( refRow[0].clientId )?.attributes || {},
-                deviceType ) || 0 )
-            : 0;
+        // Find minimum widthBase — this is 1 slot. Everything else is a multiple.
+        const allPcts = childData
+            .map( item => {
+                const b = wp.data.select('core/block-editor').getBlock( item.clientId );
+                if ( !b ) return 0;
+                return parseFloat( getSizeField( 'widthBase', b.attributes, deviceType ) || 0 );
+            })
+            .filter( p => p > 0 );
+
+        const minPct       = allPcts.length > 0 ? Math.min( ...allPcts ) : 0;
+        const slotsInGrid  = minPct > 0 ? Math.round( 100 / minPct ) : 0;
+        const gapPerSlot   = slotsInGrid > 0 ? ( slotsInGrid - 1 ) * gapNumber / slotsInGrid : 0;
 
         /**
-         * Calculate gapOffset for any element.
-         * When gapAllRows is active, uses slotCount from reference row for all elements.
-         * slotCount > 1 means element spans multiple slots — offset accounts for
-         * gaps between those slots that no longer exist.
+         * Calculate gapOffset for any element when gapAllRows is active.
+         * minPct = 1 slot. slotCount = pct / minPct.
+         * Formula: offset = gapPerSlot * N - gap * (N-1)
          */
-        const calcOffset = ( pct, gapPerEl ) => {
-            if ( ! gapAllRows ) return null; // null = use default behaviour
+        const calcOffset = ( pct ) => {
+            if ( ! gapAllRows ) return null;
+            if ( ! slotsInGrid ) return null;
 
-            if ( refSlotPct > 0 ) {
-                const slotCount = Math.max( 1, Math.round( pct / refSlotPct ) );
-                const offsetVal = gapPerEl * slotCount - gapNumber * ( slotCount - 1 );
-                return `-${ offsetVal }${ gapUnit }`;
-            }
-
-            return `-${ gapPerEl }${ gapUnit }`;
+            const slotCount = Math.max( 1, Math.round( pct / minPct ) );
+            const offsetVal = gapPerSlot * slotCount - gapNumber * ( slotCount - 1 );
+            return `-${ offsetVal }${ gapUnit }`;
         };
 
         // FIXED GAP MODE: Use max row size for all calculations
@@ -278,7 +276,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
                     const pct = parseFloat( widthBase );
 
-                    const custom = calcOffset( pct, gapPerElementFixed );
+                    const custom = calcOffset( pct );
                     const gapOffset = custom !== null ? custom
                         : ( row.length === 1 && pct > 50 ) ? ''
                         : `-${ gapPerElementFixed }${ gapUnit }`;
@@ -303,7 +301,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     
                     if (!widthBase) return;
                     
-                    const custom = calcOffset( pct, gapPerElement );
+                    const custom = calcOffset( pct );
                     const gapOffset = custom !== null ? custom
                         : ( row.length === 1 && pct > 50 ) ? ''
                         : `-${ gapPerElement }${ gapUnit }`;

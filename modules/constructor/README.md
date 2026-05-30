@@ -849,56 +849,98 @@ Fixed Gap zapewnia że elementy w niepełnych rowach mają ten sam offset co w p
 
 ### Algorytm `gapAllRows` — przełom w kolumnach
 
-Gdy `Apply gap offset to all rows` jest aktywny, system używa **reference row** — największego pełnego rowa w kontenerze — jako punktu odniesienia dla wszystkich elementów.
+Gdy `Apply gap offset to all rows` jest aktywny, system oblicza precyzyjny `gapOffset` dla każdego elementu na podstawie **siatki slotów** wyznaczonej przez najmniejszy element w kontenerze.
 
-**Kluczowa formuła:**
+---
 
-Dla elementu zajmującego `N` slotów z reference rowa:
+**Fundamentalna zasada:**
 
-```
-offsetVal = gapPerElement × N - gapNumber × (N - 1)
-gapOffset = -offsetVal
-```
+Najmniejszy element (`minPct`) = **1 slot**. Każdy inny element to wielokrotność tego slotu. Dzięki temu system działa poprawnie dla dowolnych kombinacji szerokości — `10%`, `20%`, `33.3%`, `40%`, `66.6%`, `70%` itd.
 
-**Dlaczego to działa:**
+---
 
-Element o szerokości `N × slotWidth` zastępuje `N` osobnych elementów które miałyby między sobą `N-1` gapów. Te gapy "wchłania" w swoją szerokość — więc nie odejmujemy pełnego `N × gapPerElement`, ale odejmujemy `N × gapPerElement` i dodajemy z powrotem `(N-1) × gapNumber` (gapy które już nie istnieją).
-
-**Przykład — 3 kolumny + element 66.6%:**
+**Obliczenia:**
 
 ```
-Reference row: 3x 33.3%, gap: 20px
-gapPerElement = (2 × 20px) / 3 = 13.333px
+minPct      = najmniejszy widthBase w kontenerze (np. 10%)
+slotsInGrid = round(100 / minPct)                (np. 10)
+gapPerSlot  = (slotsInGrid - 1) × gap / slotsInGrid
 
-Element 33.3% (slotCount = 1):
-  offset = 13.333 × 1 - 20 × 0 = 13.333px
-  width  = calc(33.3% - 13.333px) ✓
+slotCount   = round(pct / minPct)
+offsetVal   = gapPerSlot × slotCount - gap × (slotCount - 1)
+gapOffset   = -offsetVal
+```
 
-Element 66.6% (slotCount = 2):
-  offset = 13.333 × 2 - 20 × 1 = 26.666 - 20 = 6.666px
-  width  = calc(66.6% - 6.666px)
+Jeden spójny `gapPerSlot` dla całego kontenera — każdy element dostaje offset proporcjonalny do liczby slotów które zajmuje.
+
+---
+
+**Dlaczego formuła działa:**
+
+Element o `slotCount = N` zastępuje `N` osobnych elementów które miałyby między sobą `N-1` gapów. Te gapy wchłania w swoją szerokość — więc nie odejmujemy `N × gapPerSlot` (za dużo), ale oddajemy z powrotem `(N-1) × gap`:
+
+```
+offset = gapPerSlot × N - gap × (N - 1)
+```
+
+---
+
+**Przykład — row mieszany: 4×20% + 2×10%, gap: 34px**
+
+```
+minPct      = 10%
+slotsInGrid = 10
+gapPerSlot  = 9 × 34px / 10 = 30.6px
+
+10% (slotCount = 1):  offset = 30.6 × 1 - 34 × 0 = 30.6px
+20% (slotCount = 2):  offset = 30.6 × 2 - 34 × 1 = 27.2px
 
 Weryfikacja:
-  calc(33.3% - 13.333px) + 20px gap + calc(33.3% - 13.333px)
+  4 × (20% - 27.2px) + 2 × (10% - 30.6px) + 5 × 34px gap
+  = 80% - 108.8px + 20% - 61.2px + 170px
+  = 100% ✓
+```
+
+---
+
+**Przykład — row mieszany: 33.3% + 66.6%, gap: 20px**
+
+```
+minPct      = 33.3%
+slotsInGrid = 3
+gapPerSlot  = 2 × 20px / 3 = 13.333px
+
+33.3% (slotCount = 1):  offset = 13.333px
+  → width = calc(33.3% - 13.333px)
+
+66.6% (slotCount = 2):  offset = 13.333 × 2 - 20 × 1 = 6.666px
+  → width = calc(66.6% - 6.666px)
+
+Weryfikacja:
+  (33.3% - 13.333px) + 20px gap + (33.3% - 13.333px)
   = 66.6% - 26.666px + 20px = 66.6% - 6.666px ✓
 ```
 
-**Przykład — 5 kolumn + element 60%:**
+---
+
+**Przykład — kompletny layout z różnymi rozmiarami:**
 
 ```
-Reference row: 5x 20%, gap: 10px
-gapPerElement = (4 × 10px) / 5 = 8px
+Elementy w kontenerze: 10%, 20%, 40%, 60%, 70%, gap: 34px
 
-Element 60% (slotCount = 3):
-  offset = 8 × 3 - 10 × 2 = 24 - 20 = 4px
-  width  = calc(60% - 4px)
+minPct      = 10%
+slotsInGrid = 10
+gapPerSlot  = 30.6px
 
-Weryfikacja:
-  3 × (calc(20% - 8px)) + 2 × 10px gap
-  = 60% - 24px + 20px = 60% - 4px ✓
+10%  (1 slot):   offset = 30.6px
+20%  (2 sloty):  offset = 30.6×2 - 34   = 27.2px
+40%  (4 sloty):  offset = 30.6×4 - 34×3 = 20.4px
+60%  (6 slotów): offset = 30.6×6 - 34×5 = 13.6px
+70%  (7 slotów): offset = 30.6×7 - 34×6 = 10.2px
+100% (10 slotów):offset = 30.6×10 - 34×9 = 0px  ← pełna szerokość bez offsetu ✓
 ```
 
-`slotCount` jest obliczany jako `Math.round(pct / refSlotPct)` — automatycznie dla dowolnej kombinacji szerokości.
+Każda kombinacja elementów sumuje się do dokładnie `100%` szerokości kontenera.
 
 ---
 
