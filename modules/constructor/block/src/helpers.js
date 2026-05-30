@@ -245,9 +245,10 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     const blockData = wp.data.select('core/block-editor').getBlock(item.clientId);
                     const widthBase       = getSizeField('widthBase',       blockData.attributes, deviceType);
                     const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
+                    const pct = parseFloat( widthBase );
 
                     let finalWidth;
-                    if ( row.length === 1 ) {
+                    if ( row.length === 1 && pct > 50 ) {
                         finalWidth = widthAdjustment
                             ? `calc(${widthBase} + ${widthAdjustment})`
                             : widthBase;
@@ -274,11 +275,12 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     const blockData = wp.data.select('core/block-editor').getBlock(item.clientId);
                     const widthBase       = getSizeField('widthBase',       blockData.attributes, deviceType);
                     const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
+                    const pct = parseFloat( widthBase );
                     
                     if (!widthBase) return;
                     
                     let finalWidth;
-                    if ( row.length === 1 ) {
+                    if ( row.length === 1 && pct > 50 ) {
                         finalWidth = widthAdjustment
                             ? `calc(${widthBase} + ${widthAdjustment})`
                             : widthBase;
