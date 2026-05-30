@@ -1012,6 +1012,29 @@ Nowe bloki Constructor nie mają domyślnych marginesów auto. Problem może wys
 
 ---
 
+### Performance
+
+Cały algorytm obliczeniowy to **5 linijek matematyki** na cały kontener:
+
+```js
+const minPct      = Math.min( ...allPcts );
+const slotsInGrid = 100 / minPct;
+const gapPerSlot  = (slotsInGrid - 1) * gapNumber / slotsInGrid;
+
+const slotCount = pct / minPct;
+const offsetVal = gapPerSlot * slotCount - gapNumber * (slotCount - 1);
+```
+
+Obliczenia są trywialne — bottleneck to `wp.data.select` wywoływany dla każdego child żeby odczytać `widthBase` z atrybutów bloku. Jest to nieuniknione ale akceptowalne bo:
+
+- `applyDOMGapAdjustments` jest debounced (200ms) — nie odpala przy każdym renderze
+- wywoływany tylko przy zapisie/zmianie gap, nie przy scroll/resize
+- wynik jest zapisywany do atrybutów bloku — przy froncie CSS jest już statyczny, zero JS
+
+Na froncie nie ma żadnego JavaScript — tylko statyczne `calc()` w pliku `.css` wygenerowanym przez PHP przy zapisie strony.
+
+---
+
 Plugin używa `ArcanovWPEnhancer\Core\Logger`.
 
 **Enable debug**:
