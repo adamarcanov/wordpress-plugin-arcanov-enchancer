@@ -225,14 +225,27 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
     // ── Size state ─────────────────────────────────────────────────────────
     // Init from attribute → drag updates state only → mouseUp commits to attribute
 
-    const sizeKey = deviceType === 'Desktop' ? 'size' : `size${ deviceType }`;
+    const sizeKey     = deviceType === 'Desktop' ? 'size'    : `size${ deviceType }`;
+    const spacingKey  = deviceType === 'Desktop' ? 'spacing' : `spacing${ deviceType }`;
+    const borderKey   = deviceType === 'Desktop' ? 'border'  : `border${ deviceType }`;
+
+    // Cascade helper: Mobile → Tablet → Desktop
+    const getCascaded = useCallback( ( base ) => {
+        if ( deviceType === 'Mobile' ) {
+            return attributes[ `${ base }Mobile` ] || attributes[ `${ base }Tablet` ] || attributes[ base ];
+        }
+        if ( deviceType === 'Tablet' ) {
+            return attributes[ `${ base }Tablet` ] || attributes[ base ];
+        }
+        return attributes[ base ];
+    }, [ deviceType, attributes ] );
 
     const [ sizeState, setSizeState ] = useState(
-        () => parseSize( attributes[ sizeKey ] || attributes.size )
+        () => parseSize( getCascaded( 'size' ) )
     );
 
     useEffect( () => {
-        setSizeState( parseSize( attributes[ sizeKey ] || attributes.size ) );
+        setSizeState( parseSize( getCascaded( 'size' ) ) );
     }, [ deviceType, attributes[ sizeKey ] ] );
 
     const handleSizeChange = useCallback( ( vals ) => {
@@ -252,14 +265,12 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
 
     // ── Spacing state ─────────────────────────────────────────────────────────
 
-    const spacingKey = deviceType === 'Desktop' ? 'spacing' : `spacing${ deviceType }`;
-
     const [ spacingState, setSpacingState ] = useState(
-        () => parseSpacing( attributes[ spacingKey ] || attributes.spacing )
+        () => parseSpacing( getCascaded( 'spacing' ) )
     );
 
     useEffect( () => {
-        setSpacingState( parseSpacing( attributes[ spacingKey ] || attributes.spacing ) );
+        setSpacingState( parseSpacing( getCascaded( 'spacing' ) ) );
     }, [ deviceType, attributes[ spacingKey ] ] );
 
     const handleSpacingChange = useCallback( ( { margin, padding } ) => {
@@ -275,14 +286,12 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
 
     // ── Border state ─────────────────────────────────────────────────────────
 
-    const borderKey = deviceType === 'Desktop' ? 'border' : `border${ deviceType }`;
-
     const [ borderState, setBorderState ] = useState(
-        () => parseBorder( attributes[ borderKey ] || attributes.border ) || DEFAULT_BORDER
+        () => parseBorder( getCascaded( 'border' ) ) || DEFAULT_BORDER
     );
 
     useEffect( () => {
-        setBorderState( parseBorder( attributes[ borderKey ] || attributes.border ) || DEFAULT_BORDER );
+        setBorderState( parseBorder( getCascaded( 'border' ) ) || DEFAULT_BORDER );
     }, [ deviceType, attributes[ borderKey ] ] );
 
     const handleBorderChange = useCallback( ( newBorder ) => {
