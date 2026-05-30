@@ -84,9 +84,9 @@ import { BREAKPOINT_MAX_WIDTH } from './breakpoints';
 
 const SIZE_DEFAULT = {
     widthBase: '',
-    width: 'auto', height: 'auto',
-    minWidth: '0px', minHeight: '0px',
-    maxWidth: 'none', maxHeight: 'none',
+    width: '', height: '',
+    minWidth: '', minHeight: '',
+    maxWidth: '', maxHeight: '',
     widthAdjustment: '',
 };
 
@@ -175,12 +175,6 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
     const handleAttributeChange = useCallback( ( attr, value ) => {
         const affectsChildren  = [ 'gap', 'display', 'gapFixed', 'widthBase' ];
         const marginAttributes = [ 'marginLeft', 'marginRight' ];
-
-        if ( attr === 'gapAllRows' ) {
-            setAttr( attr, value );
-            triggerGapAnalysis( clientId, deviceType, 100 );
-            return;
-        }
 
         if ( affectsChildren.includes( attr ) ) {
             try {

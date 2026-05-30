@@ -106,6 +106,13 @@ function buildVal( num, unit, type ) {
     return `${ num }${ unit }`;
 }
 
+function getRootFontSize() {
+    try {
+        const fs = parseFloat( getComputedStyle( document.documentElement ).fontSize );
+        return fs > 0 ? fs : 16;
+    } catch { return 16; }
+}
+
 function displayNum( str, type ) {
     if ( ! str ) return '—';
     if ( str === 'auto' ) return 'Auto';
@@ -119,7 +126,12 @@ function displayUnit( str, type ) {
     if ( str === 'auto' || str === 'none' ) return '';
     if ( type === 'integer' ) return '';
     const { unit, num } = parseVal( str, type );
-    return num !== 0 ? unit : '';
+    if ( num === 0 ) return '';
+    if ( unit === 'rem' || unit === 'em' ) {
+        const px = Math.round( num * getRootFontSize() );
+        return `${ unit } (~${ px }px)`;
+    }
+    return unit;
 }
 
 // ---------------------------------------------------------------------------
@@ -337,33 +349,6 @@ export function FieldPopover({
                     { title }
                 </p>
 
-                {/* None / Auto / Reset buttons */}
-                { ( opts.showNone || opts.showAuto || opts.showReset ) && (
-                    <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-                        { opts.showNone && (
-                            <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
-                                onClick={ () => handleInputChange( '' ) }
-                                style={{ flex: 1, justifyContent: 'center' }}>
-                                { __( 'None', 'arcanov-wp-enhancer' ) }
-                            </Button>
-                        ) }
-                        { opts.showAuto && (
-                            <Button isSmall variant={ value === 'auto' ? 'primary' : 'secondary' }
-                                onClick={ () => handleInputChange( 'auto' ) }
-                                style={{ flex: 1, justifyContent: 'center' }}>
-                                { __( 'Auto', 'arcanov-wp-enhancer' ) }
-                            </Button>
-                        ) }
-                        { opts.showReset && (
-                            <Button isSmall variant="secondary"
-                                onClick={ () => handleInputChange( '' ) }
-                                style={{ flex: 1, justifyContent: 'center' }}>
-                                { __( 'Reset', 'arcanov-wp-enhancer' ) }
-                            </Button>
-                        ) }
-                    </div>
-                ) }
-
                 {/* Input */}
                 <input
                     type="number"
@@ -400,7 +385,7 @@ export function FieldPopover({
 
                 {/* Unit buttons (only for CSS type) */}
                 { opts.type === 'css' && opts.units && opts.units.length > 0 && (
-                    <div style={{ display: 'flex', gap: 4 }}>
+                    <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
                         { opts.units.map( ( u ) => (
                             <Button key={ u } isSmall
                                 variant={ u === currentUnit ? 'primary' : 'secondary' }
@@ -409,6 +394,33 @@ export function FieldPopover({
                                 { u }
                             </Button>
                         ) ) }
+                    </div>
+                ) }
+
+                {/* None / Auto / Reset buttons */}
+                { ( opts.showNone || opts.showAuto || opts.showReset ) && (
+                    <div style={{ display: 'flex', gap: 4 }}>
+                        { opts.showNone && (
+                            <Button isSmall variant={ ! value ? 'primary' : 'secondary' }
+                                onClick={ () => handleInputChange( '' ) }
+                                style={{ flex: 1, justifyContent: 'center' }}>
+                                { __( 'None', 'arcanov-wp-enhancer' ) }
+                            </Button>
+                        ) }
+                        { opts.showAuto && (
+                            <Button isSmall variant={ value === 'auto' ? 'primary' : 'secondary' }
+                                onClick={ () => handleInputChange( 'auto' ) }
+                                style={{ flex: 1, justifyContent: 'center' }}>
+                                { __( 'Auto', 'arcanov-wp-enhancer' ) }
+                            </Button>
+                        ) }
+                        { opts.showReset && (
+                            <Button isSmall variant="secondary"
+                                onClick={ () => handleInputChange( '' ) }
+                                style={{ flex: 1, justifyContent: 'center' }}>
+                                { __( 'Reset', 'arcanov-wp-enhancer' ) }
+                            </Button>
+                        ) }
                     </div>
                 ) }
             </div>
