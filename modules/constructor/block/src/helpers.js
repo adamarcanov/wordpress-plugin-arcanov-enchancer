@@ -303,59 +303,57 @@ export function applyDOMGapAdjustments(containerClientId, deviceType = 'Desktop'
     gapTimeout = setTimeout(() => {
         isGapAnalysisRunning = true;
         
-        try {
-            // ✅ FORCE REFRESH - wait for DOM updates
-            setTimeout(() => {
+        // Use requestAnimationFrame instead of fixed 50ms delay —
+        // fires after next DOM render, not before
+        requestAnimationFrame(() => {
+            try {
                 const analysis = analyzeRealLayout(containerClientId, deviceType);
                 
                 if (!analysis || !analysis.adjustments.length) {
-                    console.log('⏩ No gap adjustments needed');
                     isGapAnalysisRunning = false;
                     return;
                 }
                 
-                console.log('🔧 Applying DOM gap adjustments:', analysis.adjustments.length);
-                
-                // ✅ APPLY ADJUSTMENTS
-                const { updateBlockAttributes } = wp.data.dispatch('core/block-editor');
-                
-                analysis.adjustments.forEach(({ clientId, widthBase, widthAdjustment, gapOffset }) => {
-                    try {
-                        const block = wp.data.select('core/block-editor').getBlock(clientId);
-                        if (!block) return;
+                const { updateBlockAttributes, __experimentalBatch } = wp.data.dispatch('core/block-editor');
+                const gapOffsetKey = deviceType === 'Desktop' ? 'gapOffset'
+                    : deviceType === 'Tablet' ? 'gapOffsetTablet' : 'gapOffsetMobile';
 
-                        // Save gapOffset as block attribute (per deviceType)
-                        const gapOffsetKey = deviceType === 'Desktop' ? 'gapOffset'
-                            : deviceType === 'Tablet' ? 'gapOffsetTablet' : 'gapOffsetMobile';
+                // Collect all updates first
+                const updates = analysis.adjustments.map(({ clientId, widthBase, widthAdjustment, gapOffset }) => {
+                    const block = wp.data.select('core/block-editor').getBlock(clientId);
+                    if (!block) return null;
 
-                        // Build final width from three raw parts
-                        const finalWidth = buildWidth( widthBase, widthAdjustment, gapOffset );
+                    const finalWidth = buildWidth( widthBase, widthAdjustment, gapOffset );
+                    const sizeUpdate = buildSizeUpdate(block.attributes, deviceType, {
+                        widthBase,
+                        width: finalWidth,
+                    });
 
-                        const sizeUpdate = buildSizeUpdate(block.attributes, deviceType, {
-                            widthBase,
-                            width: finalWidth,
-                        });
+                    return { clientId, attrs: { ...sizeUpdate, [ gapOffsetKey ]: gapOffset } };
+                }).filter(Boolean);
 
-                        wp.data.dispatch('core/block-editor').updateBlockAttributes(clientId, {
-                            ...sizeUpdate,
-                            [ gapOffsetKey ]: gapOffset,
-                        });
-                        
-                    } catch (error) {
-                        console.error('Constructor: gap adjust failed for', clientId.slice(-8), error);
-                    }
-                });
-                
+                // Apply as single batch — one re-render, one undo step
+                const applyUpdates = () => {
+                    updates.forEach(({ clientId, attrs }) => {
+                        updateBlockAttributes( clientId, attrs );
+                    });
+                };
+
+                if ( __experimentalBatch ) {
+                    __experimentalBatch( applyUpdates );
+                } else {
+                    applyUpdates();
+                }
+
                 isGapAnalysisRunning = false;
-                
-            }, 50); // 50ms delay for DOM updates
-            
-        } catch (error) {
-            console.error('❌ Gap analysis error:', error);
-            isGapAnalysisRunning = false;
-        }
-        
-    }, 200); // 200ms debounce
+
+            } catch (error) {
+                console.error('Constructor: gap analysis error:', error);
+                isGapAnalysisRunning = false;
+            }
+        });
+
+    }, 100); // 100ms debounce
 }
 
 /**
