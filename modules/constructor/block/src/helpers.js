@@ -63,22 +63,22 @@ export function useDeviceType() {
                 margin-block-start: 0;
             }
             .interface-interface-skeleton__body {
-                background-color: #202020 !important;
+                background-color: #DDD !important;
             }
             .interface-interface-skeleton__content {
                 max-width: ${width} !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
-                border-left: 1px solid #202020 !important;
-                border-right: 1px solid #202020 !important;
+                border-left: 1px solid #DDD !important;
+                border-right: 1px solid #DDD !important;
                 overflow-x: clip !important;
             }
             .interface-interface-skeleton__content::before {
                 content: "${device} (${width})" !important;
                 position: sticky !important;
                 top: 0 !important;
-                background-color: #202020 !important;
-                color: white !important;
+                background-color: var(--wp-admin-theme-color-darker-20, #183ad6) !important;
+                color: #fff !important;
                 padding: 8px 16px !important;
                 font-size: 12px !important;
                 text-align: center !important;
