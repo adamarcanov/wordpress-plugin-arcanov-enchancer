@@ -37,6 +37,9 @@ const flexDirectionOptions = [
     { value: 'column-reverse', label: __('Column Reverse'), icon: 'arrow-up-alt' }
 ];
 
+const C = {
+    labelMuted: 'var(--wp-admin-gray-700, #757575)',
+};
 
 export function DeviceTypePanel({ deviceType, onDeviceTypeChange }) {
     return (
@@ -929,7 +932,7 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
 
     return (
         <PanelBody
-            title={__('Content Alignment')}
+            title={__('Layout')}
             opened={ initialOpen }
             onToggle={ onToggle }
         >
@@ -973,52 +976,45 @@ export function ContentAlignmentPanel({ attributes, setAttributes, deviceType, g
                         />
                     </div>
 
-                    {/* Align X */}
+                    {/* Alignment — X and Y side by side */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                        <span style={{ fontSize: 11, color: 'var(--wp-admin-gray-700, #757575)', minWidth: 36 }}>
-                            { __( 'X', 'arcanov-wp-enhancer' ) }
+                        <span style={{ fontSize: 11, color: C.labelMuted, minWidth: 36 }}>
+                            { __( 'Align', 'arcanov-wp-enhancer' ) }
                         </span>
-                        <DragField
-                            label="Align X"
-                            value={ currentHorizontal || 'flex-start' }
-                            fieldKey="alignX"
-                            onChange={ ( v ) => handleAttributeChange( 'contentHorizontalAlign', v ) }
-                            onCommit={ ( v ) => handleAttributeChange( 'contentHorizontalAlign', v ) }
-                            activePopover={ activePopover }
-                            onOpenPopover={ setActivePopover }
-                            fieldRef={ ( el ) => { if ( el ) fieldRefs.current.alignX = el; } }
-                            options={{
-                                type: 'icon',
-                                options: horizontalAlignOptions,
-                                columns: 4,
-                                flex: true,
-                                popoverTitle: __( 'Horizontal Align', 'arcanov-wp-enhancer' ),
-                            }}
-                        />
-                    </div>
-
-                    {/* Align Y */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                        <span style={{ fontSize: 11, color: 'var(--wp-admin-gray-700, #757575)', minWidth: 36 }}>
-                            { __( 'Y', 'arcanov-wp-enhancer' ) }
-                        </span>
-                        <DragField
-                            label="Align Y"
-                            value={ currentVertical || 'flex-start' }
-                            fieldKey="alignY"
-                            onChange={ ( v ) => handleAttributeChange( 'contentVerticalAlign', v ) }
-                            onCommit={ ( v ) => handleAttributeChange( 'contentVerticalAlign', v ) }
-                            activePopover={ activePopover }
-                            onOpenPopover={ setActivePopover }
-                            fieldRef={ ( el ) => { if ( el ) fieldRefs.current.alignY = el; } }
-                            options={{
-                                type: 'icon',
-                                options: verticalAlignOptions,
-                                columns: 4,
-                                flex: true,
-                                popoverTitle: __( 'Vertical Align', 'arcanov-wp-enhancer' ),
-                            }}
-                        />
+                        <div style={{ display: 'flex', gap: 6, flex: 2 }}>
+                            <DragField
+                                label="X"
+                                value={ currentHorizontal || 'flex-start' }
+                                fieldKey="alignX"
+                                onChange={ ( v ) => handleAttributeChange( 'contentHorizontalAlign', v ) }
+                                onCommit={ ( v ) => handleAttributeChange( 'contentHorizontalAlign', v ) }
+                                activePopover={ activePopover }
+                                onOpenPopover={ setActivePopover }
+                                fieldRef={ ( el ) => { if ( el ) fieldRefs.current.alignX = el; } }
+                                options={{
+                                    type: 'icon',
+                                    options: horizontalAlignOptions,
+                                    flex: true,
+                                    popoverTitle: __( 'Horizontal Align', 'arcanov-wp-enhancer' ),
+                                }}
+                            />
+                            <DragField
+                                label="Y"
+                                value={ currentVertical || 'flex-start' }
+                                fieldKey="alignY"
+                                onChange={ ( v ) => handleAttributeChange( 'contentVerticalAlign', v ) }
+                                onCommit={ ( v ) => handleAttributeChange( 'contentVerticalAlign', v ) }
+                                activePopover={ activePopover }
+                                onOpenPopover={ setActivePopover }
+                                fieldRef={ ( el ) => { if ( el ) fieldRefs.current.alignY = el; } }
+                                options={{
+                                    type: 'icon',
+                                    options: verticalAlignOptions,
+                                    flex: true,
+                                    popoverTitle: __( 'Vertical Align', 'arcanov-wp-enhancer' ),
+                                }}
+                            />
+                        </div>
                     </div>
 
                     <GapControl

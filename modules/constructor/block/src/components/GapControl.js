@@ -9,7 +9,12 @@ import { useSelect } from '@wordpress/data';
 import DragField, { FieldPopover } from './DragField';
 import { resetLateralMargins } from '../helpers';
 
-const GAP_UNITS = ['px', 'rem', 'em', '%'];
+const GAP_UNITS = [
+    'px', 
+    'rem', 
+    'em', 
+    // '%'
+];
 
 const C = {
     labelMuted: 'var(--wp-admin-gray-700, #757575)',

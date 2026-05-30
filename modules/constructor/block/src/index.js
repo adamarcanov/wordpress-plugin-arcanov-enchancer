@@ -497,44 +497,20 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
                     />
                 </div>
 
-                <div ref={ ( el ) => registerPanel( 'position', el ) } data-panel="position">
+                <div ref={ ( el ) => registerPanel( 'spacing', el ) } data-panel="spacing">
                     <PanelBody
-                        title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) }
-                        opened={ isOpen( 'position' ) }
-                        onToggle={ toggle( 'position' ) }
+                        title={ __( 'Spacing & Border', 'arcanov-wp-enhancer' ) }
+                        opened={ isOpen( 'spacing' ) }
+                        onToggle={ toggle( 'spacing' ) }
                     >
-                        <PositionControl
-                            top={ getValue( 'topValue' ) }
-                            right={ getValue( 'rightValue' ) }
-                            bottom={ getValue( 'bottomValue' ) }
-                            left={ getValue( 'leftValue' ) }
-                            translateX={ getValue( 'translateX' ) || '' }
-                            translateY={ getValue( 'translateY' ) || '' }
-                            position={ getValue( 'position' ) || 'relative' }
-                            zIndex={ getValue( 'zIndex' ) }
-                            keepRelativeInEditor={ getValue( 'keepRelativeInEditor' ) || false }
-                            onChange={ ( vals ) => {
-                                setAttr( 'topValue',            vals.top );
-                                setAttr( 'rightValue',          vals.right );
-                                setAttr( 'bottomValue',         vals.bottom );
-                                setAttr( 'leftValue',           vals.left );
-                                setAttr( 'translateX',          vals.translateX );
-                                setAttr( 'translateY',          vals.translateY );
-                                setAttr( 'position',            vals.position );
-                                setAttr( 'zIndex',              vals.zIndex );
-                                setAttr( 'keepRelativeInEditor',vals.keepRelativeInEditor );
-                            } }
-                            onCommit={ ( vals ) => {
-                                handleAttributeChange( 'topValue',            vals.top );
-                                handleAttributeChange( 'rightValue',          vals.right );
-                                handleAttributeChange( 'bottomValue',         vals.bottom );
-                                handleAttributeChange( 'leftValue',           vals.left );
-                                handleAttributeChange( 'translateX',          vals.translateX );
-                                handleAttributeChange( 'translateY',          vals.translateY );
-                                handleAttributeChange( 'position',            vals.position );
-                                handleAttributeChange( 'zIndex',              vals.zIndex );
-                                handleAttributeChange( 'keepRelativeInEditor',vals.keepRelativeInEditor );
-                            } }
+                        <SpacingControl
+                            margin={ spacingState.margin }
+                            padding={ spacingState.padding }
+                            border={ borderState }
+                            onChange={ handleSpacingChange }
+                            onBorderChange={ handleBorderChange }
+                            onCommit={ handleSpacingCommit }
+                            onBorderCommit={ handleBorderCommit }
                         />
                     </PanelBody>
                 </div>
@@ -574,20 +550,44 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
                     </PanelBody>
                 </div>
 
-                <div ref={ ( el ) => registerPanel( 'spacing', el ) } data-panel="spacing">
+                <div ref={ ( el ) => registerPanel( 'position', el ) } data-panel="position">
                     <PanelBody
-                        title={ __( 'Spacing & Border', 'arcanov-wp-enhancer' ) }
-                        opened={ isOpen( 'spacing' ) }
-                        onToggle={ toggle( 'spacing' ) }
+                        title={ __( 'Position Settings', 'arcanov-wp-enhancer' ) }
+                        opened={ isOpen( 'position' ) }
+                        onToggle={ toggle( 'position' ) }
                     >
-                        <SpacingControl
-                            margin={ spacingState.margin }
-                            padding={ spacingState.padding }
-                            border={ borderState }
-                            onChange={ handleSpacingChange }
-                            onBorderChange={ handleBorderChange }
-                            onCommit={ handleSpacingCommit }
-                            onBorderCommit={ handleBorderCommit }
+                        <PositionControl
+                            top={ getValue( 'topValue' ) }
+                            right={ getValue( 'rightValue' ) }
+                            bottom={ getValue( 'bottomValue' ) }
+                            left={ getValue( 'leftValue' ) }
+                            translateX={ getValue( 'translateX' ) || '' }
+                            translateY={ getValue( 'translateY' ) || '' }
+                            position={ getValue( 'position' ) || 'relative' }
+                            zIndex={ getValue( 'zIndex' ) }
+                            keepRelativeInEditor={ getValue( 'keepRelativeInEditor' ) || false }
+                            onChange={ ( vals ) => {
+                                setAttr( 'topValue',            vals.top );
+                                setAttr( 'rightValue',          vals.right );
+                                setAttr( 'bottomValue',         vals.bottom );
+                                setAttr( 'leftValue',           vals.left );
+                                setAttr( 'translateX',          vals.translateX );
+                                setAttr( 'translateY',          vals.translateY );
+                                setAttr( 'position',            vals.position );
+                                setAttr( 'zIndex',              vals.zIndex );
+                                setAttr( 'keepRelativeInEditor',vals.keepRelativeInEditor );
+                            } }
+                            onCommit={ ( vals ) => {
+                                handleAttributeChange( 'topValue',            vals.top );
+                                handleAttributeChange( 'rightValue',          vals.right );
+                                handleAttributeChange( 'bottomValue',         vals.bottom );
+                                handleAttributeChange( 'leftValue',           vals.left );
+                                handleAttributeChange( 'translateX',          vals.translateX );
+                                handleAttributeChange( 'translateY',          vals.translateY );
+                                handleAttributeChange( 'position',            vals.position );
+                                handleAttributeChange( 'zIndex',              vals.zIndex );
+                                handleAttributeChange( 'keepRelativeInEditor',vals.keepRelativeInEditor );
+                            } }
                         />
                     </PanelBody>
                 </div>
