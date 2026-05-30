@@ -286,9 +286,10 @@ export function FieldPopover({
     const opts = { ...DEFAULT_OPTIONS, ...options };
     const { num, unit: initUnit } = parseVal( value, opts.type );
     const [ currentUnit, setCurrentUnit ] = useState( initUnit || ( opts.type === 'percent' ? '%' : 'px' ) );
-    const [ inputValue, setInputValue ] = useState( opts.type === 'integer' ? ( value || '' ) : ( num || '' ) );
+    const [ inputValue, setInputValue ] = useState( opts.type === 'integer' ? ( value || '' ) : ( num === 0 ? '0' : ( num || '' ) ) );
 
-    // Update input when external value changes (e.g., from None/Auto/Reset buttons)
+    // Sync input when external value changes — covers both drag live-updates and None/Auto/Reset buttons.
+    // Using ref-based comparison to avoid useEffect + extra render cycle.
     const prevValue = useRef( value );
     if ( prevValue.current !== value ) {
         prevValue.current = value;
@@ -296,7 +297,10 @@ export function FieldPopover({
         if ( opts.type === 'integer' ) {
             setInputValue( value || '' );
         } else {
-            setInputValue( parsed.num || '' );
+            // Sync numeric part — keep '0' visible, only clear on truly empty value
+            setInputValue( value === '' || value === null || value === undefined ? '' : String( parsed.num ) );
+            // Sync unit so unit buttons stay accurate during drag
+            if ( parsed.unit ) setCurrentUnit( parsed.unit );
         }
     }
 

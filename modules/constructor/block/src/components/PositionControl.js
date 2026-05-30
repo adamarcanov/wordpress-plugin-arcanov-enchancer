@@ -350,9 +350,9 @@ export default function PositionControl({
             { activePopover && anchor && (
                 <FieldPopover
                     fieldKey={ activeKey }
-                    value={ activePopover === 'zIndex'
+                    value={ activeKey === 'zIndex'
                         ? ( zIndex === false ? '' : String( zIndex ) )
-                        : { top, right, bottom, left, translateX, translateY }[ activePopover ] || '' }
+                        : { top, right, bottom, left, translateX, translateY }[ activeKey ] || '' }
                     onCommit={ ( val ) => {
                         if ( activeKey === 'zIndex' ) {
                             const parsed = parseInt( val, 10 );
