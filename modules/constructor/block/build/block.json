@@ -91,6 +91,16 @@
     "gapFixedMobile": {
       "type": "boolean"
     },
+    "gapAllRows": {
+      "type": "boolean",
+      "default": false
+    },
+    "gapAllRowsTablet": {
+      "type": "boolean"
+    },
+    "gapAllRowsMobile": {
+      "type": "boolean"
+    },
     "gapOffset": {
       "type": "string",
       "default": ""

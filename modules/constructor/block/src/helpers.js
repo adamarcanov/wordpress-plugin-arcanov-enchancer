@@ -155,8 +155,9 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         const containerBlock = wp.data.select('core/block-editor').getBlock(containerClientId);
         if (!containerBlock) return null;
         
-        const gapValue = getResponsiveValue('gap', containerBlock.attributes, deviceType);
-        const gapFixed = getResponsiveValue('gapFixed', containerBlock.attributes, deviceType);
+        const gapValue   = getResponsiveValue('gap',       containerBlock.attributes, deviceType);
+        const gapFixed   = getResponsiveValue('gapFixed',  containerBlock.attributes, deviceType);
+        const gapAllRows = getResponsiveValue('gapAllRows', containerBlock.attributes, deviceType);
         if (!gapValue || gapValue === '0') return null;
 
         // extract units and number
@@ -247,7 +248,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     const widthAdjustment = getSizeField('widthAdjustment', blockData.attributes, deviceType);
                     const pct = parseFloat( widthBase );
 
-                    const gapOffset = ( row.length === 1 && pct > 50 ) ? '' : `-${gapPerElementFixed}${gapUnit}`;
+                    const gapOffset = ( row.length === 1 && pct > 50 && !gapAllRows ) ? '' : `-${gapPerElementFixed}${gapUnit}`;
                     adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
                 });
             });
@@ -269,7 +270,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     
                     if (!widthBase) return;
                     
-                    const gapOffset = ( row.length === 1 && pct > 50 ) ? '' : `-${gapPerElement}${gapUnit}`;
+                    const gapOffset = ( row.length === 1 && pct > 50 && !gapAllRows ) ? '' : `-${gapPerElement}${gapUnit}`;
                     adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
                 });
             });
