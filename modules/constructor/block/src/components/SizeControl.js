@@ -92,12 +92,8 @@ function SizeField({ value, fieldKey, onChange, onCommit, onClick, isActive }) {
 
     const handleMouseDown = ( e ) => {
         if ( e.button !== 0 ) return;
-        if ( isKeyword( value ) ) {
-            e.stopPropagation();
-            return;
-        }
 
-        const { num, unit } = parseVal( value );
+        const { num, unit } = isKeyword( value ) ? { num: 0, unit: 'px' } : parseVal( value );
         drag.current = { startY: e.clientY, startNum: num, unit, moved: false, lastVal: null };
 
         const onMove = ( me ) => {
@@ -141,11 +137,10 @@ function SizeField({ value, fieldKey, onChange, onCommit, onClick, isActive }) {
                 alignItems:     'center',
                 justifyContent: 'center',
                 minWidth: 32, padding: '1px 3px',
-                cursor:     isKeyword( value ) ? 'pointer' : 'ns-resize',
+                cursor:     'ns-resize',
                 userSelect: 'none', borderRadius: 2,
                 outline:    isActive ? `1px solid ${ C.accent }` : 'none',
             }}
-            onClick={ isKeyword( value ) ? ( e ) => { e.stopPropagation(); e.preventDefault(); onClick( isActive ? null : fieldKey ); } : undefined }
         >
             <span style={{
                 fontSize: 11, fontWeight: 600, lineHeight: 1,

@@ -391,8 +391,9 @@ function SpacingPopover({ side, boxType, value, onCommit, onCommitAll, onClose, 
 
     // Update inputValue when value changes externally (e.g., via drag)
     useEffect(() => {
-        const { num: newNum } = parseVal(value);
-        setInputValue(!value || value === AUTO_STR || newNum === 0 ? '' : newNum);
+        const { num: newNum, unit: newUnit } = parseVal(value);
+        setInputValue(!value || value === AUTO_STR ? '' : String(newNum));
+        if (newUnit) setCurrentUnit(newUnit);
     }, [value]);
 
     const commitVal = (val) => {
@@ -412,8 +413,9 @@ function SpacingPopover({ side, boxType, value, onCommit, onCommitAll, onClose, 
     };
 
     const handleUnitChange = (newUnit) => {
-        const converted = convertToUnit(num, currentUnit, newUnit);
+        const converted = convertToUnit(parseFloat(inputValue) || 0, currentUnit, newUnit);
         setCurrentUnit(newUnit);
+        setInputValue(String(converted));
         commitVal(buildVal(converted, newUnit));
     };
 
@@ -502,8 +504,9 @@ function BorderPopover({ side, border, onCommit, onClose, anchor }) {
 
     // Update inputValue when width changes externally (e.g., via drag)
     useEffect(() => {
-        const { num: newNum } = parseVal(width);
-        setInputValue(!width || width === AUTO_STR || newNum === 0 ? '' : newNum);
+        const { num: newNum, unit: newUnit } = parseVal(width);
+        setInputValue(!width || width === AUTO_STR ? '' : String(newNum));
+        if (newUnit) setCurrentUnit(newUnit);
     }, [width]);
 
     const commit = (patch) => {
@@ -665,17 +668,20 @@ function RadiusPopover({ corner, radius, onCommit, onClose, anchor }) {
 
     // Update inputValue when value changes externally (e.g., via drag)
     useEffect(() => {
-        const { num: newNum } = parseVal(value);
-        setInputValue(!value || value === AUTO_STR || newNum === 0 ? '' : newNum);
+        const { num: newNum, unit: newUnit } = parseVal(value);
+        setInputValue(!value || value === AUTO_STR ? '' : String(newNum));
+        if (newUnit) setCurrentUnit(newUnit);
     }, [value]);
 
     const commit = (val) => onCommit({ ...radius, [corner]: val });
 
     const handleUnitChange = (newUnit) => {
         const base = getRootFontSize();
-        const px   = (currentUnit === 'rem' || currentUnit === 'em') ? num * base : num;
+        const current = parseFloat(inputValue) || 0;
+        const px   = (currentUnit === 'rem' || currentUnit === 'em') ? current * base : current;
         const converted = roundToStep((newUnit === 'rem' || newUnit === 'em') ? px / base : px, newUnit);
         setCurrentUnit(newUnit);
+        setInputValue(String(converted));
         commit(buildVal(converted, newUnit));
     };
 
@@ -1008,7 +1014,7 @@ export default function SpacingControl({
             {/* Radius popover */}
             { activeRadius && rpAnchor && (
                 <RadiusPopover
-                    corner={ activeRadius } radius={ border.radius }
+                    corner={ activeRadius } radius={ displayBorder.radius }
                     onCommit={ (newRadius) => onBorderChange?.({ ...border, radius: newRadius }) }
                     onClose={ () => setActiveRadius(null) }
                     anchor={ rpAnchor }
