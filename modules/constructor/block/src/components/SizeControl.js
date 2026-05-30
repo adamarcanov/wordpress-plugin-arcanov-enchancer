@@ -167,6 +167,16 @@ function SizeField({ value, fieldKey, onChange, onCommit, onClick, isActive }) {
 function SizePopover({ fieldKey, value, hasAuto, hasNone, onCommit, onClose, anchor }) {
     const { num, unit: initUnit } = parseVal( value );
     const [ currentUnit, setCurrentUnit ] = useState( initUnit );
+    const [ inputValue, setInputValue ] = useState( isKeyword( value ) ? '' : String( num ) );
+
+    // Sync input and unit when value prop changes from external drag
+    const prevValue = useRef( value );
+    if ( prevValue.current !== value ) {
+        prevValue.current = value;
+        const parsed = parseVal( value );
+        setInputValue( isKeyword( value ) ? '' : String( parsed.num ) );
+        if ( parsed.unit ) setCurrentUnit( parsed.unit );
+    }
 
     const convertToUnit = ( fromNum, fromUnit, toUnit ) => {
         if ( fromUnit === toUnit ) return fromNum;
@@ -177,8 +187,9 @@ function SizePopover({ fieldKey, value, hasAuto, hasNone, onCommit, onClose, anc
     };
 
     const handleUnitChange = ( newUnit ) => {
-        const converted = convertToUnit( num, currentUnit, newUnit );
+        const converted = convertToUnit( parseFloat( inputValue ) || 0, currentUnit, newUnit );
         setCurrentUnit( newUnit );
+        setInputValue( String( converted ) );
         onCommit( buildVal( converted, newUnit ) );
     };
 
@@ -221,10 +232,11 @@ function SizePopover({ fieldKey, value, hasAuto, hasNone, onCommit, onClose, anc
 
                 <input
                     type="number" min={ 0 } step={ unitStep( currentUnit ) }
-                    defaultValue={ isKeyword( value ) ? '' : num }
+                    value={ inputValue }
                     placeholder={ isKeyword( value ) ? value : '' }
                     autoFocus
                     onChange={ ( e ) => {
+                        setInputValue( e.target.value );
                         const v = parseFloat( e.target.value );
                         if ( ! isNaN( v ) && v >= 0 ) onCommit( buildVal( roundToStep( v, currentUnit ), currentUnit ) );
                     } }
