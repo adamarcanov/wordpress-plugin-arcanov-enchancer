@@ -155,10 +155,8 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         const containerBlock = wp.data.select('core/block-editor').getBlock(containerClientId);
         if (!containerBlock) return null;
         
-        const gapValue   = getResponsiveValue('gap',                   containerBlock.attributes, deviceType);
-        const gapFixed   = getResponsiveValue('gapFixed',              containerBlock.attributes, deviceType);
-        const gapAllRows = getResponsiveValue('gapAllRows',            containerBlock.attributes, deviceType);
-        const hAlign     = getResponsiveValue('contentHorizontalAlign', containerBlock.attributes, deviceType) || 'flex-start';
+        const gapValue   = getResponsiveValue('gap',      containerBlock.attributes, deviceType);
+        const gapFixed   = getResponsiveValue('gapFixed', containerBlock.attributes, deviceType);
         if (!gapValue || gapValue === '0') return null;
 
         // extract units and number
@@ -251,11 +249,11 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
          * Formula: offset = gapPerSlot * N - gap * (N-1)
          */
         const calcOffset = ( pct ) => {
-            if ( ! gapAllRows ) return null;
             if ( ! slotsInGrid ) return null;
 
             const slotCount = Math.max( 1, Math.round( pct / minPct ) );
             const offsetVal = gapPerSlot * slotCount - gapNumber * ( slotCount - 1 );
+            if ( offsetVal === 0 ) return '';
             return `-${ offsetVal }${ gapUnit }`;
         };
 
@@ -277,9 +275,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     const pct = parseFloat( widthBase );
 
                     const custom = calcOffset( pct );
-                    const gapOffset = custom !== null ? custom
-                        : ( row.length === 1 && pct > 50 ) ? ''
-                        : `-${ gapPerElementFixed }${ gapUnit }`;
+                    const gapOffset = custom !== null ? custom : `-${ gapPerElementFixed }${ gapUnit }`;
                     adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
                 });
             });
@@ -302,9 +298,7 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
                     if (!widthBase) return;
                     
                     const custom = calcOffset( pct );
-                    const gapOffset = custom !== null ? custom
-                        : ( row.length === 1 && pct > 50 ) ? ''
-                        : `-${ gapPerElement }${ gapUnit }`;
+                    const gapOffset = custom !== null ? custom : `-${ gapPerElement }${ gapUnit }`;
                     adjustments.push({ clientId: item.clientId, widthBase, widthAdjustment: widthAdjustment || '', gapOffset });
                 });
             });

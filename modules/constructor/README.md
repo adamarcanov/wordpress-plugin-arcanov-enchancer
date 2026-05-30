@@ -971,7 +971,7 @@ Ręczny offset dla konkretnego elementu — niezależny od gapu. Przykłady uży
 
 **Fixed Gap** — wszystkie rowy używają offsetu obliczonego dla największego rowa. Bez tego opcji każdy row oblicza offset niezależnie — może dawać nieoczekiwane wyniki przy rowach z różną liczbą elementów.
 
-**Apply gap offset to all rows** — aktywuje algorytm `gapAllRows` opisany powyżej. Bez tej opcji elementy samotne w rowie z szerokością `> 50%` nie dostają `calc()` (standard CSS zachowanie).
+**Apply gap offset to all rows** — domyślnie włączone. Aktywuje algorytm `gapAllRows` opisany powyżej — każdy element dostaje precyzyjny `gapOffset` oparty na siatce slotów. Wyłącz tylko gdy celowo chcesz żeby elementy w niepełnych rowach nie miały korekty gapu (np. element `100%` który ma wypełniać całą szerokość bez żadnego offsetu). Element z `offsetVal = 0` (np. `100%` przy `slotsInGrid = 10`) automatycznie dostaje czysty width bez `calc()`.
 
 **Reset auto margins (N)** — czyści `margin-left: auto` / `margin-right: auto` na wszystkich children które je mają. Auto marginy kolidują z gap — CSS gap nie może współpracować z auto marginesami w tym samym wymiarze. Liczba `(N)` pokazuje ile children wymaga resetu.
 
