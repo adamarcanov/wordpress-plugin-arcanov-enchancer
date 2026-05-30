@@ -231,7 +231,7 @@ export default function ChildrenWidthControl({ clientId, gap, gapFixed, deviceTy
             </div>
 
             {/* Popover - standard FieldPopover */}
-            { activePopover === 'childrenWidth' && fieldRef.current && (
+            { activeKey === 'childrenWidth' && fieldRef.current && (
                 <FieldPopover
                     fieldKey="childrenWidth"
                     value={ currentBase || '' }
