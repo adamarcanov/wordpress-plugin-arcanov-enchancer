@@ -191,12 +191,10 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
 
                 if ( result.children?.length > 0 ) {
                     const { updateBlockAttributes } = wp.data.dispatch( 'core/block-editor' );
+                    // Klucze dzieci mają już urządzenie (sizeTablet, gapOffsetMobile - buildSizeUpdate),
+                    // dopisanie go drugi raz dawało sizeTabletTablet, którego blok nie zna
                     result.children.forEach( ( { clientId: cid, attributes: cAttrs } ) => {
-                        const processed = {};
-                        Object.entries( cAttrs ).forEach( ( [ k, v ] ) => {
-                            processed[ deviceType === 'Desktop' ? k : `${ k }${ deviceType }` ] = v;
-                        } );
-                        updateBlockAttributes( cid, processed );
+                        updateBlockAttributes( cid, cAttrs );
                     } );
                 }
             } catch ( err ) {

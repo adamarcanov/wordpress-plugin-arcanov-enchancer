@@ -14,6 +14,44 @@ import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
 function str( v ) { return ( v && v !== 'null' ) ? String( v ) : ''; }
 
 /**
+ * Old attribute with the old Enhancer's device cascade: Mobile → Tablet → Desktop.
+ */
+function cascaded( attrs, name, suffix ) {
+    const chain = suffix === 'Mobile' ? [ 'Mobile', 'Tablet', '' ] : suffix === 'Tablet' ? [ 'Tablet', '' ] : [ '' ];
+    for ( const d of chain ) {
+        const v = str( attrs[ `${ name }${ d }` ] );
+        if ( v !== '' ) return v;
+    }
+    return '';
+}
+
+/**
+ * The old Enhancer spaced children with side margins and subtracted them from
+ * the width: width = calc(<widthBase> - <sum of side margins>). That difference
+ * moves to widthAdjustment - the gap analysis rebuilds width from widthBase,
+ * adjustment and gap, so without it the margins would be lost on the first
+ * change of the container. Other differences (gap, mixed units, calc margins)
+ * stay in width only.
+ */
+function marginCompensation( attrs, suffix, widthBase, width ) {
+    if ( ! widthBase || ! width ) return '';
+    const base = widthBase.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+    const m = width.match( new RegExp( `^calc\\(\\s*${ base }\\s*-\\s*(\\d*\\.?\\d+)([a-z%]+)\\s*\\)$` ) );
+    if ( ! m || parseFloat( m[ 1 ] ) === 0 ) return '';
+
+    let sum = 0;
+    for ( const side of [ 'Left', 'Right' ] ) {
+        const v = cascaded( attrs, `margin${ side }`, suffix );
+        if ( v === '' ) continue;
+        const mv = v.match( /^(-?\d*\.?\d+)([a-z%]+)$/ );
+        if ( ! mv || mv[ 2 ] !== m[ 2 ] ) return '';
+        sum += parseFloat( mv[ 1 ] );
+    }
+
+    return Math.abs( sum - parseFloat( m[ 1 ] ) ) < 1e-6 ? `-${ m[ 1 ] }${ m[ 2 ] }` : '';
+}
+
+/**
  * Convert per-device old spacing attributes to new spacing JSON.
  * suffix = '' | 'Tablet' | 'Mobile'
  */
@@ -83,11 +121,13 @@ function migrateSize( attrs, suffix ) {
     const minHeight  = str( attrs[ `minHeight${ s }` ] ) || '0px';
     const maxWidth   = str( attrs[ `maxWidth${ s }` ] )  || 'none';
     const maxHeight  = str( attrs[ `maxHeight${ s }` ] ) || 'none';
-    const adj        = str( attrs[ `widthAdjustment${ s }` ] );
+    const adj        = str( attrs[ `widthAdjustment${ s }` ] ) || marginCompensation( attrs, s, widthBase, width );
 
     // Resolve widthType → width/maxWidth
     const widthType = str( attrs[ `widthType${ s }` ] );
-    let resolvedWidth   = widthBase || width || 'auto';
+    // Keep the old computed width (e.g. calc(50% - 1rem)) - widthBase alone
+    // would change the page on its first save in the editor
+    let resolvedWidth   = width || widthBase || 'auto';
     let resolvedMaxWidth = maxWidth;
 
     if ( widthType === 'content' ) {

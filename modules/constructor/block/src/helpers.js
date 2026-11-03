@@ -23,6 +23,33 @@ function matchProtocol(url) {
 import { BREAKPOINT_MAX_WIDTH } from './breakpoints';
 
 /**
+ * Dokument płótna edytora. WP 7.1 renderuje bloki zawsze w iframe
+ * `editor-canvas`, WP 7.0 - tylko gdy wszystkie bloki na stronie mają
+ * apiVersion 3 (Constructor ma 2). Bez iframe'a - główny dokument.
+ */
+export function getEditorCanvasDocument() {
+    const iframe = document.querySelector('iframe[name="editor-canvas"]');
+    return iframe?.contentDocument || document;
+}
+
+const DEVICE_CSS_ID = 'device-simulator-css';
+
+/** CSS symulatora urządzeń - z ramy edytora i z płótna. */
+function removeDeviceCSS() {
+    [document, getEditorCanvasDocument()].forEach(doc => doc.getElementById(DEVICE_CSS_ID)?.remove());
+}
+
+/**
+ * Odstęp kolumn z wartości gap: jedna wartość dotyczy wierszy i kolumn,
+ * dwie ("1rem 0", treść ze starego Enhancera) - druga to kolumny. Na
+ * szerokość dzieci w wierszu wpływa tylko odstęp kolumn.
+ */
+export function columnGap(gap) {
+    const parts = String(gap ?? '').trim().split(/\s+/);
+    return parts[1] ?? parts[0];
+}
+
+/**
  * Hook for handling device type synchronization
  * Returns current device type and a function to change it
  */
@@ -42,19 +69,16 @@ export function useDeviceType() {
     };
     
     const applyDeviceCSS = useCallback((device) => {
-        const existingStyle = document.getElementById('device-simulator-css');
-        if (existingStyle) {
-            existingStyle.remove();
-        }
-        
+        removeDeviceCSS();
+
         if (device === 'Desktop') return;
-        
+
         const width = deviceWidths[device];
         if (!width) return;
-        
-        const style = document.createElement('style');
-        style.id = 'device-simulator-css';
-        style.textContent = `
+
+        // Reguły płótna idą do jego dokumentu - do iframe'a style z głównego
+        // <head> nie docierają; reguły ramy edytora - do głównego dokumentu.
+        const canvasCSS = `
             .editor-styles-wrapper .is-root-container {
                 padding: 0 !important;
                 max-width: 100% !important;
@@ -62,6 +86,8 @@ export function useDeviceType() {
             .editor-styles-wrapper .is-root-container > * {
                 margin-block-start: 0;
             }
+        `;
+        const frameCSS = `
             .interface-interface-skeleton__body {
                 background-color: #DDD !important;
             }
@@ -85,7 +111,21 @@ export function useDeviceType() {
                 display: block !important;
             }
         `;
-        document.head.appendChild(style);
+
+        const addStyle = (doc, css) => {
+            const style = doc.createElement('style');
+            style.id = DEVICE_CSS_ID;
+            style.textContent = css;
+            doc.head.appendChild(style);
+        };
+
+        const canvas = getEditorCanvasDocument();
+        if (canvas === document) {
+            addStyle(document, canvasCSS + frameCSS);
+        } else {
+            addStyle(document, frameCSS);
+            addStyle(canvas, canvasCSS);
+        }
     }, [deviceWidths]);
     
     // Modified setDeviceType - zapisuje tylko w window (session only)
@@ -122,12 +162,7 @@ export function useDeviceType() {
     
     // Cleanup CSS on unmount
     useEffect(() => {
-        return () => {
-            const existingStyle = document.getElementById('device-simulator-css');
-            if (existingStyle) {
-                existingStyle.remove();
-            }
-        };
+        return () => removeDeviceCSS();
     }, []);
     
     return [deviceType, setDeviceTypeWithStorage];
@@ -145,10 +180,12 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
     if (!containerClientId || typeof window === 'undefined') return null;
     
     try {
-        const containerElement = document.querySelector(`[data-block="${containerClientId}"].wp-block-arcanov-constructor`);    
+        // Blok szukany na płótnie edytora - w WP 7.1 to iframe, w głównym dokumencie go nie ma
+        const canvas = getEditorCanvasDocument();
+        const containerElement = canvas.querySelector(`[data-block="${containerClientId}"].wp-block-arcanov-constructor`);
         if (!containerElement) return null;
-        
-        const containerStyle = window.getComputedStyle(containerElement);
+
+        const containerStyle = canvas.defaultView.getComputedStyle(containerElement);
         if (containerStyle.display !== 'flex') return null;
         
         // gap from attributes
@@ -158,8 +195,8 @@ function analyzeRealLayout(containerClientId, deviceType = 'Desktop') {
         const gapValue = getResponsiveValue('gap', containerBlock.attributes, deviceType);
         if (!gapValue || gapValue === '0') return null;
 
-        // extract units and number
-        const gapMatch = gapValue.match(/^([\d.]+)(.*)$/);
+        // extract units and number - from the column gap ("1rem 0" → "0")
+        const gapMatch = columnGap(gapValue).match(/^([\d.]+)(.*)$/);
         if (!gapMatch) return null;
         
         const gapNumber = parseFloat(gapMatch[1]);
@@ -664,15 +701,21 @@ export function computeAllAttributes(blockId, changeType, newValue, deviceType =
             const isEmpty = ! newValue || newValue === '' || newValue === '0';
 
             if ( isEmpty ) {
-                // Reset all % children back to widthBase (remove calc)
+                // Reset all % children back to widthBase + manual adjustment (remove the gap part)
+                const gapOffsetKey = deviceType === 'Desktop' ? 'gapOffset'
+                    : deviceType === 'Tablet' ? 'gapOffsetTablet' : 'gapOffsetMobile';
                 result.children = children.map( child => {
                     const b = wp.data.select('core/block-editor').getBlock(child.clientId);
                     if ( !b ) return null;
                     const wb = getSizeField('widthBase', b.attributes, deviceType);
                     if ( !wb ) return null;
+                    const adj = getSizeField('widthAdjustment', b.attributes, deviceType) || '';
                     return {
                         clientId: child.clientId,
-                        attributes: buildSizeUpdate( b.attributes, deviceType, { widthBase: wb, width: wb } ),
+                        attributes: {
+                            ...buildSizeUpdate( b.attributes, deviceType, { widthBase: wb, width: buildWidth( wb, adj, '' ) } ),
+                            [ gapOffsetKey ]: '',
+                        },
                     };
                 }).filter(Boolean);
             } else {
