@@ -81,9 +81,16 @@ function migrateSpacing( attrs, suffix ) {
 /**
  * Convert per-device old border attributes to new border JSON.
  * suffix = '' | 'Tablet' | 'Mobile'
+ *
+ * Only when the old block set a border value for this screen - an object
+ * filled with defaults (0px, solid) covered the larger screen's border.
  */
 function migrateBorder( attrs, suffix ) {
     const s      = suffix;
+    const own    = [ 'borderStyle', 'borderColor', 'borderRadius',
+        'borderWidthTop', 'borderWidthRight', 'borderWidthBottom', 'borderWidthLeft' ];
+    if ( ! own.some( ( name ) => str( attrs[ `${ name }${ s }` ] ) !== '' ) ) return null;
+
     const style  = str( attrs[ `borderStyle${ s }` ] ) || 'solid';
     const color  = str( attrs[ `borderColor${ s }` ] );
     const radius = str( attrs[ `borderRadius${ s }` ] ) || '0px';
@@ -109,10 +116,47 @@ function migrateBorder( attrs, suffix ) {
 }
 
 /**
+ * Size for Tablet / Mobile - only the values the old block set for that
+ * screen, everything else inherits from the larger one, as in the old
+ * Enhancer. Defaults (auto, 0px, none) stored as own values covered the
+ * desktop size in the panel and in the CSS.
+ */
+function migrateDeviceSize( attrs, s ) {
+    const raw       = ( name ) => str( attrs[ `${ name }${ s }` ] );
+    const width     = raw( 'width' );
+    const widthBase = raw( 'widthBase' ) || width;
+    const size = {
+        widthBase,
+        width:           width || widthBase,
+        height:          raw( 'height' ),
+        minWidth:        raw( 'minWidth' ),
+        minHeight:       raw( 'minHeight' ),
+        maxWidth:        raw( 'maxWidth' ),
+        maxHeight:       raw( 'maxHeight' ),
+        widthAdjustment: raw( 'widthAdjustment' ) || marginCompensation( attrs, s, widthBase, width ),
+    };
+
+    const typeMaxWidth = {
+        content: 'var(--wp--style--global--content-size)',
+        wide:    'var(--wp--style--global--wide-size)',
+        full:    'none',
+    }[ raw( 'widthType' ) ];
+    if ( typeMaxWidth ) {
+        size.width     = '100%';
+        size.widthBase = size.widthBase || '100%';
+        size.maxWidth  = typeMaxWidth;
+    }
+
+    return Object.values( size ).some( Boolean ) ? JSON.stringify( size ) : null;
+}
+
+/**
  * Convert per-device old size attributes to new size JSON.
  * suffix = '' | 'Tablet' | 'Mobile'
  */
 function migrateSize( attrs, suffix ) {
+    if ( suffix ) return migrateDeviceSize( attrs, suffix );
+
     const s          = suffix;
     const widthBase  = str( attrs[ `widthBase${ s }` ] ) || str( attrs[ `width${ s }` ] );
     const width      = str( attrs[ `width${ s }` ] );
@@ -145,7 +189,7 @@ function migrateSize( attrs, suffix ) {
         || height !== 'auto' || minWidth !== '0px' || minHeight !== '0px'
         || maxHeight !== 'none' || adj;
 
-    if ( ! hasData && ! suffix ) return null;
+    if ( ! hasData ) return null;
 
     return JSON.stringify( {
         widthBase:       widthBase || resolvedWidth,
