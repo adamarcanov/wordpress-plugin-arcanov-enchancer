@@ -436,6 +436,10 @@ background: #fff url(...) center/cover no-repeat;
 3. **Generowanie klas**
    - Nazewnictwo: `cnstr-{postId}-{letter}` (a, b, c, ...)
    - Przypisanie do bloków w mapie
+   - Style wzorca znikają z reguły bloku tylko wtedy, gdy blok dostaje klasę (ten sam
+     test co mapa, `remove_shared_styles`). Wcześniej wystarczyło, że blok zawierał
+     wzorzec - np. `position`, `display` i marginesy auto bloku, który miał jeszcze
+     szerokość - i blok tracił te style bez klasy (03.11.2026)
    - Zapis mapy do post meta
 
 4. **Injection do HTML**

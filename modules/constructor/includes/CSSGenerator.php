@@ -335,23 +335,18 @@ class CSSGenerator {
      * Remove styles that are covered by shared classes
      */
     private function remove_shared_styles($styles, $shared_classes_device) {
+        // Only the patterns the block gets a class for - the same test as
+        // build_block_classes_map. Merely containing a pattern (position, display
+        // and auto margins of a block that also has a width) cut those styles out
+        // while the HTML did not get the class, and the block lost them
+        $patterns  = $this->generate_style_patterns($styles);
         $remaining = $styles;
 
         foreach ($shared_classes_device as $pattern_hash => $data) {
-            $shared_styles = $data['styles'];
-            $matches = true;
+            if (!isset($patterns[$pattern_hash])) continue;
 
-            foreach ($shared_styles as $prop => $val) {
-                if (!isset($remaining[$prop]) || $remaining[$prop] !== $val) {
-                    $matches = false;
-                    break;
-                }
-            }
-
-            if ($matches) {
-                foreach ($shared_styles as $prop => $val) {
-                    unset($remaining[$prop]);
-                }
+            foreach ($data['styles'] as $prop => $val) {
+                unset($remaining[$prop]);
             }
         }
 
