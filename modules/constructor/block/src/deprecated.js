@@ -6,6 +6,7 @@
  */
 
 import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
+import metadata from './block.json';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -13,43 +14,10 @@ import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
 
 function str( v ) { return ( v && v !== 'null' ) ? String( v ) : ''; }
 
-/**
- * Old attribute with the old Enhancer's device cascade: Mobile → Tablet → Desktop.
- */
-function cascaded( attrs, name, suffix ) {
-    const chain = suffix === 'Mobile' ? [ 'Mobile', 'Tablet', '' ] : suffix === 'Tablet' ? [ 'Tablet', '' ] : [ '' ];
-    for ( const d of chain ) {
-        const v = str( attrs[ `${ name }${ d }` ] );
-        if ( v !== '' ) return v;
-    }
-    return '';
-}
-
-/**
- * The old Enhancer spaced children with side margins and subtracted them from
- * the width: width = calc(<widthBase> - <sum of side margins>). That difference
- * moves to widthAdjustment - the gap analysis rebuilds width from widthBase,
- * adjustment and gap, so without it the margins would be lost on the first
- * change of the container. Other differences (gap, mixed units, calc margins)
- * stay in width only.
- */
-function marginCompensation( attrs, suffix, widthBase, width ) {
-    if ( ! widthBase || ! width ) return '';
-    const base = widthBase.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
-    const m = width.match( new RegExp( `^calc\\(\\s*${ base }\\s*-\\s*(\\d*\\.?\\d+)([a-z%]+)\\s*\\)$` ) );
-    if ( ! m || parseFloat( m[ 1 ] ) === 0 ) return '';
-
-    let sum = 0;
-    for ( const side of [ 'Left', 'Right' ] ) {
-        const v = cascaded( attrs, `margin${ side }`, suffix );
-        if ( v === '' ) continue;
-        const mv = v.match( /^(-?\d*\.?\d+)([a-z%]+)$/ );
-        if ( ! mv || mv[ 2 ] !== m[ 2 ] ) return '';
-        sum += parseFloat( mv[ 1 ] );
-    }
-
-    return Math.abs( sum - parseFloat( m[ 1 ] ) ) < 1e-6 ? `-${ m[ 1 ] }${ m[ 2 ] }` : '';
-}
+// Values move 1:1. The old computed width (e.g. calc(50% - 1rem), where the
+// old Enhancer subtracted the children's side margins) stays in width as it
+// was, nothing is derived from it - columns are adjusted by hand: the first
+// change in the container rebuilds the width from widthBase, adjustment and gap.
 
 /**
  * Convert per-device old spacing attributes to new spacing JSON.
@@ -133,7 +101,7 @@ function migrateDeviceSize( attrs, s ) {
         minHeight:       raw( 'minHeight' ),
         maxWidth:        raw( 'maxWidth' ),
         maxHeight:       raw( 'maxHeight' ),
-        widthAdjustment: raw( 'widthAdjustment' ) || marginCompensation( attrs, s, widthBase, width ),
+        widthAdjustment: raw( 'widthAdjustment' ),
     };
 
     const typeMaxWidth = {
@@ -165,7 +133,7 @@ function migrateSize( attrs, suffix ) {
     const minHeight  = str( attrs[ `minHeight${ s }` ] ) || '0px';
     const maxWidth   = str( attrs[ `maxWidth${ s }` ] )  || 'none';
     const maxHeight  = str( attrs[ `maxHeight${ s }` ] ) || 'none';
-    const adj        = str( attrs[ `widthAdjustment${ s }` ] ) || marginCompensation( attrs, s, widthBase, width );
+    const adj        = str( attrs[ `widthAdjustment${ s }` ] );
 
     // Resolve widthType → width/maxWidth
     const widthType = str( attrs[ `widthType${ s }` ] );
@@ -204,6 +172,38 @@ function migrateSize( attrs, suffix ) {
 }
 
 // ---------------------------------------------------------------------------
+// v1-only attributes, gone from block.json
+// ---------------------------------------------------------------------------
+
+const OLD_ATTRS = [
+    'widthType', 'widthTypeTablet', 'widthTypeMobile',
+    'widthBase', 'widthBaseTablet', 'widthBaseMobile',
+    'widthAdjustment', 'widthAdjustmentTablet', 'widthAdjustmentMobile',
+    'width', 'widthTablet', 'widthMobile',
+    'height', 'heightTablet', 'heightMobile',
+    'maxWidth', 'maxWidthTablet', 'maxWidthMobile',
+    'maxHeight', 'maxHeightTablet', 'maxHeightMobile',
+    'minWidth', 'minWidthTablet', 'minWidthMobile',
+    'minHeight', 'minHeightTablet', 'minHeightMobile',
+    'marginTop', 'marginTopTablet', 'marginTopMobile',
+    'marginRight', 'marginRightTablet', 'marginRightMobile',
+    'marginBottom', 'marginBottomTablet', 'marginBottomMobile',
+    'marginLeft', 'marginLeftTablet', 'marginLeftMobile',
+    'paddingTop', 'paddingTopTablet', 'paddingTopMobile',
+    'paddingRight', 'paddingRightTablet', 'paddingRightMobile',
+    'paddingBottom', 'paddingBottomTablet', 'paddingBottomMobile',
+    'paddingLeft', 'paddingLeftTablet', 'paddingLeftMobile',
+    'borderStyle', 'borderStyleTablet', 'borderStyleMobile',
+    'borderColor', 'borderColorSlug', 'borderColorTablet', 'borderColorTabletSlug',
+    'borderColorMobile', 'borderColorMobileSlug',
+    'borderWidthTop', 'borderWidthTopTablet', 'borderWidthTopMobile',
+    'borderWidthRight', 'borderWidthRightTablet', 'borderWidthRightMobile',
+    'borderWidthBottom', 'borderWidthBottomTablet', 'borderWidthBottomMobile',
+    'borderWidthLeft', 'borderWidthLeftTablet', 'borderWidthLeftMobile',
+    'borderRadius', 'borderRadiusTablet', 'borderRadiusMobile',
+];
+
+// ---------------------------------------------------------------------------
 // migrate() — called by WordPress automatically
 // ---------------------------------------------------------------------------
 
@@ -235,34 +235,6 @@ function migrate( attributes ) {
     if ( sizeMobile ) newAttrs.sizeMobile = sizeMobile;
 
     // Clean up old attributes that no longer exist in new block.json
-    const OLD_ATTRS = [
-        'widthType', 'widthTypeTablet', 'widthTypeMobile',
-        'widthBase', 'widthBaseTablet', 'widthBaseMobile',
-        'widthAdjustment', 'widthAdjustmentTablet', 'widthAdjustmentMobile',
-        'width', 'widthTablet', 'widthMobile',
-        'height', 'heightTablet', 'heightMobile',
-        'maxWidth', 'maxWidthTablet', 'maxWidthMobile',
-        'maxHeight', 'maxHeightTablet', 'maxHeightMobile',
-        'minWidth', 'minWidthTablet', 'minWidthMobile',
-        'minHeight', 'minHeightTablet', 'minHeightMobile',
-        'marginTop', 'marginTopTablet', 'marginTopMobile',
-        'marginRight', 'marginRightTablet', 'marginRightMobile',
-        'marginBottom', 'marginBottomTablet', 'marginBottomMobile',
-        'marginLeft', 'marginLeftTablet', 'marginLeftMobile',
-        'paddingTop', 'paddingTopTablet', 'paddingTopMobile',
-        'paddingRight', 'paddingRightTablet', 'paddingRightMobile',
-        'paddingBottom', 'paddingBottomTablet', 'paddingBottomMobile',
-        'paddingLeft', 'paddingLeftTablet', 'paddingLeftMobile',
-        'borderStyle', 'borderStyleTablet', 'borderStyleMobile',
-        'borderColor', 'borderColorSlug', 'borderColorTablet', 'borderColorTabletSlug',
-        'borderColorMobile', 'borderColorMobileSlug',
-        'borderWidthTop', 'borderWidthTopTablet', 'borderWidthTopMobile',
-        'borderWidthRight', 'borderWidthRightTablet', 'borderWidthRightMobile',
-        'borderWidthBottom', 'borderWidthBottomTablet', 'borderWidthBottomMobile',
-        'borderWidthLeft', 'borderWidthLeftTablet', 'borderWidthLeftMobile',
-        'borderRadius', 'borderRadiusTablet', 'borderRadiusMobile',
-    ];
-
     OLD_ATTRS.forEach( key => delete newAttrs[ key ] );
 
     return newAttrs;
@@ -272,14 +244,11 @@ function migrate( attributes ) {
 // isEligible() — returns true if block has old-format attributes
 // ---------------------------------------------------------------------------
 
+// Any of them: a block with e.g. only side margins and a height is v1 too. Its
+// markup is valid for the current save, so the editor migrates it only when
+// this says so - otherwise it silently drops those values.
 function isEligible( attributes ) {
-    return (
-        attributes.marginTop !== undefined ||
-        attributes.paddingTop !== undefined ||
-        attributes.borderStyle !== undefined ||
-        attributes.widthType !== undefined ||
-        attributes.width !== undefined
-    );
+    return OLD_ATTRS.some( ( key ) => attributes[ key ] !== undefined );
 }
 
 // ---------------------------------------------------------------------------
@@ -290,6 +259,10 @@ const deprecated = [
     {
         // Old attributes — superset of old block.json
         attributes: {
+            // Everything block.json has now passes through unchanged - the editor
+            // drops from old content each attribute this schema lacks (responsive
+            // position, translate, gapOffset, colour slugs came after this copy)
+            ...metadata.attributes,
             blockId:                        { type: 'string', default: '' },
             widthType:                      { type: 'string', default: '' },
             widthTypeTablet:                { type: 'string', default: '' },
@@ -463,10 +436,19 @@ const deprecated = [
         isEligible,
         migrate,
 
+        // The markup v1 saved, font classes included - without them the old
+        // markup did not validate and the editor moved has-font-size* into the
+        // block's additional CSS classes for good
         save( { attributes } ) {
             const blockProps = useBlockProps.save();
+            const fontClasses = [];
+            [ '', 'Tablet', 'Mobile' ].forEach( ( suffix ) => {
+                const s = suffix ? '-' + suffix.toLowerCase() : '';
+                if ( attributes[ `fontSize${ suffix }` ]   !== '' ) fontClasses.push( `has-font-size${ s }` );
+                if ( attributes[ `fontWeight${ suffix }` ] !== '' ) fontClasses.push( `has-font-weight${ s }` );
+            } );
             return (
-                <div { ...{ ...blockProps, className: `${ blockProps.className || '' } ${ attributes.blockId || '' }`.trim() } }>
+                <div { ...{ ...blockProps, className: `${ blockProps.className || '' } ${ attributes.blockId || '' } ${ fontClasses.join( ' ' ) }`.trim() } }>
                     <InnerBlocks.Content />
                 </div>
             );

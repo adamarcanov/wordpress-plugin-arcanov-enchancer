@@ -101,6 +101,20 @@ function parseSize( str ) {
     catch { return { ...SIZE_DEFAULT }; }
 }
 
+/** Field by field: a set field of the smaller screen wins, an empty one keeps the larger screen's. */
+function mergeFields( larger, smaller ) {
+    const out = { ...larger };
+    Object.entries( smaller ).forEach( ( [ k, v ] ) => { if ( v ) out[ k ] = v; } );
+    return out;
+}
+
+function mergeSpacing( larger, smaller ) {
+    return {
+        margin:  mergeFields( larger.margin,  smaller.margin ),
+        padding: mergeFields( larger.padding, smaller.padding ),
+    };
+}
+
 function parseSpacing( str ) {
     try {
         const parsed = str ? JSON.parse( str ) : {};
@@ -239,12 +253,21 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
         return attributes[ base ];
     }, [ deviceType, attributes ] );
 
+    // Size dziedziczy pole po polu, jak CSS na stronie: puste pole tabletu / mobile
+    // bierze wartość z większego ekranu. sizeState to tylko pola tego ekranu (to się
+    // zapisuje), inheritedSize - to, co przychodzi z góry (panel pokazuje to wyszarzone)
+    const inheritedSize = useMemo( () => {
+        if ( deviceType === 'Desktop' ) return parseSize( '' );
+        const desktop = parseSize( attributes.size );
+        return deviceType === 'Tablet' ? desktop : mergeFields( desktop, parseSize( attributes.sizeTablet ) );
+    }, [ deviceType, attributes.size, attributes.sizeTablet ] );
+
     const [ sizeState, setSizeState ] = useState(
-        () => parseSize( getCascaded( 'size' ) )
+        () => parseSize( attributes[ sizeKey ] )
     );
 
     useEffect( () => {
-        setSizeState( parseSize( getCascaded( 'size' ) ) );
+        setSizeState( parseSize( attributes[ sizeKey ] ) );
     }, [ deviceType, attributes[ sizeKey ] ] );
 
     const handleSizeChange = useCallback( ( vals ) => {
@@ -257,8 +280,10 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
             : deviceType === 'Tablet' ? 'gapOffsetTablet' : 'gapOffsetMobile';
         const gapOffset = attributes[ gapOffsetKey ] || '';
 
-        const finalVals = vals.widthBase
-            ? { ...vals, width: buildWidth( vals.widthBase, adj, gapOffset ) }
+        // Korekta ustawiona na tym ekranie przy szerokości dziedziczonej - liczona od bazy z góry
+        const base = vals.widthBase || ( adj ? inheritedSize.widthBase : '' );
+        const finalVals = base
+            ? { ...vals, width: buildWidth( base, adj, gapOffset ) }
             : vals;
 
         setSizeState( finalVals );
@@ -266,16 +291,24 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
 
         const parents = wp.data.select( 'core/block-editor' ).getBlockParents( clientId );
         if ( parents.length > 0 ) triggerGapAnalysis( parents[ parents.length - 1 ], deviceType, 150 );
-    }, [ sizeKey, clientId, deviceType, attributes, setAttributes ] );
+    }, [ sizeKey, clientId, deviceType, attributes, setAttributes, inheritedSize ] );
 
     // ── Spacing state ─────────────────────────────────────────────────────────
 
+    // Odstępy tak samo jak size: bok po boku. spacingState to tylko boki tego ekranu,
+    // inheritedSpacing - to, co przychodzi z większego ekranu
+    const inheritedSpacing = useMemo( () => {
+        if ( deviceType === 'Desktop' ) return parseSpacing( '' );
+        const desktop = parseSpacing( attributes.spacing );
+        return deviceType === 'Tablet' ? desktop : mergeSpacing( desktop, parseSpacing( attributes.spacingTablet ) );
+    }, [ deviceType, attributes.spacing, attributes.spacingTablet ] );
+
     const [ spacingState, setSpacingState ] = useState(
-        () => parseSpacing( getCascaded( 'spacing' ) )
+        () => parseSpacing( attributes[ spacingKey ] )
     );
 
     useEffect( () => {
-        setSpacingState( parseSpacing( getCascaded( 'spacing' ) ) );
+        setSpacingState( parseSpacing( attributes[ spacingKey ] ) );
     }, [ deviceType, attributes[ spacingKey ] ] );
 
     const handleSpacingChange = useCallback( ( { margin, padding } ) => {
@@ -349,8 +382,8 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
         const overflow = getValue( 'overflow' );
         if ( overflow ) css.push( `overflow: ${ overflow };` );
 
-        // Size
-        const sz = sizeState;
+        // Size - with the fields inherited from the larger screen, like on the page
+        const sz = mergeFields( inheritedSize, sizeState );
         if ( sz.width && sz.width !== 'auto' ) {
             css.push( `width: ${ sz.width };` );
         }
@@ -360,8 +393,8 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
         if ( sz.minHeight && sz.minHeight !== '0px'  ) css.push( `min-height: ${ sz.minHeight };` );
         if ( sz.maxHeight && sz.maxHeight !== 'none' ) css.push( `max-height: ${ sz.maxHeight };` );
 
-        // Spacing
-        const sp = spacingState;
+        // Spacing - with the sides inherited from the larger screen, like on the page
+        const sp = mergeSpacing( inheritedSpacing, spacingState );
         if ( sp.margin.left   ) css.push( `margin-left: ${ sp.margin.left } !important;` );
         if ( sp.margin.right  ) css.push( `margin-right: ${ sp.margin.right } !important;` );
         if ( sp.margin.top    ) css.push( `margin-top: ${ sp.margin.top } !important;` );
@@ -416,7 +449,8 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
             const st = getBorderSide( bd.style, side );
             const c  = getBorderSide( bd.color, side );
             if ( parseFloat( w ) > 0 ) {
-                css.push( `border-${ side }: ${ w } ${ st } ${ c || '#000000' };` );
+                // no colour = text colour (currentColor), as on the page
+                css.push( `border-${ side }: ${ w } ${ st }${ c ? ` ${ c }` : '' };` );
             }
         } );
 
@@ -459,7 +493,7 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
         return `${ sel } { ${ css.join( '\n' ) } }`;
     }, [
         getValue, getToggleValue, clientId,
-        sizeState, spacingState, borderState,
+        sizeState, inheritedSize, spacingState, inheritedSpacing, borderState,
         generateShadowStyle, deviceType
     ] );
 
@@ -504,6 +538,7 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
                         <SpacingControl
                             margin={ spacingState.margin }
                             padding={ spacingState.padding }
+                            inherited={ inheritedSpacing }
                             border={ borderState }
                             onChange={ handleSpacingChange }
                             onBorderChange={ handleBorderChange }
@@ -528,6 +563,7 @@ function Edit({ attributes, setAttributes, clientId, isSelected }) {
                             maxWidth={ sizeState.maxWidth }
                             maxHeight={ sizeState.maxHeight }
                             widthAdjustment={ sizeState.widthAdjustment }
+                            inherited={ inheritedSize }
                             onChange={ handleSizeChange }
                             onCommit={ handleSizeCommit }
                         />

@@ -101,7 +101,11 @@ class CSSGenerator {
             'mobile'  => []
         ];
 
-        foreach (['desktop', 'tablet', 'mobile'] as $device) {
+        // Desktop only: the HTML gets only the desktop shared classes (build_block_classes_map),
+        // and the letters started from 'a' for every device - a tablet / mobile rule of
+        // cnstr-X-a landed on the blocks with the desktop cnstr-X-a, while the blocks with
+        // that tablet / mobile pattern lost those values (remove_shared_styles)
+        foreach (['desktop'] as $device) {
             // Count style pattern occurrences
             $pattern_counts = [];
             $pattern_styles = [];
@@ -216,6 +220,16 @@ class CSSGenerator {
     }
 
     /**
+     * One declaration. Margins with !important, as in the editor preview and the old
+     * generator - otherwise WP layout rules win over them (.is-layout-flex > :is(*, div)
+     * resets them, constrained layout sets margin-left / right: auto !important)
+     */
+    private function declaration($property, $value) {
+        $important = strpos($property, 'margin') === 0 ? ' !important' : '';
+        return "{$property}: {$value}{$important};";
+    }
+
+    /**
      * Generate final CSS with shared classes first, then unique styles per block
      */
     private function generate_final_css($all_block_styles, $shared_classes, $post_id) {
@@ -225,7 +239,7 @@ class CSSGenerator {
         foreach ($shared_classes['desktop'] as $pattern_hash => $data) {
             $css .= ".{$data['class']} {\n";
             foreach ($data['styles'] as $property => $value) {
-                $css .= "    {$property}: {$value};\n";
+                $css .= "    " . $this->declaration($property, $value) . "\n";
             }
             $css .= "}\n\n";
         }
@@ -240,7 +254,7 @@ class CSSGenerator {
             if (!empty($unique_styles)) {
                 $css .= ".{$block_id} {\n";
                 foreach ($unique_styles as $property => $value) {
-                    $css .= "    {$property}: {$value};\n";
+                    $css .= "    " . $this->declaration($property, $value) . "\n";
                 }
                 $css .= "}\n\n";
             }
@@ -257,7 +271,7 @@ class CSSGenerator {
             if (!empty($tablet_final)) {
                 $tablet_css .= "    .{$block_id} {\n";
                 foreach ($tablet_final as $property => $value) {
-                    $tablet_css .= "        {$property}: {$value};\n";
+                    $tablet_css .= "        " . $this->declaration($property, $value) . "\n";
                 }
                 $tablet_css .= "    }\n\n";
             }
@@ -271,7 +285,7 @@ class CSSGenerator {
             foreach ($shared_classes['tablet'] as $pattern_hash => $data) {
                 $css .= "    .{$data['class']} {\n";
                 foreach ($data['styles'] as $property => $value) {
-                    $css .= "        {$property}: {$value};\n";
+                    $css .= "        " . $this->declaration($property, $value) . "\n";
                 }
                 $css .= "    }\n\n";
             }
@@ -291,7 +305,7 @@ class CSSGenerator {
             if (!empty($mobile_final)) {
                 $mobile_css .= "    .{$block_id} {\n";
                 foreach ($mobile_final as $property => $value) {
-                    $mobile_css .= "        {$property}: {$value};\n";
+                    $mobile_css .= "        " . $this->declaration($property, $value) . "\n";
                 }
                 $mobile_css .= "    }\n\n";
             }
@@ -305,7 +319,7 @@ class CSSGenerator {
             foreach ($shared_classes['mobile'] as $pattern_hash => $data) {
                 $css .= "    .{$data['class']} {\n";
                 foreach ($data['styles'] as $property => $value) {
-                    $css .= "        {$property}: {$value};\n";
+                    $css .= "        " . $this->declaration($property, $value) . "\n";
                 }
                 $css .= "    }\n\n";
             }
@@ -383,80 +397,9 @@ class CSSGenerator {
 
         $optimized = $styles;
 
-        // Margin shorthand - check which sides are actually set
-        $has_margin_top = isset($styles['margin-top']) && $styles['margin-top'] !== '' && $styles['margin-top'] !== '0';
-        $has_margin_right = isset($styles['margin-right']) && $styles['margin-right'] !== '' && $styles['margin-right'] !== '0';
-        $has_margin_bottom = isset($styles['margin-bottom']) && $styles['margin-bottom'] !== '' && $styles['margin-bottom'] !== '0';
-        $has_margin_left = isset($styles['margin-left']) && $styles['margin-left'] !== '' && $styles['margin-left'] !== '0';
-
-        $margin_sides_count = ($has_margin_top ? 1 : 0) + ($has_margin_right ? 1 : 0) +
-                             ($has_margin_bottom ? 1 : 0) + ($has_margin_left ? 1 : 0);
-
-        if ($margin_sides_count === 4) {
-            // All 4 sides present
-            $top    = $styles['margin-top'];
-            $right  = $styles['margin-right'];
-            $bottom = $styles['margin-bottom'];
-            $left   = $styles['margin-left'];
-
-            if ($top === $right && $right === $bottom && $bottom === $left) {
-                $optimized['margin'] = $top;
-            } elseif ($top === $bottom && $right === $left) {
-                $optimized['margin'] = "$top $right";
-            } else {
-                $optimized['margin'] = "$top $right $bottom $left";
-            }
-
-            unset($optimized['margin-top'], $optimized['margin-right'], $optimized['margin-bottom'], $optimized['margin-left']);
-        } elseif ($margin_sides_count === 3) {
-            // 3 sides present - fill missing side with 0
-            $top    = $has_margin_top ? $styles['margin-top'] : '0';
-            $right  = $has_margin_right ? $styles['margin-right'] : '0';
-            $bottom = $has_margin_bottom ? $styles['margin-bottom'] : '0';
-            $left   = $has_margin_left ? $styles['margin-left'] : '0';
-
-            if ($top === $right && $right === $bottom && $bottom === $left) {
-                $optimized['margin'] = $top;
-            } elseif ($top === $bottom && $right === $left) {
-                $optimized['margin'] = "$top $right";
-            } else {
-                $optimized['margin'] = "$top $right $bottom $left";
-            }
-
-            if ($has_margin_top) unset($optimized['margin-top']);
-            if ($has_margin_right) unset($optimized['margin-right']);
-            if ($has_margin_bottom) unset($optimized['margin-bottom']);
-            if ($has_margin_left) unset($optimized['margin-left']);
-        } elseif ($margin_sides_count === 2 && $has_margin_left && $has_margin_right && !$has_margin_top && !$has_margin_bottom) {
-            // ONLY left and right (common for centering)
-            $left  = $styles['margin-left'];
-            $right = $styles['margin-right'];
-
-            if ($left === $right) {
-                // margin: 0 auto or margin: 0 10px
-                $optimized['margin'] = "0 $left";
-            } else {
-                // margin: 0 10px 0 20px
-                $optimized['margin'] = "0 $right 0 $left";
-            }
-
-            unset($optimized['margin-left'], $optimized['margin-right']);
-        } elseif ($margin_sides_count === 2 && $has_margin_top && $has_margin_bottom && !$has_margin_left && !$has_margin_right) {
-            // ONLY top and bottom
-            $top    = $styles['margin-top'];
-            $bottom = $styles['margin-bottom'];
-
-            if ($top === $bottom) {
-                // margin: 10px 0
-                $optimized['margin'] = "$top 0";
-            } else {
-                // margin: 10px 0 20px
-                $optimized['margin'] = "$top 0 $bottom";
-            }
-
-            unset($optimized['margin-top'], $optimized['margin-bottom']);
-        }
-        // Else: keep individual properties (3 sides, 1 side, or mixed cases)
+        // Margins stay per side, never a shorthand: a shorthand filled the sides that
+        // are not set with 0 and so covered the block gap of the WP layout around
+        // the block (the old generator wrote them per side too)
 
         // Padding shorthand - check which sides are actually set
         $has_padding_top = isset($styles['padding-top']) && $styles['padding-top'] !== '' && $styles['padding-top'] !== '0';
@@ -930,33 +873,23 @@ class CSSGenerator {
         if ($max_height && $max_height !== 'none') $styles['max-height'] = $max_height;
 
         // ── Spacing (from JSON) ────────────────────────────────────────────
-        $spacing_json = $getValue('spacing');
-        $spacing = $spacing_json ? json_decode($spacing_json, true) : [];
-        if (!is_array($spacing)) $spacing = [];
+        // Side by side, like size: an empty side of the tablet / mobile takes
+        // the value from the larger screen, an explicit 0 resets it
+        $spacing_layers = ['spacing'];
+        if ($device !== 'desktop') $spacing_layers[] = 'spacingTablet';
+        if ($device === 'mobile')  $spacing_layers[] = 'spacingMobile';
 
-        $has_own_spacing = $device !== 'desktop' && !empty($attrs['spacing' . $suffix]);
+        foreach ($spacing_layers as $layer_attr) {
+            $layer = !empty($attrs[$layer_attr]) ? json_decode($attrs[$layer_attr], true) : null;
+            if (!is_array($layer)) continue;
 
-        $margin  = $spacing['margin']  ?? [];
-        $padding = $spacing['padding'] ?? [];
-
-        $margin_sides  = ['top', 'right', 'bottom', 'left'];
-        $padding_sides = ['top', 'right', 'bottom', 'left'];
-
-        foreach ($margin_sides as $side) {
-            $val = $margin[$side] ?? '';
-            if ($val !== '') {
-                $styles["margin-{$side}"] = $val;
-            } elseif ($has_own_spacing) {
-                $styles["margin-{$side}"] = 'unset';
-            }
-        }
-
-        foreach ($padding_sides as $side) {
-            $val = $padding[$side] ?? '';
-            if ($val !== '') {
-                $styles["padding-{$side}"] = $val;
-            } elseif ($has_own_spacing) {
-                $styles["padding-{$side}"] = '0';
+            foreach (['margin', 'padding'] as $box) {
+                foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                    $val = $layer[$box][$side] ?? '';
+                    if ($val !== '') {
+                        $styles["{$box}-{$side}"] = $val;
+                    }
+                }
             }
         }
 
@@ -988,7 +921,7 @@ class CSSGenerator {
                 $c = $get_side('color', $side);
                 // Only add border if width > 0 AND style is not 'none'
                 if ((float) $w > 0 && $s !== 'none') {
-                    $styles["border-{$side}"] = "{$w} {$s}" . ($c ? " {$c}" : ' #000000');
+                    $styles["border-{$side}"] = "{$w} {$s}" . ($c ? " {$c}" : '');
                 }
             }
 

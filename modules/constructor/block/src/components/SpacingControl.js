@@ -5,6 +5,8 @@
  *   label           — string
  *   margin          — { top, right, bottom, left }  CSS strings e.g. '10px', 'auto'
  *   padding         — { top, right, bottom, left }  CSS strings
+ *   inherited       — { margin, padding } of the larger screen (Tablet ← Desktop, Mobile ← Tablet ← Desktop);
+ *                     an empty side shows it greyed out, onChange carries only this screen's sides
  *   border          — BorderData object (see DEFAULT_BORDER)
  *   onChange        — ({ margin, padding }) => void
  *   onBorderChange  — (BorderData) => void
@@ -175,13 +177,15 @@ const POS_RADIUS = {
 // SpacingField — drag + click for spacing values
 // ---------------------------------------------------------------------------
 
-function SpacingField({ value, side, boxType, onDragChange, onDragCommit, onClick, isActive }) {
+function SpacingField({ value, inherited = '', side, boxType, onDragChange, onDragCommit, onClick, isActive }) {
     const drag = useRef(null);
+    const shown       = value || inherited;
+    const isInherited = ! value && !! inherited;
 
     const handleMouseDown = (e) => {
         if (e.button !== 0) return;
 
-        const { num, unit } = parseVal(value);
+        const { num, unit } = parseVal(shown);
         drag.current = { startY: e.clientY, startNum: num, unit, moved: false, lastVal: undefined };
 
         const onMove = (me) => {
@@ -212,13 +216,15 @@ function SpacingField({ value, side, boxType, onDragChange, onDragCommit, onClic
         e.preventDefault();
     };
 
-    const isAuto   = value === AUTO_STR;
-    const isZero   = !isAuto && (value === '0px' || value === '0rem' || value === '0em' || value === '0%' || value === '0');
-    const numDisp  = boxLabel(value);
-    const unitDisp = unitLabel(value);
+    const isAuto   = shown === AUTO_STR;
+    const isZero   = !isAuto && (shown === '0px' || shown === '0rem' || shown === '0em' || shown === '0%' || shown === '0');
+    const numDisp  = boxLabel(shown);
+    const unitDisp = unitLabel(shown);
 
     return (
-        <div onMouseDown={ handleMouseDown } style={{
+        <div onMouseDown={ handleMouseDown }
+            title={ isInherited ? __( 'Inherited from the larger screen', 'arcanov-wp-enhancer' ) : undefined }
+            style={{
             display: 'inline-flex', flexDirection: 'column',
             alignItems: 'center', justifyContent: 'center',
             minWidth: 32, padding: '1px 3px',
@@ -227,7 +233,7 @@ function SpacingField({ value, side, boxType, onDragChange, onDragCommit, onClic
             outline: isActive ? `1px solid ${C.accentMargin}` : 'none',
         }}>
             <span style={{ fontSize: 9, fontWeight: 600, lineHeight: 1,
-                color: isAuto ? C.valueAuto : isZero ? C.valueZero : C.valueActive }}>
+                color: isInherited ? C.labelMuted : isAuto ? C.valueAuto : isZero ? C.valueZero : C.valueActive }}>
                 { numDisp }
             </span>
             { unitDisp && (
@@ -381,8 +387,9 @@ function BorderField({ side, border, onDragChange, onDragCommit, onClick, isActi
 // SpacingPopover
 // ---------------------------------------------------------------------------
 
-function SpacingPopover({ side, boxType, value, onCommit, onCommitAll, onClose, anchor, linked, onLinkedChange }) {
-    const { num, unit: initUnit } = parseVal(value);
+function SpacingPopover({ side, boxType, value, inherited = '', onCommit, onCommitAll, onClose, anchor, linked, onLinkedChange }) {
+    // An empty side starts from the unit of the inherited value
+    const { num, unit: initUnit } = parseVal(value || inherited);
     const [ currentUnit, setCurrentUnit ] = useState(initUnit);
     const [ inputValue, setInputValue ] = useState(!value || value === AUTO_STR ? '' : num);
     const onCommitRef  = useRef(onCommit);
@@ -394,10 +401,10 @@ function SpacingPopover({ side, boxType, value, onCommit, onCommitAll, onClose, 
 
     // Update inputValue when value changes externally (e.g., via drag)
     useEffect(() => {
-        const { num: newNum, unit: newUnit } = parseVal(value);
+        const { num: newNum, unit: newUnit } = parseVal(value || inherited);
         setInputValue(!value || value === AUTO_STR ? '' : String(newNum));
         if (newUnit) setCurrentUnit(newUnit);
-    }, [value]);
+    }, [value, inherited]);
 
     const commitVal = (val) => {
         if (linked) {
@@ -443,7 +450,7 @@ function SpacingPopover({ side, boxType, value, onCommit, onCommitAll, onClose, 
                     />
                 </div>
                 <input type="number" min={ boxType === 'padding' ? 0 : undefined } step={ unitStep(currentUnit) }
-                    value={ inputValue } placeholder="0" autoFocus
+                    value={ inputValue } placeholder={ inherited || '0' } autoFocus
                     onChange={ (e) => {
                         const v = parseFloat(e.target.value);
                         setInputValue(e.target.value);
@@ -740,6 +747,7 @@ export default function SpacingControl({
     label,
     margin         = { top: '', right: AUTO_STR, bottom: '15px', left: AUTO_STR },
     padding        = { top: '', right: '', bottom: '', left: '' },
+    inherited      = {},
     border         = DEFAULT_BORDER,
     onChange,
     onBorderChange,
@@ -874,8 +882,11 @@ export default function SpacingControl({
         onBorderChange?.( next );
     }, [displayBorder, onBorderChange]);
 
-    // Auto L/R
-    const isCentered = margin.left === AUTO_STR && margin.right === AUTO_STR;
+    const inheritedSide = (boxType, side) => inherited[boxType]?.[side] || '';
+
+    // Auto L/R - also when the auto comes from the larger screen
+    const isCentered = (margin.left || inheritedSide('margin', 'left')) === AUTO_STR
+        && (margin.right || inheritedSide('margin', 'right')) === AUTO_STR;
     const toggleAutoLR = () => {
         const next = isCentered
             ? { ...margin, left: '0px', right: '0px' }
@@ -892,6 +903,7 @@ export default function SpacingControl({
             <div key={ key } ref={ (el) => { if (el) fieldRefs.current[key] = el; } }>
                 <SpacingField
                     value={ value }
+                    inherited={ inheritedSide(boxType, side) }
                     side={ side } boxType={ boxType }
                     onDragChange={ handleDrag }
                     onDragCommit={ handleDragCommit }
@@ -995,6 +1007,7 @@ export default function SpacingControl({
                 <SpacingPopover
                     side={ sp.side } boxType={ sp.boxType }
                     value={ spVal }
+                    inherited={ inheritedSide(sp.boxType, sp.side) }
                     onCommit={ handleSpacingCommit }
                     onCommitAll={ handleSpacingCommitAll }
                     onClose={ () => setActiveSpacing(null) }

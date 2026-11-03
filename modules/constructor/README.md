@@ -298,28 +298,19 @@ Generator tworzy 3 zestawy styles dla każdego blocka:
 
 ### 1. Shorthand properties
 
-#### Margin/Padding - pełny shorthand
+#### Margin - zawsze osobno, z `!important`
 ```css
-/* Before */
-margin-top: 10px;
-margin-right: 10px;
-margin-bottom: 10px;
-margin-left: 10px;
-
-/* After */
-margin: 10px;
+margin-right: auto !important;
+margin-left: auto !important;
 ```
 
-#### Margin/Padding - częściowy shorthand
-```css
-/* Before */
-margin-left: auto;
-margin-right: auto;
+Bez skrótu (od 03.11.2026): skrót dopełniał brakujące boki zerem i zakrywał
+odstęp, który WP daje dzieciom treści (`blockGap` - `margin-block-start`).
+`!important` jak w podglądzie edytora i w starym generatorze - inaczej wygrywają
+reguły układów WP (`.is-layout-flex > :is(*, div){margin:0}`, w constrained
+`margin-left/right: auto !important`).
 
-/* After */
-margin: 0 auto;
-```
-
+#### Padding - pełny i częściowy shorthand
 ```css
 /* Before */
 padding-top: 20px;
@@ -330,6 +321,8 @@ padding: 20px 0 10px;
 ```
 
 #### Border shorthand
+
+Bez koloru obramowanie ma kolor tekstu (`currentColor`), w edytorze i na stronie.
 ```css
 /* Before */
 border-top: 1px solid #000;
@@ -419,7 +412,11 @@ background: #fff url(...) center/cover no-repeat;
 #### Algorytm
 
 1. **Analiza patterns**
-   - Grupa wszystkie styles według device (desktop/tablet/mobile)
+   - Tylko style desktopu (od 03.11.2026). Tablet i mobile to różnice per blok
+     w media query - do HTML trafiały tylko klasy desktopu, a litery zaczynały
+     się od `a` dla każdego ekranu, więc reguła tabletu / mobile `cnstr-X-a`
+     lądowała na blokach z desktopowym `cnstr-X-a`, a bloki z tym wzorcem na
+     tablecie / mobile traciły te wartości
    - Szukaj identycznych kombinacji properties
    - Minimum 3 wystąpienia = shared class
 
@@ -548,6 +545,7 @@ Visual editor dla margin + padding.
 - Visual feedback
 - Sync sides (top+bottom, left+right, all)
 - onChange/onCommit pattern
+- Tablet / Mobile: puste pole pokazuje wyszarzoną wartość z większego ekranu (prop `inherited`); zapisują się tylko boki tego ekranu
 
 ### SizeControl
 
@@ -643,7 +641,28 @@ Przykład:
 
 - Mobile używa Tablet fallback, Tablet używa Desktop fallback
 - Puste wartości = dziedziczenie z parent breakpoint
+- Size i spacing dziedziczą pole po polu (od 03.11.2026): pusty bok marginesu tabletu bierze wartość z desktopu, wpisane `0` zeruje; generator, podgląd w edytorze i panel liczą to tak samo. Wcześniej ekran z własnymi odstępami zerował puste boki (`unset` - w skrócie `margin` dawało niepoprawny CSS)
+- Border dziedziczy całym obiektem - własne obramowanie ekranu zastępuje to z większego
 - CSS generowany tylko dla unique values (różnice)
+
+### Migracja v1 → v2 (`block/src/deprecated.js`)
+
+Stare bloki (osobne atrybuty `marginLeft`, `widthBase`, `borderStyle`...) edytor
+migruje przy otwarciu strony, zapis strony utrwala nowy format (JSON `size*`,
+`spacing*`, `border*`). Zasady (03.11.2026):
+
+- wartości przechodzą 1:1 - stara wyliczona szerokość (np. `calc(50% - 1rem)`)
+  zostaje w `width`, korekty z marginesów migracja nie wylicza; kolumny ustawia
+  się ręcznie, pierwsza zmiana w kontenerze przelicza szerokości od nowa,
+- `isEligible` łapie każdy stary atrybut - stary HTML jest poprawny dla obecnego
+  zapisu, więc bez tego edytor bloku nie migruje i po cichu gubi jego wartości,
+- schemat v1 przepuszcza wszystko, co ma obecny `block.json` - atrybutu spoza
+  schematu edytor nie przenosi (tak ginęły np. `topValueMobile`),
+- zapis v1 odtwarza stary HTML razem z klasami `has-font-size*` - bez nich edytor
+  dopisywał je blokowi na stałe do dodatkowych klas CSS.
+
+Tylko jedna wersja w `deprecated` - WP przechodzi przez wszystkie pasujące
+i wygrywa ostatnia.
 
 ### Block ID format
 

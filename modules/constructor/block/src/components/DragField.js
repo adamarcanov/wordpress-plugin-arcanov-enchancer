@@ -148,6 +148,7 @@ function displayUnit( str, type ) {
 export default function DragField({
     label,
     value,
+    inherited = '',
     fieldKey,
     onChange,
     onCommit,
@@ -160,7 +161,11 @@ export default function DragField({
     const drag = useRef( null );
     const lastDragValue = useRef( null );
     const empty = ! value;
-    const { num, unit } = parseVal( value, opts.type );
+    // Puste pole na mniejszym ekranie pokazuje wartość z większego - wyszarzoną,
+    // przeciąganie zaczyna się od niej
+    const shown = value || inherited;
+    const isInherited = empty && !! inherited;
+    const { num, unit } = parseVal( shown, opts.type );
 
     const handleMouseDown = ( e ) => {
         if ( e.button !== 0 ) return;
@@ -253,8 +258,8 @@ export default function DragField({
         e.preventDefault();
     };
 
-    const displayValue = displayNum( value, opts.type );
-    const displayUnitValue = displayUnit( value, opts.type );
+    const displayValue = displayNum( shown, opts.type );
+    const displayUnitValue = displayUnit( shown, opts.type );
 
     // For icon type: find active option to show its icon
     const activeOption = opts.type === 'icon' && opts.options
@@ -267,6 +272,7 @@ export default function DragField({
         <div
             ref={ fieldRef }
             onMouseDown={ handleMouseDown }
+            title={ isInherited ? __( 'Inherited from the larger screen', 'arcanov-wp-enhancer' ) : undefined }
             style={{
                 display:        'inline-flex',
                 flexDirection:  'column',
@@ -298,7 +304,7 @@ export default function DragField({
                             <span style={{ fontSize: 11, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
                                 { displayValue }
                             </span>
-                            { ! empty && displayUnitValue && (
+                            { ( ! empty || isInherited ) && displayUnitValue && (
                                 <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1 }}>
                                     { displayUnitValue }
                                 </span>
@@ -309,7 +315,7 @@ export default function DragField({
                             <span style={{ fontSize: 11, fontWeight: 600, color: empty ? C.labelMuted : C.inputColor, lineHeight: 1 }}>
                                 { displayValue }
                             </span>
-                            { ! empty && displayUnitValue && (
+                            { ( ! empty || isInherited ) && displayUnitValue && (
                                 <span style={{ fontSize: 7, color: C.labelMuted, lineHeight: 1, marginTop: 1 }}>
                                     { displayUnitValue }
                                 </span>

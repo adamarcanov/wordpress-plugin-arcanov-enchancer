@@ -4,6 +4,8 @@
  * Props:
  *   widthBase / width / height / minWidth / minHeight / maxWidth / maxHeight — CSS strings
  *   widthAdjustment — CSS offset string e.g. '+20px', '-1rem'
+ *   inherited — size of the larger screen (Tablet ← Desktop, Mobile ← Tablet ← Desktop);
+ *               an empty field shows it greyed out, vals carry only this screen's fields
  *   onChange  — (vals) => void  called during drag (live preview)
  *   onCommit  — (vals) => void  called on drag end / popover close
  */
@@ -31,6 +33,7 @@ export default function SizeControl({
     maxWidth        = '',
     maxHeight       = '',
     widthAdjustment = '',
+    inherited = {},
     onChange,
     onCommit,
 }) {
@@ -46,6 +49,16 @@ export default function SizeControl({
         maxWidth,
         maxHeight,
         widthAdjustment,
+    };
+
+    const inheritedValues = {
+        width:           inherited.widthBase || inherited.width || '',
+        height:          inherited.height || '',
+        minWidth:        inherited.minWidth || '',
+        minHeight:       inherited.minHeight || '',
+        maxWidth:        inherited.maxWidth || '',
+        maxHeight:       inherited.maxHeight || '',
+        widthAdjustment: inherited.widthAdjustment || '',
     };
 
     const buildNext = useCallback( ( fieldKey, newVal ) => {
@@ -110,6 +123,7 @@ export default function SizeControl({
                 </span>
                 <DragField
                     value={ widthAdjustment }
+                    inherited={ inheritedValues.widthAdjustment }
                     fieldKey="widthAdjustment"
                     onChange={ ( v ) => handleChange( 'widthAdjustment', v ) }
                     onCommit={ ( v ) => handleCommit( 'widthAdjustment', v ) }
@@ -140,6 +154,7 @@ export default function SizeControl({
                                 <DragField
                                     // label={ label }
                                     value={ values[ key ] }
+                                    inherited={ inheritedValues[ key ] }
                                     fieldKey={ key }
                                     onChange={ ( v ) => handleChange( key, v ) }
                                     onCommit={ ( v ) => handleCommit( key, v ) }
