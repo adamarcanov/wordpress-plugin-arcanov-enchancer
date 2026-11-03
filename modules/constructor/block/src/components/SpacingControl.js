@@ -46,17 +46,20 @@ const CORNERS   = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft'];
 const DRAG_SENS = 1;
 const BORDER_STYLES = ['solid', 'dashed', 'dotted', 'none'];
 
+// Tła i obramowanie pól wpisane wprost: WP 7.1 (@wordpress/theme) ustawia
+// --wp-components-color-background na biało, a -accent na kolor motywu, więc
+// z tymi zmiennymi strefy margin / border / padding traciły swoje szarości
 const C = {
-    boxBg:              'var(--wp-components-color-background,    #f0f0f0)',
-    borderBg:           'var(--wp-components-color-background,    #e8e8e8)',
-    innerBg:            'var(--wp-components-color-background,    #f5f5f5)',
+    boxBg:              '#f0f0f0',
+    borderBg:           '#e8e8e8',
+    innerBg:            '#f5f5f5',
     labelMuted:         'var(--wp-admin-gray-700,                 #757575)',
     labelColor:         'var(--wp-components-color-foreground,    currentColor)',
     valueActive:        'var(--wp-components-color-foreground,    currentColor)',
     valueZero:          'var(--wp-admin-gray-700,                 #757575)',
     valueAuto:          'var(--wp-admin-theme-color,              #0073aa)',
-    inputBg:            'var(--wp-components-color-background,    #ffffff)',
-    inputBorder:        'var(--wp-components-color-accent,        #949494)',
+    inputBg:            '#ffffff',
+    inputBorder:        '#949494',
     inputColor:         'var(--wp-components-color-foreground,    currentColor)',
     accentMargin:       'var(--wp-admin-theme-color,              #0073aa)',
     accentMarginBorder: 'var(--wp-admin-theme-color,              #0073aa)',

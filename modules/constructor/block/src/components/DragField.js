@@ -63,11 +63,13 @@ const DEFAULT_OPTIONS = {
     onDragWithAlt: null,
 };
 
+// Tła wpisane wprost: WP 7.1 (@wordpress/theme) ustawia --wp-components-color-background
+// na biało, więc z tą zmienną szarości panelu znikały
 const C = {
-    bg:          'var(--wp-components-color-background, #f0f0f0)',
+    bg:          '#f0f0f0',
     accent:      'var(--wp-admin-theme-color, #0073aa)',
     labelMuted:  'var(--wp-admin-gray-700, #757575)',
-    inputBg:     'var(--wp-components-color-background, #ffffff)',
+    inputBg:     '#ffffff',
     inputBorder: 'var(--wp-admin-gray-400, #949494)',
     inputColor:  'var(--wp-components-color-foreground, currentColor)',
 };

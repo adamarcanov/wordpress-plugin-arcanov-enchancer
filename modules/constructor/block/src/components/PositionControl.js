@@ -31,11 +31,13 @@
 
 import { __ } from '@wordpress/i18n';
 import { useState, useRef, useCallback } from '@wordpress/element';
-import { Button } from '@wordpress/components';
 import DragField, { FieldPopover } from './DragField';
+import icons from '../icons';
 
+// Tło wpisane wprost: WP 7.1 (@wordpress/theme) ustawia --wp-components-color-background
+// na biało, więc z tą zmienną szarości panelu znikały
 const C = {
-    bg:           'var(--wp-components-color-background, #f0f0f0)',
+    bg:           '#f0f0f0',
     bgInner:      'var(--wp-admin-gray-100, #e8e8e8)',
     accent:       'var(--wp-admin-theme-color, #0073aa)',
     labelMuted:   'var(--wp-admin-gray-700, #757575)',
@@ -43,11 +45,26 @@ const C = {
 };
 
 const POSITION_TYPES = [
-    { value: 'relative', label: 'Relative' },
-    { value: 'absolute', label: 'Absolute' },
-    { value: 'fixed',    label: 'Fixed' },
-    { value: 'sticky',   label: 'Sticky' },
+    { value: 'relative', label: 'Relative', icon: icons.posRelative },
+    { value: 'absolute', label: 'Absolute', icon: icons.posAbsolute },
+    { value: 'fixed',    label: 'Fixed',    icon: icons.posFixed },
+    { value: 'sticky',   label: 'Sticky',   icon: icons.posSticky },
 ];
+
+// Przycisk jak Blok / Flex / Brak w panelu Layout - własny styl, niezależny od zmian w komponentach WP
+const typeButtonStyle = ( isActive ) => ({
+    display:        'inline-flex',
+    alignItems:     'center',
+    justifyContent: 'center',
+    flex:           1,
+    height:         28,
+    padding:        0,
+    border:         '1px solid var(--wp-admin-theme-color-darker-10, #0071a1)',
+    borderRadius:   3,
+    background:     isActive ? 'var(--wp-admin-theme-color-darker-10, #0071a1)' : '#fff',
+    color:          isActive ? '#fff' : 'var(--wp-admin-theme-color-darker-10, #0071a1)',
+    cursor:         'pointer',
+});
 
 const POSITION_UNITS = ['px', 'rem', 'em', '%', 'vh', 'vw'];
 
@@ -292,15 +309,17 @@ export default function PositionControl({
 
                     <div style={{ height: 1, background: C.border, opacity: 0.5 }} />
 
-                    {/* Row 2: Position type buttons */}
-                    <div style={{ display: 'flex', gap: 2 }}>
+                    {/* Row 2: Position type buttons - icons, name in the tooltip */}
+                    <div style={{ display: 'flex', gap: 4 }}>
                         { POSITION_TYPES.map( ( pt ) => (
-                            <Button key={ pt.value } isSmall
-                                variant={ position === pt.value ? 'primary' : 'secondary' }
+                            <button key={ pt.value } type="button"
+                                title={ pt.label }
+                                aria-label={ pt.label }
+                                aria-pressed={ position === pt.value }
                                 onClick={ () => handleCommit( 'position', pt.value ) }
-                                style={{ width: '50%', minWidth: 'unset', fontSize: 9 }}>
-                                { pt.label }
-                            </Button>
+                                style={ typeButtonStyle( position === pt.value ) }>
+                                { pt.icon }
+                            </button>
                         ) ) }
                     </div>
 

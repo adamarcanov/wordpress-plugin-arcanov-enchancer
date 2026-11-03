@@ -268,6 +268,42 @@ const icons = {
             <circle cx="10" cy="12.25" r="0.5" fill="currentColor" opacity="0.6"/>
             <circle cx="10" cy="19" r="0.5" fill="currentColor" opacity="0.6"/>
         </svg>
+    ),
+
+    // ── Position type icons ───────────────────────────────────────────────────
+
+    posRelative: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            {/* Relative: element przesunięty względem własnego miejsca (przerywany obrys) */}
+            <rect x="2.75" y="2.75" width="9" height="9" rx="1" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 1.5" opacity="0.5"/>
+            <rect x="8" y="8" width="10" height="10" fill="currentColor" rx="1"/>
+        </svg>
+    ),
+    posAbsolute: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            {/* Absolute: przypięty do rodzica - odległości od jego krawędzi */}
+            <rect x="1.75" y="1.75" width="16.5" height="16.5" rx="1.5" stroke="currentColor" strokeWidth="1.5" opacity="0.5"/>
+            <rect x="10" y="6" width="5" height="5" fill="currentColor" rx="1"/>
+            <path d="M12.5 2.5 L12.5 5 M15.75 8.5 L17.5 8.5" stroke="currentColor" strokeWidth="1" strokeDasharray="1 1"/>
+        </svg>
+    ),
+    posFixed: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            {/* Fixed: przypięty do okna przeglądarki */}
+            <rect x="1.75" y="2.75" width="16.5" height="14.5" rx="1.5" stroke="currentColor" strokeWidth="1.5" opacity="0.5"/>
+            <path d="M1.75 6.25 L18.25 6.25" stroke="currentColor" strokeWidth="1.5" opacity="0.5"/>
+            <circle cx="4" cy="4.5" r="0.6" fill="currentColor" opacity="0.6"/>
+            <circle cx="6" cy="4.5" r="0.6" fill="currentColor" opacity="0.6"/>
+            <rect x="10.5" y="10.5" width="5.5" height="4.5" fill="currentColor" rx="1"/>
+        </svg>
+    ),
+    posSticky: (
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            {/* Sticky: przykleja się do góry, treść przewija się pod nim */}
+            <rect x="1.75" y="1.75" width="16.5" height="16.5" rx="1.5" stroke="currentColor" strokeWidth="1.5" opacity="0.5"/>
+            <rect x="4" y="4" width="12" height="3.5" fill="currentColor" rx="1"/>
+            <path d="M5 11 L15 11 M5 14.5 L12 14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.5"/>
+        </svg>
     )
 }
 
