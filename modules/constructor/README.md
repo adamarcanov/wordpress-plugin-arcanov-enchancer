@@ -133,9 +133,10 @@ Skip checks:
     ↓
 Parse post content → find Constructor blocks
     ↓
-CSSGenerator::generate_css($blocks)
+CSSGenerator::generate_css($blocks, $post_id)
     ↓
-Extract shared classes (cnstr-{postId}-a, cnstr-{postId}-b, ...)
+Extract shared classes (cnstr-{postId}-a, cnstr-{postId}-b, ...) - postId of the
+post the CSS is generated for, also for templates (their blockIds carry no post ID)
     ↓
 Optimize CSS (shorthandy, zero values, colors, rounding)
     ↓
@@ -444,7 +445,12 @@ background: #fff url(...) center/cover no-repeat;
 
 4. **Injection do HTML**
    - WordPress filter: `render_block`
-   - Pobiera mapę z post meta
+   - Pobiera mapę z post meta wyświetlanego wpisu; blok szablonu albo części
+     szablonu szuka w mapie wszystkich szablonów i części z bazy
+     (`template_block_classes()`, raz na żądanie, nowsza kopia wygrywa) - szablon
+     renderuje się przed `wp_enqueue_scripts`, więc lista szablonów strony nie jest
+     jeszcze znana (25.11.2026; wcześniej klasy wspólne szablonów nie trafiały do
+     HTML, a każdy szablon nazywał je `cnstr-temp-a`)
    - Dodaje shared classes do atrybutu `class`
 
 #### Przykład

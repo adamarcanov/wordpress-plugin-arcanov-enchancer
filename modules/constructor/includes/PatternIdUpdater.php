@@ -169,8 +169,8 @@ class PatternIdUpdater {
         }
         
         // Access ConstructorManager to regenerate CSS
-        $plugin = \ArcanovWPEnhancer\Plugin::get_instance();
-        $constructor_manager = $plugin->get_constructor_manager();
+        // The ConstructorManager booted by the module (Module::manager()).
+        $constructor_manager = Module::manager();
         
         if ($constructor_manager) {
             // Force regenerate CSS with new IDs

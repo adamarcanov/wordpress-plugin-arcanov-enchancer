@@ -19,6 +19,9 @@ class ConstructorManager {
     private $pattern_id_updater;
     
     private static $enqueued = false;
+
+    /** blockId => classes of constructor blocks in templates and parts, see template_block_classes(). */
+    private static $template_block_classes = null;
     
     public function __construct() {
         $this->template_scanner = new TemplateScanner();
@@ -258,7 +261,7 @@ class ConstructorManager {
         }
         
         // Generate CSS (v4.0 returns array with css and block_classes)
-        $result = $this->css_generator->generate_css($constructor_blocks);
+        $result = $this->css_generator->generate_css($constructor_blocks, $post_id);
         $css = $result['css'] ?? $result; // Backwards compatibility if string returned
         $block_classes = $result['block_classes'] ?? [];
 
@@ -567,14 +570,20 @@ class ConstructorManager {
             $post_id = (int) $matches[1];
         }
 
-        if (!$post_id) {
+        if (!$post_id && !isset($this->template_block_classes()[$block_id])) {
             return $block_content;
         }
 
         // Get block classes mapping from post meta
         $block_classes_map = get_post_meta($post_id, '_constructor_block_classes', true);
         if (empty($block_classes_map) || !isset($block_classes_map[$block_id])) {
-            return $block_content;
+            // A block of a template or template part: get_the_ID() is the post
+            // being shown, not the template, and the template's blockIds carry
+            // no post ID - its shared classes never reached the HTML (25.11.2026).
+            $block_classes_map = $this->template_block_classes();
+            if (!isset($block_classes_map[$block_id])) {
+                return $block_content;
+            }
         }
 
         $classes_data = $block_classes_map[$block_id];
@@ -601,5 +610,39 @@ class ConstructorManager {
         }
 
         return $block_content;
+    }
+
+    /**
+     * Block classes of all templates and template parts stored in the database,
+     * blockId => ['unique' => ..., 'shared' => [...]]. Read once per request.
+     *
+     * Block themes render the template before wp_enqueue_scripts, so the list
+     * of this page's template sources (get_current_page_template_sources) is
+     * not known yet when render_block runs. Template blockIds are unique per
+     * template slug (cnstr-main-<slug>-N); for older copies of the same slug the
+     * most recently modified one wins.
+     */
+    private function template_block_classes() {
+        if (self::$template_block_classes !== null) {
+            return self::$template_block_classes;
+        }
+        self::$template_block_classes = [];
+        $ids = get_posts([
+            'post_type'      => ['wp_template', 'wp_template_part'],
+            'post_status'    => 'any',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            'meta_key'       => '_constructor_block_classes',
+            'orderby'        => 'modified',
+            'order'          => 'ASC',
+            'no_found_rows'  => true,
+        ]);
+        foreach ($ids as $id) {
+            $map = get_post_meta($id, '_constructor_block_classes', true);
+            if (is_array($map)) {
+                self::$template_block_classes = array_merge(self::$template_block_classes, $map);
+            }
+        }
+        return self::$template_block_classes;
     }
 }

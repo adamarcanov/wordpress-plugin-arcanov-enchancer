@@ -16,6 +16,17 @@ class Module implements ModuleInterface {
 
     private static ?ConstructorManager $manager = null;
 
+    /**
+     * The ConstructorManager booted by this module, or null before boot().
+     * The one way for the constructor's own classes to reach it - they used
+     * to call \ArcanovWPEnhancer\Plugin::get_instance(), a class that does
+     * not exist, which ended in a fatal error the first time a theme template
+     * with constructor blocks was copied to the database (25.11.2026).
+     */
+    public static function manager(): ?ConstructorManager {
+        return self::$manager;
+    }
+
     public function get_id(): string {
         return 'constructor';
     }

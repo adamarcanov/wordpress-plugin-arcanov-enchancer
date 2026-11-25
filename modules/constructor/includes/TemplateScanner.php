@@ -190,7 +190,7 @@ class TemplateScanner {
                 // Update post content in database
                 wp_update_post([
                     'ID' => $materialized_id,
-                    'post_content' => $template->content
+                    'post_content' => wp_slash($template->content)
                 ]);
                 
                 // Force regenerate CSS
@@ -275,7 +275,7 @@ class TemplateScanner {
                         update_post_meta($materialized_id, '_theme_content_hash', $current_hash);
                         wp_update_post([
                             'ID' => $materialized_id,
-                            'post_content' => $template->content
+                            'post_content' => wp_slash($template->content)
                         ]);
                         $this->generate_template_css($materialized_id);
                     }
@@ -301,7 +301,7 @@ class TemplateScanner {
                         update_post_meta($materialized_id, '_theme_content_hash', $current_hash);
                         wp_update_post([
                             'ID' => $materialized_id,
-                            'post_content' => $template_part->content
+                            'post_content' => wp_slash($template_part->content)
                         ]);
                         $this->generate_template_css($materialized_id);
                     }
@@ -410,7 +410,10 @@ class TemplateScanner {
             $post_data = [
                 'post_name' => $template->slug,
                 'post_title' => $template->title ?? $template->slug,
-                'post_content' => $template->content,
+                // wp_insert_post / wp_update_post unslash their input: without wp_slash()
+                // the backslashes of block attributes (\u0022 in JSON-in-JSON values
+                // of the constructor) were lost and the copy broke (25.11.2026).
+                'post_content' => wp_slash($template->content),
                 'post_type' => $post_type,
                 'post_status' => 'publish',
                 'comment_status' => 'closed',
@@ -473,9 +476,8 @@ class TemplateScanner {
             return false;
         }
         
-        // Get ConstructorManager instance via Plugin
-        $plugin = \ArcanovWPEnhancer\Plugin::get_instance();
-        $constructor_manager = $plugin->get_constructor_manager();
+        // The ConstructorManager booted by the module (Module::manager()).
+        $constructor_manager = Module::manager();
         
         if ($constructor_manager) {
             return $constructor_manager->process_post_for_css($template_id, $post);

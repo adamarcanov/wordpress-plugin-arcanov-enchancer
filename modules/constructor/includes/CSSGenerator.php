@@ -32,15 +32,19 @@ class CSSGenerator {
      * @return array ['css' => string, 'block_classes' => array]
      *               block_classes maps blockId => ['unique' => string, 'shared' => array]
      */
-    public function generate_css($blocks) {
+    public function generate_css($blocks, $owner_post_id = null) {
         if (empty($blocks)) {
             return ['css' => '', 'block_classes' => []];
         }
 
-        // Extract post ID from first block for shared class naming
+        // Shared class naming: the post the CSS is generated for. Theme templates
+        // have blockIds without a post ID (cnstr-main-single-3), so the first
+        // blockId gave 'temp' for every template and part - the same
+        // cnstr-temp-a with different rules in several files loaded on one page
+        // (25.11.2026). The blockId stays the fallback for callers without a post.
         $first_block = reset($blocks);
         $first_id = $first_block['attrs']['blockId'] ?? 'temp';
-        $post_id = $this->extract_post_id($first_id);
+        $post_id = $owner_post_id ? (string) $owner_post_id : $this->extract_post_id($first_id);
 
         // Step 1: Build all styles for all blocks
         $all_block_styles = [];
