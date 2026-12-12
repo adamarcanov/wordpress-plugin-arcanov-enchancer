@@ -4,7 +4,9 @@
 
 [![WordPress](https://img.shields.io/badge/WordPress-6.0+-blue.svg)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-8.0+-purple.svg)](https://php.net/)
-[![License](https://img.shields.io/badge/License-Proprietary-red.svg)]()
+[![License](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
+
+> **Status:** this project is no longer actively developed. The code is published as-is, without support or updates.
 
 ---
 
@@ -13,7 +15,7 @@
 Arcanov WP Enhancer is a modular WordPress plugin built as a platform for independent feature modules. Each module is self-contained and can be free or premium.
 
 **v1.0.0 ships with one module: Constructor Block (free).**
-Security and other modules follow in future releases.
+The Security module is only a placeholder here (`modules/security/Module.php`); the security code itself lives in a separate plugin, Arcanov Security.
 
 ---
 
@@ -157,8 +159,10 @@ npm run make-pot
 
 ## License
 
-**Proprietary** — Arcanov WP Enhancer © 2024–2026  
-All rights reserved. Available to Arcanov clients and partners under license agreement.
+GPL v2 or later - <https://www.gnu.org/licenses/gpl-2.0.html>  
+Arcanov WP Enhancer © 2024-2026 Adam Arcanov
+
+The **License** screen in the admin panel was prepared for paid modules. That service was never launched: a key can be saved, but nothing validates it (`core/License.php` is a stub), so no key unlocks anything. Constructor is free and works without a key.
 
 ---
 
